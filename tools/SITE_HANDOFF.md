@@ -213,11 +213,12 @@ David, Nov 26: *"only tell me i didnt say a word if u know i didnt say it your w
 - Styling: the grey tile uses `--dk-mute` (border, dashed, and its small label); nothing new to set.
 - The score line: a word the checker could not hear is left out of the words part (it used to count as half a
   word), and "how sure" falls by the share of words not heard.
-- **It needs a v6.1 server for the new marks themselves** (each word comes with a number, `said`): far fewer words
-  left unticked on a phone, and red only where the checker knows. A v6.1 embed on an older server shows that
-  server's marks with the new words and the grey tile; an older embed on a v6.1 server shows the new marks with its
-  old words ("not sure") — nothing breaks in either order, but the old words are the thing David wants gone, so copy
-  the embed.
+- **It needs a v6.1 server for the new marks themselves** (each word comes with two numbers, `said` and `gone`: how
+  sure the server is that the word was there, how sure that it was not): a word keeps the tick v6.0 gave it and gets
+  one wherever the server is sure it was said; red only where the server is sure it was missing. A v6.1 embed on an
+  older server shows that server's marks with the new words and the grey tile; an older embed on a v6.1 server shows
+  v6.0's marks with its old words ("not sure") — nothing breaks in either order, but the old words are the thing
+  David wants gone, so copy the embed.
 - The marks' names in `onResult(result, …)` are unchanged (`ok` / `unsure` / `off`); `unsure` now means "could not
   hear", never "may have been skipped".
 

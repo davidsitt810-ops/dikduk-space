@@ -56,10 +56,11 @@ def other_sounds(t):
             L[i][j] = max(L[i - 1][j], L[i][j - 1], L[i - 1][j - 1] + (1 if G[j - 1] in E[i - 1] else 0))
     return (len(G) - L[len(E)][len(G)]) / len(G), len(G)
 
-def take_facts(TW, F=None):
+def take_facts(TW, F=None, VN=None, VH=None):
     """TW: the take's words as analyse() gives them (n, skel, hskel, vskel, kept, drop, drop_ph, t0, t1 — or dur);
-       F: the hazzan's fit per word, or None -> the facts of each word: its own, and the take's without it"""
-    n = len(TW)
+       F: the hazzan's fit per word, or None; VN, VH: the vowel notes of the answer against the nikud and against the
+       hazzan ({word: [note]}; None where the line has none) -> the facts of each word: its own, and the take's without it"""
+    n = len(TW); V = VN if VN is not None else VH   # the vowels are judged against the nikud where the line has it, else against the hazzan
     dur = [(t['dur'] if t.get('dur') is not None else (t['t1'] - t['t0'] if t.get('t0') is not None and t.get('t1') is not None else None)) for t in TW]
     per = [(d / ((t.get('n') or 0) + 1)) if d is not None else None for d, t in zip(dur, TW)]   # seconds per consonant (+1: a word is never all consonants)
     # the ear that heard the word best — the phone ear's consonants in place, the letter head, the vowel head's letters,
@@ -71,7 +72,13 @@ def take_facts(TW, F=None):
         oth = [j for j in range(n) if j != i and (TW[j].get('n') or 0) >= 2] or [j for j in range(n) if j != i]
         m = lambda k: med([TW[j].get(k) for j in oth])
         xt, ng = other_sounds(t)
-        out.append({'xtra': xt, 'ng': ng, 'n': t.get('n') or 0, 'skel': t.get('skel'), 'hskel': t.get('hskel'), 'vskel': t.get('vskel'), 'kept': t.get('kept'), 'fit': _fit(F, i),
+        # its vowels: the share of the word's vowel slots where the vowel ear heard another vowel than the page's (the
+        # notes app.run_check made, before any is hidden). A word that was said has the page's vowels — a note on 2 to 4
+        # said words in 100, on a phone, in noise, on a voice the heads hear poorly alike; another word in its place has
+        # its own (74 in 100); a word that is not there has, half the time, no slot at all
+        vs = len(t['vow']) if t.get('vow') is not None else None
+        vm = None if (V is None or vs is None) else ((len(V.get(str(i)) or V.get(i) or []) / vs) if vs else None)
+        out.append({'xtra': xt, 'ng': ng, 'vslots': vs if V is not None else None, 'vmis': vm, 'n': t.get('n') or 0, 'skel': t.get('skel'), 'hskel': t.get('hskel'), 'vskel': t.get('vskel'), 'kept': t.get('kept'), 'fit': _fit(F, i),
                     'drop': t.get('drop'), 'drop_ph': t.get('drop_ph'), 'dur': dur[i], 'per': per[i], 'best': best[i], 'm_best': med([best[j] for j in oth]),
                     'best3': best3[i], 'm_best3': med([best3[j] for j in oth]),
                     'm_skel': m('skel'), 'm_hskel': m('hskel'), 'm_vskel': m('vskel'), 'm_drop': m('drop'), 'm_drop_ph': m('drop_ph'),
@@ -106,6 +113,8 @@ FEATS = {
     'hd': lambda x: min(nz(x['hskel']), clip(-nz(x['drop']) / (6.0 * (x['n'] + 1)), 0.0, 1.0)),
     # another word's consonants inside the span (other_sounds): the share, and the same counted in consonants
     'xtra': lambda x: nz(x.get('xtra')), 'xn': lambda x: min(4.0, nz(x.get('xtra')) * (x.get('ng') or 0)) / 4.0, 'noph': lambda x: 1.0 if x.get('xtra') is None else 0.0,
+    # the word's vowels against the page's: the share that differ; no vowel slot at all; not known (no nikud and no hazzan)
+    'vmis': lambda x: min(1.0, nz(x.get('vmis'))), 'vnone': lambda x: 1.0 if x.get('vslots') == 0 else 0.0, 'vunk': lambda x: 1.0 if x.get('vslots') is None else 0.0,
     'sure': lambda x: max(min(nz(x['skel']), clip(-nz(x['drop_ph']) / (3.0 * (x['n'] + 1)), 0.0, 1.0)), min(nz(x['hskel']), clip(-nz(x['drop']) / (6.0 * (x['n'] + 1)), 0.0, 1.0))),
 }
 # the two logistics and the two guards, as tools/bench/wordfit.py fitted them (None: the server rates no word, and the
@@ -132,7 +141,7 @@ def rate_words(out, model=None):
        'said' and 'gone' on every word that has letters to hear"""
     TW = out['take']['words']; m = MODEL if model is None else model
     if m is None or not TW: return out
-    for t, x in zip(TW, take_facts(TW, out.get('fit') or None)):
+    for t, x in zip(TW, take_facts(TW, out.get('fit') or None, out.get('vowels_nikud'), out.get('vowels'))):
         if (t.get('n') or 0) >= 1 and t.get('skel') is not None:
             sd, gn = rate(x, m); t['said'] = round(sd, 4); t['gone'] = round(gn, 4)
     out['words_said'] = True

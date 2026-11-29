@@ -69,7 +69,7 @@ def word_rows(spec):
         # spliced in its place (replace), or the page's word rewritten as another (other)
         kind = 'skip' if 'skip_t' in r else 'replace' if 'repl' in r else 'gone' if r.get('gone') else 'other' if r.get('other') else 'right'
         rw = (r.get('repl') or {}).get('w')   # the word said instead (a replaced word): its consonants against the page's word's
-        for i, (t, fc) in enumerate(zip(TW, take_facts(TW, F))):
+        for i, (t, fc) in enumerate(zip(TW, take_facts(TW, F, out.get('vowels_nikud'), out.get('vowels')))):
             T.append({'src': spec, 'take': f"{r['per']}:{r['ps']}", 'i': i, 'w': t.get('w'), **({'repl_w': rw, 'near': near(he_read_w(t), rw)} if (rw and i in P) else {}), 'bad': int(i in P) if kind != 'right' else 0,
                       'kind': kind, 'mark': sm['marks'][i], 'why': sm['why'][i],
                       'clean': sm['clean'], 'cant': sm['cant_hear'], 'wrong': sm['line_wrong'], 'nosp': sm['no_speech'], 'head': sm['head'], 'gap': sm['gap'], 'snr': sm['snr'],
