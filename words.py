@@ -10,15 +10,18 @@ third of the takes; with noise, in five takes of six (tools/bench/wordmarks.py; 
 What tells a word that was not said from one that was poorly heard is the CONTRAST inside the take — a hole in a line
 that is otherwise heard. So a word is described by its own scores AND the take's (the median over the other words),
 by the two whole-line tests (is the line better without this word: on the letter head, on the phone ear), by the
-hazzan's sounds for it, and by how long it lasts against the take's pace. Two logistics over these facts:
-  - 'said' answers "was it there?" for the TICK: fitted with the words that were not said weighed up, so that none of
-    them is ticked — and given only where some ear heard the word itself (the best of the ears at MODEL['hear'] or
-    more: no tick on a word that nothing heard, however the rest of the take sounds);
+hazzan's sounds for it, by how long it lasts against the take's pace, by the consonants the phone ear wrote in its
+place that are not its own, and (for the tick) by its vowels against the nikud. Two logistics over these facts:
+  - 'said' answers "was it there?" for the TICK: fitted with the words that were not said weighed as much as the
+    said, so that few of them are ticked — and given only where some ear heard the word itself (the best of the ears
+    at MODEL['hear'] or more: no tick on a word that nothing heard);
   - 'gone' answers "was it missing?" for the RED: fitted with the said words weighed up, so that none of them is
-    called missing — and given only where the rest of the line was heard (the other words' best ear, their median, at
-    MODEL['line'] or more) and the word has two consonants or more: a hole needs a line around it.
-The page ticks a word at RULE['said'], calls it missing at RULE['gone'], and in between says that it could not hear
-the word — not that the word was missing (rule.mark_of).
+    called missing — and given only to a word of two consonants or more whose two whole-line tests both ran.
+Both speak only where the rest of the line was heard as this line (the other words' best ear, their median, at
+MODEL['line'] or more): a hole needs a line around it, and so does a word that stands out — in a take of ANOTHER line
+the ears find a consonant here and there, and no word of it may be ticked for that.
+The page ticks a word at RULE['said'] or where the rule of v6.0 ticked it, calls it missing at RULE['gone'], and in
+between says that it could not hear the word — not that the word was missing (rule.rated_mark).
 
 No models here: plain Python, so the server, the bench (tools/bench/wordfit.py fits the weights; replay) and the
 tests share these lines."""
@@ -78,7 +81,7 @@ def take_facts(TW, F=None, VN=None):
         # its vowels: the share of the word's vowel slots where the vowel ear heard another vowel than the page's (the
         # notes app.run_check made, before any is hidden). A word that was said has the page's vowels — a note on 2 to 4
         # said words in 100, on a phone, in noise, on a voice the heads hear poorly alike; another word in its place has
-        # its own (74 in 100); a word that is not there has, half the time, no slot at all
+        # its own (73 in 100); a word that is not there has, half the time, no slot at all
         vs = len(t['vow']) if t.get('vow') is not None else None
         vm = None if (V is None or vs is None) else ((len(V.get(str(i)) or V.get(i) or []) / vs) if vs else None)
         out.append({'xtra': xt, 'ng': ng, 'vslots': vs if V is not None else None, 'vmis': vm, 'n': t.get('n') or 0, 'skel': t.get('skel'), 'hskel': t.get('hskel'), 'vskel': t.get('vskel'), 'kept': t.get('kept'), 'fit': _fit(F, i),
@@ -92,7 +95,7 @@ def take_facts(TW, F=None, VN=None):
 def clip(x, lo, hi): return max(lo, min(hi, x))
 def nz(x, d=0.0): return d if x is None else x
 
-# every fact the fit may use (tools/bench/wordfit.py FEATS=...); NAMES below are the ones in use
+# every fact the fit may use (tools/bench/wordfit.py FEATS=...); MODEL below names the ones in use
 FEATS = {
     'bias': lambda x: 1.0,
     'skel': lambda x: nz(x['skel']), 'hskel': lambda x: nz(x['hskel']), 'vskel': lambda x: nz(x['vskel']), 'kept': lambda x: nz(x['kept'], 1.0),
@@ -116,7 +119,7 @@ FEATS = {
     'hd': lambda x: min(nz(x['hskel']), clip(-nz(x['drop']) / (6.0 * (x['n'] + 1)), 0.0, 1.0)),
     # another word's consonants inside the span (other_sounds): the share, and the same counted in consonants
     'xtra': lambda x: nz(x.get('xtra')), 'xn': lambda x: min(4.0, nz(x.get('xtra')) * (x.get('ng') or 0)) / 4.0, 'noph': lambda x: 1.0 if x.get('xtra') is None else 0.0,
-    # the word's vowels against the page's: the share that differ; no vowel slot at all; not known (no nikud and no hazzan)
+    # the word's vowels against the page's: the share that differ; no vowel slot at all; not known (a line with no nikud)
     'vmis': lambda x: min(1.0, nz(x.get('vmis'))), 'vnone': lambda x: 1.0 if x.get('vslots') == 0 else 0.0, 'vunk': lambda x: 1.0 if x.get('vslots') is None else 0.0,
     # the same counted in vowels (each vowel is its own piece of evidence: one that differs in a word of one vowel is
     # one note, not "all of its vowels"): how many differ, how many agree — up to three of each
@@ -143,8 +146,8 @@ def rate(x, model=None):
     m = MODEL if model is None else model
     # the tick's number is given where some ear heard the word AND the rest of the line was heard as this line. In a
     # take of ANOTHER line (the student read the wrong pasuk; the wrong line of a pizmon) the ears still find a
-    # consonant here and there, and against so low a level such a word stands out: without this guard 36 of 72
-    # wrong-line takes of the sung archive showed half their words ticked (the rule of v6.0: 2)
+    # consonant here and there, and against so low a level such a word stands out: without this guard 33 of 72
+    # wrong-line takes of the sung archive showed half their words ticked or more (the rule of v6.0: 2; with it: 3)
     heard = x['m_best'] is None or x['m_best'] >= m.get('tline', m['line'])   # (a line of one word has no rest to ask)
     said = logit(x, m['said']) if (x['best'] is not None and x['best'] >= m['hear'] and heard) else 0.0
     # (and both whole-line tests must be there: without the phone ear's a word of a poorly heard voice looks missing —

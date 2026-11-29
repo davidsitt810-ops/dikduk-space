@@ -60,6 +60,8 @@ read "Elohim", before and after).
     # ANOTHER line read (none of the page's words said): the take against another pasuk of the perek / another take's line
     bash tools/bench/exam.sh $LAB samra wline_phone_B 56-150 phone PLANT=LINE N=120     # (NO_ALTS=1: no rival lines sent)
     WLINE=1 DEGRADE=phone DK_LAB_V=$LAB/v python3 tools/bench/exam_items.py $LAB/lt/jobs_lthaf.json lthaf_wline_phone
+    BRIEF=1 python3 tools/bench/wordmarks.py wline_phone_B              # what the page tells of each such take
+    NO_RIVAL=1 BRIEF=1 python3 tools/bench/wordmarks.py wline_phone_B   # ... and as if no other line were known
     export DK_LAB_V=$LAB/v
     BRIEF=1 RATE=off python3 tools/bench/wordmarks.py samra_phone_B skipx_phone_A   # the marks of v6.0 on said and planted words
     BRIEF=1 python3 tools/bench/wordmarks.py samra_phone_B skipx_phone_A            # ... of this checkout (words.MODEL)

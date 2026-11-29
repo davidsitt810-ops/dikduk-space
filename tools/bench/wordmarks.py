@@ -11,7 +11,9 @@ usage: wordmarks.py <exam name> [...]        TABLE=1: also write table_words_<ex
 env:   DK_LAB_V = where the exams are
        RATE=off: the marks of v6.0 (no 'said' on the words); RATE=<model json from wordfit.py>: a model being tried
        RULESETS='said=.8,gone=.9;said=.9,gone=.95': the same exams under other bars, one report each
-       BRIEF=1: one line per exam"""
+       BRIEF=1: one line per exam
+       NO_RIVAL=1: the kept answers replayed without the rival-line evidence — a take of another line as a text with
+       no other line to tell it by would get it (a line of free words; a pizmon whose other lines were not sent)"""
 import sys, os, json, collections
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import replay as RP
@@ -23,6 +25,7 @@ def rated(out):
     """the answer with every word's 'said' as this checkout gives it (kept answers were made before the server did)"""
     for t in out['take']['words']: t.pop('said', None); t.pop('gone', None)
     out.pop('words_said', None)
+    if os.environ.get('NO_RIVAL'): out['take'].pop('rival', None)   # as if the text had no other line to tell a wrong line by
     return out if RATE == 'off' else WD.rate_words(out)
 
 def why_unsure(y, f, clean):

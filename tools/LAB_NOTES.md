@@ -2148,6 +2148,14 @@ Faraj with noise 4.9% → 6.4% of said words not ticked (v6.0: 26.2%), the Israe
 (v6.0: 76.1%), the sung archive's 72% → 60% (v6.0: 45%). The bench now plants the wrong line too (`exam_voice.py
 PLANT=LINE`, `exam_items.py WLINE=1`), and `wordmarks.py` reports such an exam by what the page tells of each take.
 
+The guard on takes it was not chosen on (run after the weights were in): Faraj 56–150 through a phone, each take
+against ANOTHER pasuk of its perek (107 takes). With the perek's other lines sent along, as the site sends them, 105
+are told "not this line" — by v6.0 and by v6.1 alike. The other two are pesukim that share their words with the one
+read (62:3 for 62:7 — the same words and one more; 129:2 for 129:1): the shared words are ticked, and the word that
+was not said (רבה; יכלו) is "missing" — rightly. As if no other line were known (the kept answers replayed without the rival
+evidence): 78 "could not make out the words", 10 with no word ticked, 18 with some, 1 with most — the same takes in
+both versions; the page's words ticked 11.5% → 11.8% of 802, red 23 → 3. WLINE_LTHAF
+
 **The two bars.** The tick at `said ≥ .5`, "missing" at `gone ≥ .9`. The tick's fit weighs the two kinds of word
 alike, so .5 is "as likely said as not, if half of all words were unsaid" — and of a student's words nearly all are
 said: if 3 in 100 are not, a word at .5 was said 97 times in 100. Against .7, on what no fit saw: takes with a word not ticked 13.8% and not

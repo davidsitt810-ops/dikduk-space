@@ -1,4 +1,4 @@
-"""Was the word said? One number per word, from everything the ears give for it — fitted here.
+"""Was the word said? Two numbers per word, from everything the ears give for it (words.py) — fitted here.
 
 David, Nov 26: "only tell me i didnt say a word if u know i didnt say it your wrong with that alot". Until v6.0 the
 word marks came from a hand rule over absolute scores (rule.mark_of) and a small model fitted on Rabbi Alouf's clean
@@ -9,10 +9,16 @@ with noise: on five takes in six — bench/wordmarks.py).
 What tells a skipped word from a poorly heard one is the CONTRAST inside the take: a hole in a line that is otherwise
 heard. So each word is described by its own scores AND by the take's (the median of the other words), by the two
 whole-line tests (is the line better without this word: on the letter head and on the phone ear), by how long it
-lasts against the take's pace — and a logistic over these gives 'said' (0..1).
+lasts against the take's pace, by what else was heard in its place, by its vowels — and two logistics over these
+give 'said' (for the tick; PRIOR=.5) and 'gone' (for "missing"; PRIOR=.02), each 0..1 (LAB_NOTES §44).
 
-data: tables of words (word_rows): from the exams' kept answers (bench/replay.py's files; a skip exam marks the cut
-word) and from the committed row files of Rabbi Alouf's and the archive's exams (tools/exam*_rows.json).
+data: tables of words (word_rows): from the exams' kept answers (bench/replay.py's files; a planted exam marks the
+word that was cut out, replaced, written in — or, in a take of another line, every word) and from the committed row
+files of Rabbi Alouf's and the archive's exams (tools/exam*_rows.json).
+The weights of v6.1: FEATS for the tick = bias,best,m_best,skel,hskel,vskel,kept,m_skel,m_hskel,m_vskel,fit,nofit,
+m_fit,drop,m_drop,drop_ph,m_drop_ph,n,pace,xtra,xn,ph,hd,vk,vok,vnone,vunk (PRIOR=.5); for "missing" the same without
+vk,vok (PRIOR=.02); L2=1; tables: Faraj 1-55 right / skip / replx, each as recorded, on a phone, with noise, and
+rows:exam_rows.json rows:exam2_rows.json; model ... hear=.4 line=.6.
 usage: wordfit.py table <out.json> <spec>...     spec = exam name (kept answers) | rows:<file in tools/>
        wordfit.py fit <table.json>... [OUT=w.json] [FEATS=a,b,..] [L2=1] [PRIOR=.02] [CV=1]
            one logistic for "was it said"; PRIOR = the share of words taken as not said (small: the said words weigh
