@@ -121,11 +121,14 @@ def marks_of(TW, F, gap, clean, rival=None):
        a take the head barely hears gets no red) -> (marks, why, line_wrong, cant_hear)"""
     marks = [mark_of(TW[i], F[i] if F and i < len(F) else None, clean) for i in range(len(TW))]; why = [None] * len(TW); line_wrong = False; cant_hear = False
     rated = any(t.get('said') is not None for t in TW)   # v6.1: the server rated the words (rated_mark, after the drop test below)
-    # ... and a swapped pair must not contradict the words' own numbers (v6.1): not when both words were heard in their
-    # places (both ticked), and on a take heard only half-well not with a word of one consonant. On a reader's correct
-    # takes the swap test alone called four pairs swapped (יהללו את, נשיר את, שבעת ימים, עלה ליהוה — a short word swallowed
-    # beside a clear one, all on takes heard half-well); of Rabbi Alouf's 146 truly swapped pairs none has both words ticked
-    pair_ok = lambda j, na, nb: not rated or ((clean or min(na, nb) >= 2) and not (marks[j] == 'ok' and marks[j + 1] == 'ok'))
+    # ... and a swapped pair must not contradict the words' own numbers (v6.1): not when the server is sure of both
+    # words in their places (both 'said' at the tick's bar), and on a take heard only half-well not with a word of one
+    # consonant. On two readers' correct takes the swap test alone called four pairs swapped (8 of 17,855 words:
+    # יהללו את, נשיר את, שבעת ימים, עלה ליהוה — a short word swallowed beside a clear one, all on takes heard
+    # half-well); with this, none, and of Rabbi Alouf's 156 truly swapped words 153 are still told (the test alone: 155).
+    # The tick the rule of v6.0 gives a word does not count here: the swap test always overrode that one.
+    srv_sure = lambda t: (t.get('said') or 0) >= RULE['said']
+    pair_ok = lambda j, na, nb: not rated or ((clean or min(na, nb) >= 2) and not (srv_sure(TW[j]) and srv_sure(TW[j + 1])))
     if clean and TW:
         ds = [t['drop'] if t.get('drop') is not None else -1e9 for t in TW]; top = int(np.argmax(ds)); second = max([d for i, d in enumerate(ds) if i != top], default=-1e9)
         dropped = (TW[top].get('n') or 0) >= 2 and ds[top] >= RULE['drop'] and ds[top] - second >= RULE['margin']

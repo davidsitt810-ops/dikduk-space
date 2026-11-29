@@ -108,11 +108,11 @@ const T = {   /* every piece of text, so a site can translate or reword (Dikduk.
  singAgain: 'Sing it again', otherLine: 'Another line', noPz: 'No pizmon {id} here.', noPerek: 'No perek {n} here.', typeSth: 'Type a number, or a few Hebrew words.',
  notFound: 'No pizmon with those words.', notLoaded: 'The words have not loaded yet — wait a moment and tap Open again.', lyricsErr: 'Could not load the words from the server.',
  allOkRef: 'Every word came through as the hazzan sings it.', allOk: 'Every word came through.', noRef: 'No hazzan recording to compare with, so only your own consonants were checked.',
- someOff: '{n} of {N} words came through. Missing: {off}', someCame: '{n} of {N} words came through', outOfOrder: '. Out of order: {sw}', dim: '. I couldn’t hear clearly: {uns}', dimOnly: '{n} of {N} words came through. I couldn’t hear {uns} clearly.',
+ someOff: '{n} of {N} words came through. Not heard: {off}', someGone: '{n} of {N} words came through. Missing: {off}', someCame: '{n} of {N} words came through', outOfOrder: '. Out of order: {sw}', dim: '. I couldn’t hear clearly: {uns}', dimOnly: '{n} of {N} words came through. I couldn’t hear {uns} clearly.',
  dimMany: '{n} of {N} words came through. I couldn’t hear {uns} clearly: try again with the phone closer to your mouth.', few: 'The words are there, with a few things to hear.', fewDim: ' I couldn’t hear {uns} clearly.',
- wOff: 'missing: I heard the words around it, but not this one', notHeard: ' not heard', ayinAlef: 'the ע was said like alef', hetPlain: 'the ח was not from the throat',
+ wOff: 'not heard where it belongs', wGone: 'missing: I heard the words around it, but not this one', notHeard: ' not heard', ayinAlef: 'the ע was said like alef', hetPlain: 'the ח was not from the throat',
  tavSamekh: 'the ת sounded like a samekh', vowHaz: 'you sang {you} where the hazzan sings {ref}', vowNik: 'you sang {you} where the nikud says {ref}',
- thThroat: 'from the throat ✓', thAlef: 'said like alef ✕', thPlain: 'not from the throat ✕', thUnsure: 'not sure', labelOk: '✓', labelDim: 'couldn’t hear', labelOff: 'missing', labelSwapped: 'out of order',
+ thThroat: 'from the throat ✓', thAlef: 'said like alef ✕', thPlain: 'not from the throat ✕', thUnsure: 'not sure', labelOk: '✓', labelDim: 'couldn’t hear', labelOff: 'not heard', labelGone: 'missing', labelSwapped: 'out of order',
  lineN: 'Line {k}', pizmonN: 'Pizmon {id}', tehillimN: 'Tehillim {n}', swapped: '{a} and {b} seem swapped',
  wrongLine: 'This does not sound like this line. Check that you picked the right line, then try again.',
  cantHear: 'I could not make out the words of this line in the recording. Check that it is the right line, then try again a little closer to the phone, without music in the background.',
@@ -370,8 +370,9 @@ function mount(root, opts) {
   return old === 'ok' ? 'ok' : 'unsure'; }
  function marksOf(TW, F, gap, rival) { const marks = TW.map((t, i) => markOf(t, F && F[i])); const why = TW.map(() => null); let lineWrong = false, cantHear = false;
   const rated = TW.some(t => t.said != null);   /* v6.1: the server rated the words (ratedMark, after the drop test below) */
-  /* ... and a swapped pair must not contradict the words' own numbers: not when both words were heard in their places (both ticked), and on a take heard only half-well not with a word of one consonant (server: rule.marks_of) */
-  const pairOk = (j, na, nb) => !rated || ((CLEAN || Math.min(na, nb) >= 2) && !(marks[j] === 'ok' && marks[j + 1] === 'ok'));
+  /* ... and a swapped pair must not contradict the words' own numbers: not when the server is sure of both words in their places (both 'said' at the tick's bar), and on a take heard only half-well not with a word of one consonant (server: rule.marks_of) */
+  const srvSure = t => (t.said || 0) >= RULE.said;
+  const pairOk = (j, na, nb) => !rated || ((CLEAN || Math.min(na, nb) >= 2) && !(srvSure(TW[j]) && srvSure(TW[j + 1])));
   if (CLEAN) { const ds = TW.map(t => t.drop == null ? -1e9 : t.drop); const top = ds.indexOf(Math.max(...ds)); const second = Math.max(...ds.filter((d, i) => i !== top), -1e9);
    const dropped = top >= 0 && (TW[top].n || 0) >= 2 && ds[top] >= RULE.drop && ds[top] - second >= RULE.margin; const heard = dropped && (TW[top].skel || 0) >= .8 && (TW[top].kept || 0) >= .6;
    if (dropped && !heard) { marks[top] = 'off'; why[top] = 'dropped'; } else if (dropped && marks[top] === 'ok') marks[top] = 'unsure';
@@ -405,7 +406,8 @@ function mount(root, opts) {
   const noSpeech = (j.take.phones || []).length < Math.max(3, 0.5 * (j.take.dur || 0)); if (noSpeech) { marks = marks.map(m => m ? 'unsure' : m); why = why.map(() => null); lineWrong = false; cantHear = false; }
   let SON = false; if (STRICT && !noSpeech) { const st = strictOf(marks, why, CLEAN, cantHear); marks = st.marks; why = st.why; SON = st.on; }
   const strictUnclear = STRICT && !CLEAN && !noSpeech && !cantHear && !lineWrong;
-  if (!CLEAN) TW.forEach(t => (t.throat || []).forEach(th => { if (th.v === 'plain') { th.raw = 'plain'; th.v = 'unsure'; } })); const LABEL = {ok: S.labelOk, unsure: S.labelDim, off: S.labelOff, '': ''};
+  if (!CLEAN) TW.forEach(t => (t.throat || []).forEach(th => { if (th.v === 'plain') { th.raw = 'plain'; th.v = 'unsure'; } })); const RATED = TW.some(t => t.said != null);   /* (v6.1) "missing" is the word of a server that rates its words (a hole in a line that is otherwise heard); a server before v6.1 sends no numbers, and its red keeps the wording of its own evidence: "not heard" (labelOff, wOff, someOff — as they were) */
+  const LABEL = {ok: S.labelOk, unsure: S.labelDim, off: RATED ? S.labelGone : S.labelOff, '': ''};
   const lab = i => why[i] === 'unclear' ? S.labelUnclear : why[i] === 'swapped' ? S.labelSwapped : LABEL[marks[i]];   /* (v6.1) two swapped words were said: not "missing" */
   $('res').innerHTML = W.map((w, i) => { const t = TW[i]; let n = 0; const ths = (t.throat || []); const cls = () => { const th = ths[n++]; if (!th || !NOTES.l || marks[i] === 'off' || cantHear || noSpeech) return ''; if (th.v === 'plain') { const r = RW && RW[i] && (RW[i].throat || []).find(x => x.k === th.k); if (r && r.v === 'plain') return ''; } if (SON && th.v === 'unsure') return 'bad'; return VCLS[th.v] || ''; };
    return `<button class="dk-w ${marks[i]}" type="button" data-i="${i}" lang="he"><b>${hiW(w, cls, new Set(((NOTES.v && CLEAN && marks[i] !== 'off' && !cantHear && !noSpeech) ? ((j.shva && j.shva[i]) || []) : []).map(d => d.k)))}</b><small>${lab(i)}</small></button>`; }).join('');
@@ -416,7 +418,7 @@ function mount(root, opts) {
   const VN = j.vowel_names || {}; const vname = k => esc((VN[k] || k).split(' ')[0]); const lines = [], allNotes = [];
   W.forEach((w, i) => { const t = TW[i]; const parts = []; if (cantHear || noSpeech) return;
    if (why[i] === 'swapped') { if (i + 1 < W.length && why[i + 1] === 'swapped' && TW[i].swap != null && TW[i].swap >= RULE.swap) parts.push(fmt(S.swapped, {a: he(w), b: he(W[i + 1])})); }
-   else if (why[i] === 'unclear') parts.push(S.wUnclear); else if (marks[i] === 'off') parts.push(S.wOff);   /* (v6.1) a word the checker could not hear gets no line: its tile says so, and so does the summary */
+   else if (why[i] === 'unclear') parts.push(S.wUnclear); else if (marks[i] === 'off') parts.push(RATED ? S.wGone : S.wOff);   /* (v6.1) a word the checker could not hear gets no line: its tile says so, and so does the summary */
    if (marks[i] === 'off' && t.miss && t.miss.length && t.miss.length < (t.n || 9)) parts.push(he(t.miss.join(' ')) + S.notHeard);
    if (NOTES.l && marks[i] !== 'off') (t.throat || []).forEach(th => { if (th.v !== 'plain') return; const r = RW && RW[i] && (RW[i].throat || []).find(x => x.k === th.k); if (r && r.v === 'plain') return; parts.push((th.c === 'ע' ? S.ayinAlef : S.hetPlain) + practice(th.c)); });
    if (NOTES.l && SON && marks[i] !== 'off') (t.throat || []).forEach(th => { if (th.v === 'unsure') parts.push((th.c === 'ע' ? S.ayinUnclear : S.hetUnclear) + practice(th.c)); });
@@ -435,7 +437,7 @@ function mount(root, opts) {
   else if (!F && j.ref_err && !/Tehillim/.test(j.ref_err)) { say.className = 'dk-say warn'; say.textContent = S.noRef; }
   else if (!lines.length && !unsW.length) { say.className = 'dk-say ok'; say.textContent = F ? S.allOkRef : S.allOk; }
   else if (offW.length) { const missW = W.filter((w, i) => marks[i] === 'off' && why[i] !== 'swapped'), swW = W.filter((w, i) => why[i] === 'swapped'), nN = {n: W.length - offW.length, N: W.length}; say.className = 'dk-say bad';
-   say.innerHTML = (SON ? fmt(S.someOffStrict, Object.assign({off: offW.map(he).join(', ')}, nN)) : (missW.length ? fmt(S.someOff, Object.assign({off: missW.map(he).join(', ')}, nN)) : fmt(S.someCame, nN)) + (swW.length ? fmt(S.outOfOrder, {sw: swW.map(he).join(', ')}) : '')) + (unsW.length ? fmt(S.dim, {uns: unsW.map(he).join(', ')}) : '') + '.'; }
+   say.innerHTML = (SON ? fmt(S.someOffStrict, Object.assign({off: offW.map(he).join(', ')}, nN)) : (missW.length ? fmt(RATED ? S.someGone : S.someOff, Object.assign({off: missW.map(he).join(', ')}, nN)) : fmt(S.someCame, nN)) + (swW.length ? fmt(S.outOfOrder, {sw: swW.map(he).join(', ')}) : '')) + (unsW.length ? fmt(S.dim, {uns: unsW.map(he).join(', ')}) : '') + '.'; }
   else if (lines.length) { say.className = 'dk-say warn'; say.innerHTML = esc(S.few) + (unsW.length ? fmt(S.fewDim, {uns: unsW.map(he).join(', ')}) : ''); }
   else { say.className = 'dk-say dim'; say.innerHTML = fmt(2 * unsW.length > W.length ? S.dimMany : S.dimOnly, {n: W.length - unsW.length, N: W.length, uns: unsW.map(he).join(', ')}); }   /* (v6.1) nothing to fix that the checker knows of: the words it could not hear are its own trouble, said plainly and not as a fault */
   /* v5.7: background noise where the take lost its vowel check (or its words): say so, with the remedy (server: rule.summarize 'noisy') */

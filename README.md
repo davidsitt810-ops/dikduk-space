@@ -282,12 +282,34 @@ vowel notes wherever they were checked; the lab page's details show each note's 
 rebuilt after its machine was lost and now lives in `tools/bench/` (its README): one run of the server per kind of
 recording, the whole answers kept, every planted mistake and every rule replayed offline.
 
+v6.1 (Nov 29): **a word is called missing only when the checker knows, and "not sure" is gone** (LAB_NOTES §44).
+David: "only tell me i didnt say a word if u know i didnt say it your wrong with that alot". He was: a hazzan's
+correct reading through a phone came back with a word "not sure it was there" on 37 takes in 100, with noise on 83.
+The mark came from absolute scores, which sink on any voice or recording the heads hear less well. Now the server
+gives each word two numbers (`words.py`): `said`, how sure it is that the word was there, and `gone`, how sure that
+it was not — each a logistic over the word's own scores AND the take's (what tells a skipped word from a poorly
+heard one is a hole in a line that is otherwise heard), the two whole-line tests, the hazzan's fit, the consonants
+the phone ear wrote there that are not the word's, and (for the tick only) its vowels against the nikud; both are
+given only where the rest of the line was heard as this line, so a take of another line gets none. The page
+(`rule.rated_mark`, the same in `index.html` and `embed.js`, fuzz3): ✓ at `said ≥ .5` or where the rule of v6.0
+ticks the word; red "missing" only at `gone ≥ .9`; everything else a grey "couldn't hear", said once in the summary
+and left out of the score's words part. On pesukim and a reader no weight saw (v6.0 → v6.1): said words not ticked,
+and takes with at least one — Faraj as recorded 2.1% → 0.6% and 14% → 4%, on a phone 6.7% → 2.0% and 37% → 14%,
+with noise 26.2% → 6.4% and 83% → 33%; the haftarot reader 6.9% → 2.0% and 54% → 21%, on a phone 12.8% → 3.0% and
+76% → 29%; said words called missing 37 → 3 of 17,855. A word cut out of the take is told more often (on a phone
+76.5% → 89.2%, never ticked); another word said in its place about as often as before (HELD_REPL), otherwise
+grey. The older rows: Israeli readers' right words ticked 76% → 85%, red 62 → 4; the sung archive's 45% → 60%, red
+9 → 0 — sung pizmonim were not run anew (their recordings are a download David has not approved yet). A take of
+another line shows as in v6.0 (the first weights ticked half its words; the guard above and a wrong-line exam in the
+bench came of that). `embed.js` changed (the site chat copies it; its strings in SITE_HANDOFF); a v6.1 page on an
+older server keeps that server's marks under the new words.
+
 
 - `GET /` — the lab page (record on the phone, see the word-by-word result, keep a scorecard).
 - `GET /letters` — the letter checker; `POST /letter?c=<letter>[&want=…][&strict=1]` with a short take as the body; `GET /letters.json`, `GET /letters/audio/<name>.mp3` — Rabbi Alouf's example words.
 - `GET /health`, `GET /info`, `GET /lyrics` (the site's lyrics.json + the Tehillim perakim, with CORS).
 - `GET /ref?f=<archive mp3 | tehillim-NNN.mp3>&t0=&t1=&words=<line>` — the hazzan's line, analysed and cached.
-- `POST /check?words=<line>[&ref=<f>&t0=&t1=][&nikud=<pointed line>][&pid=<text id>][&job=1][&drill=throat|plain&key=][&student=<id>[&enroll=1]]` with the audio as the body — the take (v5.7: `take.snr`, the noise estimate; with `student`, heard with his own vowel head when it is made, and kept for it while `enroll=1`; v6.0: each note in `vowels` / `vowels_nikud` carries `ph`, `phc`, `phd` — the phone ear's vowel in the same syllable, its confidence, its distance in seconds — and, on a line with nikud, `p`, its trust; `vowels_trust` says the notes are rated).
+- `POST /check?words=<line>[&ref=<f>&t0=&t1=][&nikud=<pointed line>][&pid=<text id>][&job=1][&drill=throat|plain&key=][&student=<id>[&enroll=1]]` with the audio as the body — the take (v5.7: `take.snr`, the noise estimate; with `student`, heard with his own vowel head when it is made, and kept for it while `enroll=1`; v6.0: each note in `vowels` / `vowels_nikud` carries `ph`, `phc`, `phd` — the phone ear's vowel in the same syllable, its confidence, its distance in seconds — and, on a line with nikud, `p`, its trust; `vowels_trust` says the notes are rated; v6.1: each word of `take.words` carries `said` and `gone`, 0–1 — how sure the server is that the word was there, and that it was not — and `words_said` says the words are rated).
 - `GET /student?id=`, `POST /student/train?id=`, `POST /student/use?id=&on=0|1`, `POST /student/forget?id=` — a student's own vowel ear (v5.7, `student.py`): how far it is, make it, switch it, forget all of it.
 - `GET /drill?key=`, `GET /drill/export?key=` — the throat-drill recordings kept here (features, audio, labels) for the next classifier.
 - `GET /record?set=<name>`, `POST /submit`, `GET /takes?key=`, `GET /score` — the recording booth and its scoreboard.

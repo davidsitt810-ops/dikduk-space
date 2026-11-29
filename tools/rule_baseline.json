@@ -106,8 +106,8 @@
    "takes": 78,
    "vclean": 70,
    "wrong": {
-    "off": 149,
-    "ok": 7
+    "off": 153,
+    "ok": 3
    }
   },
   "wrongline": {
@@ -247,8 +247,8 @@
    "takes": 78,
    "vclean": 71,
    "wrong": {
-    "off": 149,
-    "ok": 7
+    "off": 153,
+    "ok": 3
    }
   },
   "wrongline": {
@@ -869,8 +869,8 @@
    "takes": 68,
    "vclean": 62,
    "wrong": {
-    "off": 129,
-    "ok": 3,
+    "off": 131,
+    "ok": 1,
     "unsure": 4
    }
   },

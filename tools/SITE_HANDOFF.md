@@ -198,24 +198,34 @@ Base: `https://davidsitt-pizmonim-dikduk.hf.space`. All JSON, CORS `*`. No keys.
 
 David, Nov 26: *"only tell me i didnt say a word if u know i didnt say it your wrong with that alot"*.
 
+What a person sees: far fewer words of a correct reading left unticked (a hazzan through a phone: a take with such a
+word 37 in 100 → 14 in 100); no yellow "not sure" at all; red "missing" only where the checker heard the words
+around the word and not the word (a said word called missing: 37 → 3 in 17,855); a real skipped word told more
+often than before. Sung pizmonim were only re-scored from October's stored numbers (ticked words 45% → 60%, red
+9 → 0): expect grey rather than red on a sung line the checker hears poorly.
+
 - **The site's copy of `embed.js` needs copying again.** What changed in it: a word the checker could not hear is no
   longer yellow "not sure" / "not sure it was there" — it is a **grey, dashed tile, "couldn't hear"**, with no line
   of its own under the words; the summary says it once ("6 of 7 words came through. I couldn't hear דשא clearly.").
-  Red now reads **"missing"** ("missing: I heard the words around it, but not this one"), and two swapped words are
-  labelled "out of order" instead of "not heard".
+  On a v6.1 server red reads **"missing"** ("missing: I heard the words around it, but not this one"); on an older
+  server, which sends no numbers, red keeps its old wording ("not heard", "not heard where it belongs") — the embed
+  does not claim more than the server knows. Two swapped words are labelled "out of order" instead of "not heard".
 - **Strings, if the site gives the embed its own wording (Hebrew).** Gone (no longer read): `notSure`, `unsureOnly`,
   `wUnsure`, `labelUnsure` — so the old "not sure it was there" cannot come back through a translation. New:
   `labelDim` ("couldn't hear"), `dim` (". I couldn't hear clearly: {uns}"), `dimOnly` ("{n} of {N} words came through.
   I couldn't hear {uns} clearly."), `dimMany` (the same with "try again with the phone closer to your mouth", when
   more than half the words were not heard), `fewDim` (" I couldn't hear {uns} clearly."), `someCame` ("{n} of {N}
-  words came through"), `outOfOrder` (". Out of order: {sw}"), `labelSwapped` ("out of order"). Changed in English
-  only (the keys are the same, a translation of the old text still fits): `labelOff` ("missing"), `wOff`, `someOff`.
+  words came through"), `outOfOrder` (". Out of order: {sw}"), `labelSwapped` ("out of order"), and the three a
+  v6.1 server's red uses: `labelGone` ("missing"), `wGone` ("missing: I heard the words around it, but not this
+  one"), `someGone` ("{n} of {N} words came through. Missing: {off}"). Unchanged, and still used for an older
+  server's red: `labelOff`, `wOff`, `someOff`.
 - Styling: the grey tile uses `--dk-mute` (border, dashed, and its small label); nothing new to set.
 - The score line: a word the checker could not hear is left out of the words part (it used to count as half a
   word), and "how sure" falls by the share of words not heard.
 - **It needs a v6.1 server for the new marks themselves** (each word comes with two numbers, `said` and `gone`: how
-  sure the server is that the word was there, how sure that it was not): a word keeps the tick v6.0 gave it and gets
-  one wherever the server is sure it was said; red only where the server is sure it was missing. A v6.1 embed on an
+  sure the server is that the word was there, how sure that it was not — given only where the rest of the line was
+  heard as this line): a word keeps the tick v6.0 gave it and gets one wherever the server is sure it was said
+  (`said ≥ .5`); red only where the server is sure it was missing (`gone ≥ .9`). A v6.1 embed on an
   older server shows that server's marks with the new words and the grey tile; an older embed on a v6.1 server shows
   v6.0's marks with its old words ("not sure") — nothing breaks in either order, but the old words are the thing
   David wants gone, so copy the embed.

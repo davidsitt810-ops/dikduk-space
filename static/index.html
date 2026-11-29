@@ -403,8 +403,9 @@ function ratedMark(y,old){const sd=y.said,gn=y.gone,n=y.n||0;if(sd==null||!old)r
  return old==='ok'?'ok':'unsure';}
 function marksOf(TW,F,gap,rival){const marks=TW.map((t,i)=>markOf(t,F&&F[i]));const why=TW.map(()=>null);let lineWrong=false,cantHear=false;
  const rated=TW.some(t=>t.said!=null);   /* v6.1: the server rated the words (ratedMark, after the drop test below) */
- /* ... and a swapped pair must not contradict the words' own numbers: not when both words were heard in their places (both ticked), and on a take heard only half-well not with a word of one consonant (server: rule.marks_of) */
- const pairOk=(j,na,nb)=>!rated||((CLEAN||Math.min(na,nb)>=2)&&!(marks[j]==='ok'&&marks[j+1]==='ok'));
+ /* ... and a swapped pair must not contradict the words' own numbers: not when the server is sure of both words in their places (both 'said' at the tick's bar), and on a take heard only half-well not with a word of one consonant (server: rule.marks_of) */
+ const srvSure=t=>(t.said||0)>=RULE.said;
+ const pairOk=(j,na,nb)=>!rated||((CLEAN||Math.min(na,nb)>=2)&&!(srvSure(TW[j])&&srvSure(TW[j+1])));
  if(CLEAN){const ds=TW.map(t=>t.drop==null?-1e9:t.drop);const top=ds.indexOf(Math.max(...ds));const second=Math.max(...ds.filter((d,i)=>i!==top),-1e9);
   const dropped=top>=0&&(TW[top].n||0)>=2&&ds[top]>=RULE.drop&&ds[top]-second>=RULE.margin;const heard=dropped&&(TW[top].skel||0)>=.8&&(TW[top].kept||0)>=.6;   /* consonants found in place, most letters kept: doubtful at most */
   if(dropped&&!heard){marks[top]='off';why[top]='dropped';}else if(dropped&&marks[top]==='ok')marks[top]='unsure';
@@ -446,7 +447,9 @@ function render(j){const W=j.words,TW=j.take.words,RW=j.ref?j.ref.words:null,F=(
  let SON=false;if(STRICT&&!noSpeech){const st=strictOf(marks,why,CLEAN,cantHear);marks=st.marks;why=st.why;SON=st.on;}
  const strictUnclear=STRICT&&!CLEAN&&!noSpeech&&!cantHear&&!lineWrong;
  if(!CLEAN)TW.forEach(t=>(t.throat||[]).forEach(th=>{if(th.v==='plain'){th.raw='plain';th.v='unsure';}}));
- const LABEL={ok:'✓',unsure:'couldn’t hear',off:'missing','':''};const lab=i=>why[i]==='unclear'?'not clear':why[i]==='swapped'?'out of order':LABEL[marks[i]];   /* (v6.1) two swapped words were said: not "missing" */
+ /* (v6.1) "missing" is the word of a server that rates its words (a hole in a line that is otherwise heard). A server before v6.1 sends no numbers: its red keeps the wording of its own evidence, "not heard" */
+ const RATED=TW.some(t=>t.said!=null);
+ const LABEL={ok:'✓',unsure:'couldn’t hear',off:RATED?'missing':'not heard','':''};const lab=i=>why[i]==='unclear'?'not clear':why[i]==='swapped'?'out of order':LABEL[marks[i]];   /* (v6.1) two swapped words were said: not "missing" */
  /* the words: colour = was the word there; the ע/ח inside each word coloured by its own verdict */
  $('#res').innerHTML=W.map((w,i)=>{const t=TW[i];let n=0;const ths=(t.throat||[]);
   const cls=c=>{const th=ths[n++];if(!th||marks[i]==='off'||cantHear||noSpeech)return '';if(th.v==='plain'){const r=RW&&RW[i]&&(RW[i].throat||[]).find(x=>x.k===th.k);if(r&&r.v==='plain')return '';}if(SON&&th.v==='unsure')return 'bad';return VCLS[th.v]||'';};
@@ -460,7 +463,7 @@ function render(j){const W=j.words,TW=j.take.words,RW=j.ref?j.ref.words:null,F=(
  const lines=[];
  W.forEach((w,i)=>{const t=TW[i];const parts=[];if(cantHear||noSpeech)return;   /* the words were not made out: no claims about the letters inside them */
   if(why[i]==='swapped'){if(i+1<W.length&&why[i+1]==='swapped'&&TW[i].swap!=null&&TW[i].swap>=RULE.swap)parts.push(`${he(w)} and ${he(W[i+1])} seem swapped`);}
-  else if(why[i]==='unclear')parts.push('not clearly right');else if(marks[i]==='off')parts.push('missing: I heard the words around it, but not this one');   /* (v6.1) a word the checker could not hear gets no line: its tile says so, and so does the summary */
+  else if(why[i]==='unclear')parts.push('not clearly right');else if(marks[i]==='off')parts.push(RATED?'missing: I heard the words around it, but not this one':'not heard where it belongs');   /* (v6.1) a word the checker could not hear gets no line: its tile says so, and so does the summary */
   if(marks[i]==='off'&&t.miss&&t.miss.length&&t.miss.length<(t.n||9))parts.push(`${he(t.miss.join(' '))} not heard`);
   if(marks[i]!=='off')(t.throat||[]).forEach(th=>{if(th.v!=='plain')return;const r=RW&&RW[i]&&(RW[i].throat||[]).find(x=>x.k===th.k);if(r&&r.v==='plain')return;   /* the hazzan says it plain there too: not a fault */
    parts.push((th.c==='ע'?'the ע was said like alef':'the ח was not from the throat')+prac(th.c));});
@@ -479,7 +482,7 @@ function render(j){const W=j.words,TW=j.take.words,RW=j.ref?j.ref.words:null,F=(
  else if(!F&&j.ref_err&&!/Tehillim/.test(j.ref_err)){say.className='say warn';say.textContent='No hazzan recording to compare with, so only your own consonants were checked.';}
  else if(!lines.length&&!uns){say.className='say ok';say.textContent=F?'Every word came through as the hazzan sings it.':'Every word came through.';}
  else if(off){const ow=W.filter((w,i)=>marks[i]==='off'),mw=W.filter((w,i)=>marks[i]==='off'&&why[i]!=='swapped'),sw=W.filter((w,i)=>why[i]==='swapped'),uw=W.filter((w,i)=>marks[i]==='unsure');say.className='say bad';
-  say.innerHTML=(W.length-off)+' of '+W.length+(SON?' words came through clearly. Not clearly right: '+ow.map(he).join(', '):' words came through'+(mw.length?'. Missing: '+mw.map(he).join(', '):'')+(sw.length?'. Out of order: '+sw.map(he).join(', '):''))+(uw.length?'. I couldn’t hear clearly: '+uw.map(he).join(', '):'')+'.';}
+  say.innerHTML=(W.length-off)+' of '+W.length+(SON?' words came through clearly. Not clearly right: '+ow.map(he).join(', '):' words came through'+(mw.length?(RATED?'. Missing: ':'. Not heard: ')+mw.map(he).join(', '):'')+(sw.length?'. Out of order: '+sw.map(he).join(', '):''))+(uw.length?'. I couldn’t hear clearly: '+uw.map(he).join(', '):'')+'.';}
  else if(lines.length){const uw=W.filter((w,i)=>marks[i]==='unsure');say.className='say warn';say.innerHTML='The words are there, with a few things to hear.'+(uw.length?' I couldn’t hear '+uw.map(he).join(', ')+' clearly.':'');}
  else{const uw=W.filter((w,i)=>marks[i]==='unsure');say.className='say dim';say.innerHTML=(W.length-uns)+' of '+W.length+' words came through. I couldn’t hear '+uw.map(he).join(', ')+' clearly'+(2*uns>W.length?': try again with the phone closer to your mouth.':'.');}   /* (v6.1) nothing to fix that the checker knows of: the words it could not hear are its own trouble, said plainly and not as a fault */
  /* v5.7: background noise where the take lost its vowel check (or its words): say so, with the remedy (server: rule.summarize 'noisy') */
