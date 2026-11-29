@@ -113,6 +113,11 @@ def marks_of(TW, F, gap, clean, rival=None):
        a take the head barely hears gets no red) -> (marks, why, line_wrong, cant_hear)"""
     marks = [mark_of(TW[i], F[i] if F and i < len(F) else None, clean) for i in range(len(TW))]; why = [None] * len(TW); line_wrong = False; cant_hear = False
     rated = any(t.get('said') is not None for t in TW)   # v6.1: the server rated the words — the drop evidence is inside each word's number
+    # ... and a swapped pair must not contradict the words' own numbers (v6.1): not when both words were heard in their
+    # places (both ticked), and not on the word of one consonant that is never called missing. On a reader's correct
+    # takes the swap test alone called four pairs swapped (יהללו את, נשיר את, שבעת ימים, עלה ליהוה — a short word swallowed
+    # beside a clear one, on takes heard half-well); of Rabbi Alouf's 146 truly swapped pairs none has both words ticked
+    pair_ok = lambda j, na, nb: not rated or (min(na, nb) >= 2 and not (marks[j] == 'ok' and marks[j + 1] == 'ok'))
     if clean and TW:
         ds = [t['drop'] if t.get('drop') is not None else -1e9 for t in TW]; top = int(np.argmax(ds)); second = max([d for i, d in enumerate(ds) if i != top], default=-1e9)
         dropped = not rated and (TW[top].get('n') or 0) >= 2 and ds[top] >= RULE['drop'] and ds[top] - second >= RULE['margin']
@@ -127,7 +132,7 @@ def marks_of(TW, F, gap, clean, rival=None):
             # 27-72); a real swap gains at least 0.4 of the drop (0.8-3.3 on Rabbi Alouf, 52 of 52). Under that share the
             # pair's dropped word is a skip, and the neighbour is left alone
             pd = max(ds[j], ds[j + 1]); same = pd >= RULE['drop'] and sw[j] < RULE['share'] * pd   # (the pair's own largest drop: two skipped words in one line have no single winner)
-            if sw[j] >= RULE['swap'] and max(na, nb) >= 2 and min(na, nb) >= 1 and not same: marks[j] = marks[j + 1] = 'off'; why[j] = why[j + 1] = 'swapped'
+            if sw[j] >= RULE['swap'] and max(na, nb) >= 2 and min(na, nb) >= 1 and not same and pair_ok(j, na, nb): marks[j] = marks[j + 1] = 'off'; why[j] = why[j + 1] = 'swapped'
     elif TW:
         # a take heard half-well (head median .5-.7): the drop evidence is not safe there (right words reach 40+ on the
         # archive), the swap evidence is — right takes top out at 5.8, real swaps 12-62 — at a higher bar
@@ -135,7 +140,7 @@ def marks_of(TW, F, gap, clean, rival=None):
         if m is not None and m >= RULE['half'] and sw:
             j = int(np.argmax(sw)); na, nb = TW[j].get('n') or 0, TW[j + 1].get('n') or 0
             ds = [t['drop'] if t.get('drop') is not None else -1e9 for t in TW]; pd = max(ds[j], ds[j + 1]); same = pd >= RULE['drop'] and sw[j] < RULE['share'] * pd
-            if sw[j] >= RULE['swap2'] and max(na, nb) >= 2 and min(na, nb) >= 1 and not same: marks[j] = marks[j + 1] = 'off'; why[j] = why[j + 1] = 'swapped'
+            if sw[j] >= RULE['swap2'] and max(na, nb) >= 2 and min(na, nb) >= 1 and not same and pair_ok(j, na, nb): marks[j] = marks[j + 1] = 'off'; why[j] = why[j + 1] = 'swapped'
     # not this line: another line of the same text beats the written one by 0.3 nats a frame AND fits the audio
     # well itself (its own gap to the free path under 0.4). Measured: Rabbi Alouf's wrong pasuk 70/70, his right
     # pasuk 0/70; 80 Israelis reading other sentences — voices the head reads poorly — 0/80 right ones called wrong
