@@ -2038,3 +2038,205 @@ Tehillim in `static/tehillim/`, the letter clips, the eleven test takes in `tool
 of four offered: the missed vowels, the pizmonim lines, a third reader (not his own phone takes). And a minute later,
 unasked, the thing that goes first: *"only tell me i didnt say a word if u know i didnt say it your wrong with that
 alot for some reason"* — the word marks (§44).
+
+## 44. v6.1: "only tell me I didn't say a word if you know I didn't say it" (Nov 26–29)
+
+David, Nov 26, unasked, a minute after choosing three other things: *"only tell me i didnt say a word if u know i
+didnt say it your wrong with that alot for some reason"*. It went ahead of the three. His answers to what I asked
+back (Nov 29): he sees it **both** singing pizmonim and reading Tehillim; the mark he means is the **yellow "not
+sure"**; and a word the checker could not hear, with no proof that it was skipped, should be **grey: "couldn't
+hear"**.
+
+**He is right, and it could be counted.** A hazzan who reads every word, on pesukim no weight ever saw
+(`bench/wordmarks.py`, RATE=off — the page of v6.0):
+
+| who, how | said words not ticked | takes with at least one | said words called red |
+|---|---|---|---|
+| Faraj Samra, as recorded (450 takes) | 2.1% | 14.4% | 1 |
+| ... through a phone in a room | 6.7% | 37.1% | 5 |
+| ... the same with noise 10 dB under | 26.2% | 82.9% | 14 |
+| the haftarot reader, as recorded (300) | 6.9% | 54.3% | 11 |
+| ... through a phone in a room | 12.8% | 75.7% | 6 |
+
+On a phone, more than one take in three of a correct reading came back with a word "not sure it was there"; with
+noise, five in six; and the sung archive of October (the committed rows) has more than half of its sung words yellow.
+His own two takes of 23:2 both said it of דשא — a word the phone ear wrote down letter for letter (d-e-sh-e), and
+whose hazzan sounds were found (.64, .80).
+
+**Why.** The mark came from a hand rule over absolute scores (`rule.mark_of`) and a small model fitted on Rabbi
+Alouf's own clean reading (`app.word_pw`, heavy on the letter head). On another voice or through a phone every score
+of a word that WAS said sinks, and the word goes yellow: the rule asked "is this score high?", when the question is
+"was the word there?". What tells a skipped word from a poorly heard one is the **contrast inside the take**: a hole
+in a line that is otherwise heard.
+
+**The design (words.py, new).** The server gives each word two numbers:
+
+- `said` — how sure it is that the word was there. Given only where some ear heard the word (the best of the phone
+  ear's consonants in place, the letter head, the vowel head's letters, the hazzan's sounds: `best ≥ .4`) and the
+  rest of the line was heard as this line (the median of the other words' best ear `≥ .6`; below).
+- `gone` — how sure it is that the word was NOT there. Given only for a word of two consonants or more, where the
+  rest of the line was heard (the same `.6`), and both whole-line tests ran (is the line better without this word: on
+  the letter head, and on the phone ear).
+
+Each is a logistic over the word's facts (`words.take_facts`): its own scores **and the take's** — the median of the
+other words on each ear — the two whole-line tests and the take's median of them, the hazzan's fit and the take's,
+its length against the take's pace, how many of the consonants the phone ear wrote inside its span are NOT its own
+(`xtra`: the median for a said word is 0, for a replaced one .67), and its vowels against the nikud (a note on 2 to 4
+said words in 100 — on a phone, in noise, on the second reader alike — and on 73 replaced words in 100; a cut word
+has, half the time, no vowel at all). The vowels count for the tick only: a vowel heard differently must never help
+call a word missing. They are counted per vowel (one that differs in a word of one vowel is one note, not "all its
+vowels"), and only against nikud: against a hazzan alone his notes fall the same way on read Tehillim (2.3 said, 72
+replaced), but on a sung line nobody has counted, so a pizmon's words are rated "vowels not known" — a case the fit
+learned (every word is also learned without its vowels, as it is without the hazzan's fit).
+
+The page (`rule.rated_mark`, the same lines in `index.html` and `embed.js`):
+
+- ✓ if `said ≥ .5`, **or the rule of v6.0 ticks it** — a word keeps the tick it had;
+- red, "missing", only if `gone ≥ .9` (and two consonants or more);
+- everything else **grey, dashed, "couldn't hear"** — no line of its own under the words, said once in the summary
+  ("6 of 7 words came through. I couldn't hear על clearly."), and left out of the score's words part.
+
+A server before v6.1 sends no numbers: the page keeps the marks of v6.0 (its yellow as the grey tile, its red in
+its own old words: below).
+
+**The fit** (`bench/wordfit.py`). Two weighted logistics on Faraj's perakim 1–55 — his correct reading as recorded,
+through a phone, with noise; the same with a word cut out; the same with another word spliced in — and Rabbi Alouf's
+rows (`exam_rows.json`, `exam2_rows.json`): 25,186 words, 1,928 of them not said (878 cut out, 900 replaced, 150 of
+Rabbi Alouf's replaced). The tick's is weighed as if half of all words were not said (it must not tick what was not
+there); the "missing" one as if 2 in 100 were (it must not call a said word missing). Learned on words of two
+consonants or more; every row also without the hazzan's fit and also without its vowels. The cut words are the
+older plants, by the alignment's spans (lesson 3 below; an exam of precise cuts was started and stopped for the
+checks at the end — 3 takes of it are kept); the replaced ones are precise. The weights are in `words.py` (written
+there by `wordfit.py ship`) and, with their fit's settings, in the bench's durable folder (`words_model_v61.json`).
+
+**What the bench had to learn about its own plants.** (1) The cut of a one-consonant word often misses it: 9 of the
+14 "skipped" words the ears heard best on the clean takes were כי, לא, לי. Such a planted word is not counted, and so
+short a word is never called missing. (2) The two words next to a cut are clipped by it: not counted as said words.
+(3) The alignment's word spans are the word's core — two thirds of what the server gives the word on a chanted
+reading; a cut by them leaves the word's tail in the take, and a spliced-in word sits beside what is left of the one
+it replaces. `SPANS=` plants by the server's own spans, which tile the take. (4) A replacement with nearly the same
+consonants (לנו for לו) is neither said nor not: left out. And the Name is never the planted word.
+
+**Tried, and dropped.** One number per word instead of two: the weight that keeps a said word from being called
+missing also ticks words nothing heard. Gradient-boosted trees: worse than the logistic at the same rate of replaced
+words ticked. A plain "some ear is sure" rule: equals v6.0. A fit with no replaced words in it: ticked 8 to 17 in 100
+of them. Fitting each number only on the words it is given for: the same curve. The vowels as a share of the word's
+vowels instead of a count: the same in the totals, harsher on a short word. Rabbi Alouf's rows left out of the fit,
+or marked as rows without a phone ear: the same on every exam.
+
+**A mistake of my own, caught by the old rows: the wrong line.** Every exam of the bench is the RIGHT line with one
+word wrong. A rule that judges a word against the take's own level has a blind side there: in a take of ANOTHER line
+the ears still find a consonant here and there, and against so low a level such a word stands out. The first weights
+looked fine on every bench exam — and on the committed rows of older exams (`tools/rule_baseline.py` tallies them
+with the server's numbers too, as '<file> rated') they ticked half the words of lines that were never sung:
+
+| takes of another line | the page of v6.0 | the weights with no guard | **with the guard (v6.1)** |
+|---|---|---|---|
+| sung archive, 72 takes: "not this line" / "could not make out the words" | 9 / 51 | 9 / 28 | 9 / 50 |
+| ... of the rest: no word ticked / some / half or more | 5 / 5 / 2 | 0 / 2 / **33** | 5 / 5 / 3 |
+| ... the page's words ticked (none of them sung) | 8.9% | 38.2% | 10.3% |
+| Israeli readers, 199 takes: "not this line" / "could not make out" | 153 / 42 | 153 / 33 | 153 / 42 |
+| ... of the rest: half or more ticked | 1 | **12** | 2 |
+| ... the page's words ticked | 2.5% | 10.9% | 2.9% |
+
+What separates the two cases is the take's level itself: where the model added a tick on a right reading, the median
+of the other words' best ear was .61–.97 (10th–90th percentile: Faraj with noise .61–.91, the haftarot reader on a
+phone .81–.95); on a take of another line .21–.53. So the tick's number is given only where the rest of the line was
+heard as this line (`≥ .6`, the guard "missing" already had): **both numbers speak only where there is a line around
+the word**; elsewhere the rule of v6.0 decides, minus its reds. The price is paid by the poorly heard right readings:
+Faraj with noise 4.9% → 6.4% of said words not ticked (v6.0: 26.2%), the Israelis' right words ticked 87.5% → 84.7%
+(v6.0: 76.1%), the sung archive's 72% → 60% (v6.0: 45%). The bench now plants the wrong line too (`exam_voice.py
+PLANT=LINE`, `exam_items.py WLINE=1`), and `wordmarks.py` reports such an exam by what the page tells of each take.
+
+**The two bars.** The tick at `said ≥ .5`, "missing" at `gone ≥ .9`. The tick's fit weighs the two kinds of word
+alike, so .5 is "as likely said as not, if half of all words were unsaid" — and of a student's words nearly all are
+said: if 3 in 100 are not, a word at .5 was said 97 times in 100. Against .7, on what no fit saw: takes with a word not ticked 13.8% and not
+17.1% (phone), 33.1% / 40.7% (noise), 20.7% / 28.0% and 28.7% / 37.3% (the second reader) — for up to 0.6 more
+not-said words in 100 ticked. "Missing" at .8 instead of .9 tells 4 to 8 more cut words in 100 and 7 to 10 more
+replaced ones, and calls 10 said words missing instead of 3: David's sentence decides — .9.
+
+**What it does on what no fit saw** (the page of v6.0 → v6.1; `bench/wordmarks.py`):
+
+| a correct reading | said words not ticked | takes with at least one | said words called missing |
+|---|---|---|---|
+| Faraj 56–150, as recorded (450 takes) | 2.1% → **0.6%** | 14.4% → **4.0%** | 1 → 0 |
+| ... through a phone in a room | 6.7% → **2.0%** | 37.1% → **13.8%** | 5 → 0 |
+| ... the same with noise 10 dB under | 26.2% → **6.4%** | 82.9% → **33.1%** | 14 → 0 |
+| the haftarot reader, as recorded (300) | 6.9% → **2.0%** | 54.3% → **20.7%** | 11 → 2 |
+| ... through a phone in a room | 12.8% → **3.0%** | 75.7% → **28.7%** | 6 → 1 |
+
+Said words called missing, all five: **37 → 3 of 17,855**.
+
+The older rows (no audio here; the numbers the server gave then — they carry no phone-ear consonants and no vowels,
+and the Israelis' and the archive's no second whole-line test, so no word of theirs can be "missing"): Israeli
+readers' right words (3,203) ticked 76.1% → 84.7%, red 62 → 4; the **sung archive**'s right words (518, pizmonim
+sung by a second hazzan) ticked 45.4% → 60.0%, red 9 → 0, takes "could not make out the words" 30 → 22 of 98.
+
+**A word that was not said** (the planted word: told "missing" / "couldn't hear" / ticked):
+
+HELDOUT_TABLE
+
+On the pesukim the fit learned from (243 cut words and 300 replaced ones per kind of recording): a cut word told
+83.5% → 88.9% as recorded, 72.8% → 84.8% on a phone, 58.0% → 65.0% with noise (ticked 0, 1, 0 → 1, 2, 1 of 243);
+another word in its place told 64.7% → 61.0%, 52.3% → 56.3%, 34.3% → 31.3%, ticked 6.3% → 6.7%, 4.7% → 5.7%,
+1.3% → 3.3%. So: **a skipped word is told more often than before; another word said in its place about as often
+— and where it is not told it is grey, not ticked.** Rabbi Alouf's own rows: every word of his 80 intact takes
+ticked, as before; a cut word told 75 → 74 of 80; a spliced-in word 57 → 30 of 80 — those rows lack the phone ear's
+consonants, the fact that carries a replaced word (blanked on the bench it costs the same: 61% → 44% as recorded,
+56% → 31% on a phone); the live server always has it.
+
+**Two swapped words.** The swap test of v6.0 (is the line better with the two words changed over) stays, but yields
+where the server is sure of both words in their places (both `said ≥ .5`), and on a take heard half-well it no longer
+takes a word of one consonant. Without that, on the two readers' correct takes the test called 8 of 17,855 said
+words "out of order" (יהללו את, נשיר את, שבעת ימים, עלה ליהוה — a short word swallowed beside a clear one) and 11 of
+the Israelis' 5,982; with it none, and 7. Truly swapped words told: Rabbi Alouf's 154 → 153 of 156, the Israelis'
+276 → 263 of 392, the sung archive's 15 → 12 of 30. One false pair is left that the bench shows (148:5, in a take
+with a planted word elsewhere): a clean take where a one-consonant word (את) was not heard — as in v6.0.
+
+**The page.** "not sure" / "not sure it was there" is gone from both pages. A word the checker could not hear is a
+grey, dashed tile, "couldn't hear", with no line of its own; red reads "missing" ("missing: I heard the words around
+it, but not this one"), a swapped pair "out of order". The summary: "Every word came through…" only with no grey;
+"6 of 7 words came through. I couldn't hear על clearly." (neutral colour); more than half not heard adds "try again
+with the phone closer to your mouth". "Could not make out the words" no longer shows over a take half of whose words
+are ticked. The score leaves a not-heard word out of its words part (it counted as half a word), and "how sure"
+falls by the share of words not heard. The embed's strings: `notSure`, `unsureOnly`, `wUnsure`, `labelUnsure` gone;
+`labelDim`, `dim`, `dimOnly`, `dimMany`, `fewDim`, `someCame`, `outOfOrder`, `labelSwapped`, `labelGone`, `wGone`,
+`someGone` new (SITE_HANDOFF).
+
+**The new page on an older server** (the Space serves its pages from `main` over a 5.5 server; the site's embed may
+be copied before the Mac is updated). Such a server sends no numbers, so the page keeps the marks of v6.0 — and must
+not put the new claim on the old evidence: its red stays "not heard" / "not heard where it belongs" (`labelOff`,
+`wOff`, `someOff`, as they were), and only a server that rates its words gets "missing: I heard the words around
+it, but not this one". Its yellow becomes the grey "couldn't hear" all the same: that claims less, not more. Seen on
+both pages through `front.py FRONT_OFF=1` (this checkout's pages, the running server's answers untouched): Rabbi
+Alouf's cut take "5 of 6 words came through. Not heard: לדוד."; David's take 3 "5 of 7 words came through. I
+couldn't hear דשא, על clearly."
+
+**David's own takes of Nov 1** (23:2; through the new page on the dev server's ears): take 3 — "6 of 7 words came
+through. I couldn't hear על clearly."; דשא ticked (.93), על grey (.37; v6.0: both "not sure it was there"). Take 4 —
+every word ticked (דשא .98), with its two vowel notes; על keeps the tick v6.0 gave it although the server's own
+number for it is low (.03: its one vowel was heard as another).
+
+**Checked.** `tools/t_words.py` (new, in CI, no models): the facts of a word; the letters' sounds are the server's
+own table; David's two takes with the numbers the server gave; a hole in a clear line is "missing" and the same
+scores in a line that is not heard are not; a take of another line gets no number; a line of one word; one
+consonant is never missing; a vowel note never makes a word missing; no nikud means "vowels not known"; a server
+without weights rates nothing. The three copies of the rule: fuzz3 with the server's numbers on none, some or all
+of a line's words (30,000 + 20,000 lines), the committed rows (1,737 lines), the score (20,000). The alarm
+(`rule_baseline.py`) holds the tallies of v6.0, which must not move again, and the rated ones. Page tests through
+`bench/front.py` (this checkout's pages and last steps in front of the running server — no second 3.5 GB of models):
+`t_rule` (Rabbi Alouf's intact take all ✓; the cut one "5 of 6 words came through. Missing: לדוד."), `t_canthear`,
+`t_wrongline`, `t_strict_ui`, `t_vlost_ui`, `t_noisy_ui`: all good.
+
+**Not done, and said plainly.**
+- **Sung pizmonim are only re-scored from October's rows.** No sung take was run on these ears: the recordings are a
+  download David has not yet said yes to (64 recordings of pizmonim.org's archive, 75 MB; `exam_pizmon.py` is ready).
+  On a sung line the level is low, so the server often gives no number: a skipped sung word will mostly be grey.
+- Another word said in a word's place is told about as often as in v6.0, not more.
+- One-consonant words (על, כי, לא) are a fifth to a quarter of all words and 26–52% of the said words still not
+  ticked (on a phone 5.4% of them, 1.2% of the longer ones): there is little of them to hear, and they are never
+  called missing.
+- The readers of the bench are hazzanim. Faraj 56–150 and the haftarot reader were looked at many times while the
+  facts and the bars were chosen: they are unseen by the weights, not by me. Fresh at the end: the replaced words on
+  56–150, the wrong-line takes, the second reader's planted words (the table above).
+- A pizmon's vowels against its hazzan are not used for the tick (never counted on sung lines).

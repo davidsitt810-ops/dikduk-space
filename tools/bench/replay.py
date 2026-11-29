@@ -61,7 +61,8 @@ def opinion(out):
     """the server's last step on the vowel notes, done here: on an answer kept before the server did it, or rewritten for
        a planted line, or rated by the server with other weights than this checkout's (TRUST=off, a json to try) — the
        notes are stripped of what a server gave them and rated again (rule.rate_notes, the lines app.run_check runs).
-       --live checks that a rating server and these lines give the same numbers"""
+       --live checks that a rating server and these lines give the same numbers (the notes' trust; v6.1: each word's
+       'said' and 'gone')"""
     for k in ('vowels', 'vowels_nikud'):
         for ds in (out.get(k) or {}).values():
             for d in ds:
@@ -139,7 +140,27 @@ def live(name):
             bad += 1
             if bad <= 3: print(f"  differs {r['per']}:{r['ps'] + 1}: server {out.get('vowels_nikud')}\n      replay {mine.get('vowels_nikud')}")
     print(f'{name}: {n - bad} of {n} takes rated by the server carry the replay\'s opinions and trust on every note ({notes} notes)')
-    return bad == 0 and n > 0
+    return live_words(name) and bad == 0 and n > 0
+
+def live_words(name):
+    """an exam run on a server that rates its words (v6.1): does every word carry the 'said' and 'gone' these lines give
+       it? The numbers are stripped and made again here (words.rate_words). A server before v6.1 rates no word: nothing
+       to compare, and that is said."""
+    import copy, words as WD
+    n = bad = nw = 0
+    for r in load(name):
+        out = r['out']
+        if not out.get('words_said'): continue
+        n += 1; mine = copy.deepcopy(out)
+        for t in mine['take']['words']: t.pop('said', None); t.pop('gone', None)
+        WD.rate_words(mine)
+        diff = [(t.get('w'), t.get('said'), t.get('gone'), u.get('said'), u.get('gone')) for t, u in zip(out['take']['words'], mine['take']['words']) if (t.get('said'), t.get('gone')) != (u.get('said'), u.get('gone'))]
+        nw += sum(1 for t in out['take']['words'] if t.get('said') is not None)
+        if diff:
+            bad += 1
+            if bad <= 3: print(f"  differs {r['per']}:{r['ps'] + 1}: (word, the server's said and gone, the replay's) {diff[:3]}")
+    print(f'{name}: {n - bad} of {n} takes rated by the server carry the replay\'s "said" and "gone" on every word ({nw} words)' if n else f'{name}: its server rated no word (before v6.1)')
+    return bad == 0
 
 def ruleset(spec):
     """'vp=.4' -> rule.RULE changed for this run"""

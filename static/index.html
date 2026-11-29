@@ -373,7 +373,8 @@ $('#check').onclick=async()=>{if(!TAKE||!LINE)return;busyText('sending your reco
    tick keeps it); "missing" (off) only at RULE.gone — a hole in a line that is otherwise heard; what v6.0 alone
    calls not heard is no longer red — and everything else "unsure", which the page shows grey as "couldn't hear": the
    checker's hearing, not a claim that the word was skipped (David, Nov 26: "only tell me i didnt say a word if u know
-   i didnt say it"). No 'said' (an older server): the rule of v6.0 alone, shown with the same words. */
+   i didnt say it"). No 'said' (an older server): the rule of v6.0 alone — its yellow shown as the same grey tile, its
+   red in its own old words, "not heard" (the new "missing" is a claim only a rating server can make). */
 let CLEAN=false;
 function markOf(y,f){const n=y&&y.n||0,sk=y&&y.skel!=null?y.skel:null,ft=f&&f.fit!=null?f.fit:null;
  if(!n||sk==null)return '';

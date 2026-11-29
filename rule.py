@@ -167,8 +167,9 @@ def marks_of(TW, F, gap, clean, rival=None):
     if TW and not clean and not line_wrong:
         m = head_median(TW)
         # (v6.1) ... unless the server rated the words and half of them or more were heard all the same (ticked: the phone
-        # ear, the hazzan's sounds): then the words it could not hear are said one by one, not the whole take. On the
-        # pizmon archive's 31 takes under this bar the words' own numbers tick most words of most of them
+        # ear, the hazzan's sounds): then the words it could not hear are said one by one, not the whole take. Of the
+        # pizmon archive's 30 right takes under this bar 8 have half their words ticked or more; of its 51 takes of
+        # ANOTHER line under the bar, 1 (the tick's number is given only where the rest of the line was heard: words.rate)
         heard_half = rated and 2 * sum(x == 'ok' for x in marks) >= sum(1 for x in marks if x)
         if m is not None and m < RULE['hear'] and not heard_half: cant_hear = True; marks = ['unsure' if x == 'off' else x for x in marks]; why = [None if w in ('dropped', 'swapped') else w for w in why]
     return marks, why, line_wrong, cant_hear
