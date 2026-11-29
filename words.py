@@ -1,0 +1,85 @@
+"""Was the word said? One number per word of a take ('said', 0..1), from everything the ears give for it (v6.1).
+
+David, Nov 26: "only tell me i didnt say a word if u know i didnt say it your wrong with that alot". Until v6.0 a
+word's mark came from a hand rule over absolute scores (rule.mark_of) and a small model fitted on Rabbi Alouf's clean
+reading (app.word_pw). On a voice or a recording the heads hear less well, every score of a word that WAS said sinks,
+and the word went "not sure it was there": on a hazzan's correct reading through a phone, a word not ticked in a
+third of the takes; with noise, in five takes of six (tools/bench/wordmarks.py; LAB_NOTES §44).
+
+What tells a skipped word from a poorly heard one is the CONTRAST inside the take — a hole in a line that is otherwise
+heard. So a word is described by its own scores AND the take's (the median over the other words), by the two
+whole-line tests (is the line better without this word: on the letter head, on the phone ear), by the hazzan's sounds
+for it, and by how long it lasts against the take's pace. A logistic over these facts gives 'said'; the page ticks a
+word at RULE['said'] or more, calls it "not heard" at RULE['gone'] or less, and in between says that it could not
+hear the word — not that the word was missing (rule.mark_of).
+
+No models here: plain Python, so the server, the bench (tools/bench/wordfit.py fits the weights; replay) and the
+tests share these lines."""
+import math
+
+def med(a):
+    """the lower middle of the values that are there (as rule.head_median)"""
+    a = sorted(x for x in a if x is not None)
+    return a[(len(a) - 1) // 2] if a else None
+
+def _fit(F, i):
+    f = F[i] if F and i < len(F) else None
+    return (f.get('fit') if isinstance(f, dict) else f) if f is not None else None
+
+def take_facts(TW, F=None):
+    """TW: the take's words as analyse() gives them (n, skel, hskel, vskel, kept, drop, drop_ph, t0, t1 — or dur);
+       F: the hazzan's fit per word, or None -> the facts of each word: its own, and the take's without it"""
+    n = len(TW)
+    dur = [(t['dur'] if t.get('dur') is not None else (t['t1'] - t['t0'] if t.get('t0') is not None and t.get('t1') is not None else None)) for t in TW]
+    per = [(d / ((t.get('n') or 0) + 1)) if d is not None else None for d, t in zip(dur, TW)]   # seconds per consonant (+1: a word is never all consonants)
+    # the ear that heard the word best — the phone ear's consonants in place, the letter head, the vowel head's letters,
+    # the hazzan's sounds: a word is there when ANY of them has it, and gone only when none does
+    best3 = [max([v for v in (t.get('skel'), t.get('hskel'), t.get('vskel')) if v is not None], default=None) for t in TW]   # (the three that need no hazzan)
+    best = [max([v for v in (best3[i], _fit(F, i)) if v is not None], default=None) for i in range(n)]
+    out = []
+    for i, t in enumerate(TW):
+        oth = [j for j in range(n) if j != i and (TW[j].get('n') or 0) >= 2] or [j for j in range(n) if j != i]
+        m = lambda k: med([TW[j].get(k) for j in oth])
+        out.append({'n': t.get('n') or 0, 'skel': t.get('skel'), 'hskel': t.get('hskel'), 'vskel': t.get('vskel'), 'kept': t.get('kept'), 'fit': _fit(F, i),
+                    'drop': t.get('drop'), 'drop_ph': t.get('drop_ph'), 'dur': dur[i], 'per': per[i], 'best': best[i], 'm_best': med([best[j] for j in oth]),
+                    'best3': best3[i], 'm_best3': med([best3[j] for j in oth]),
+                    'm_skel': m('skel'), 'm_hskel': m('hskel'), 'm_vskel': m('vskel'), 'm_drop': m('drop'), 'm_drop_ph': m('drop_ph'),
+                    'm_per': med([per[j] for j in oth]), 'm_fit': med([_fit(F, j) for j in oth]) if F else None,
+                    'nw': n, 'first': i == 0, 'last': i == n - 1})
+    return out
+
+def clip(x, lo, hi): return max(lo, min(hi, x))
+def nz(x, d=0.0): return d if x is None else x
+
+# every fact the fit may use (tools/bench/wordfit.py FEATS=...); NAMES below are the ones in use
+FEATS = {
+    'bias': lambda x: 1.0,
+    'skel': lambda x: nz(x['skel']), 'hskel': lambda x: nz(x['hskel']), 'vskel': lambda x: nz(x['vskel']), 'kept': lambda x: nz(x['kept'], 1.0),
+    'm_skel': lambda x: nz(x['m_skel'], .8), 'm_hskel': lambda x: nz(x['m_hskel'], .8), 'm_vskel': lambda x: nz(x['m_vskel'], .8),
+    'fit': lambda x: nz(x['fit']), 'nofit': lambda x: 1.0 if x['fit'] is None else 0.0, 'm_fit': lambda x: nz(x['m_fit']),
+    'best': lambda x: nz(x['best']), 'm_best': lambda x: nz(x['m_best'], .8),
+    'drop': lambda x: clip(nz(x['drop']), -40, 40) / 20, 'm_drop': lambda x: clip(nz(x['m_drop'], -20), -40, 40) / 20,
+    'drop_ph': lambda x: clip(nz(x['drop_ph']), -20, 20) / 10, 'm_drop_ph': lambda x: clip(nz(x['m_drop_ph'], -10), -20, 20) / 10,
+    'nodp': lambda x: 1.0 if x['drop_ph'] is None else 0.0,
+    'n': lambda x: min(x['n'], 6) / 6, 'one': lambda x: 1.0 if x['n'] <= 1 else 0.0,
+    'pace': lambda x: clip(math.log(max(1e-3, nz(x['per'], .2)) / max(1e-3, nz(x['m_per'], .2))), -2.5, 1.5),
+    'edge': lambda x: 1.0 if (x['first'] or x['last']) else 0.0,
+}
+NAMES = None   # set with SAID_W
+SAID_W = None  # the weights (None: the server gives no 'said', and the page keeps the rule of v6.0)
+
+def said_of(x, w=None, names=None):
+    """the chance that the word was said, from its facts (take_facts)"""
+    w = SAID_W if w is None else w; names = NAMES if names is None else names
+    z = sum(a * FEATS[k](x) for a, k in zip(w, names))
+    return 1.0 / (1.0 + math.exp(-clip(z, -40, 40)))
+
+def rate_words(out):
+    """the server's last step on a take's words (app.run_check; the bench replays answers through the same lines):
+       'said' on every word that has letters to hear"""
+    TW = out['take']['words']
+    if SAID_W is None or not TW: return out
+    for t, x in zip(TW, take_facts(TW, out.get('fit') or None)):
+        if (t.get('n') or 0) >= 1 and t.get('skel') is not None: t['said'] = round(said_of(x), 4)
+    out['words_said'] = True
+    return out

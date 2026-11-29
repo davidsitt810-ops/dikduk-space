@@ -2,12 +2,26 @@
 does not tick is a wrong call — the reader said it. David, Nov 26: "only tell me i didnt say a word if u know i didnt
 say it your wrong with that alot". This counts how often, on which takes, and by which line of the rule.
 
+An exam with a planted skipped word (exam_voice.py PLANT=SKIP: cut out of the audio; exam_items.py GONE=1: written
+into the text) also says what became of that word: "missing" (told), "couldn't hear", or ticked (missed).
+
 usage: wordmarks.py <exam name> [...]        TABLE=1: also write table_words_<exam>.json (one row per word, its facts)
-env:   DK_LAB_V = where the exams are"""
+env:   DK_LAB_V = where the exams are
+       RATE=off: the marks of v6.0 (no 'said' on the words); RATE=<weights json from wordfit.py>: weights being tried
+       RULESETS='said=.5,gone=.02;said=.6,gone=.01': the same exams under other bars, one report each
+       BRIEF=1: one line per exam"""
 import sys, os, json, collections
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import replay as RP
+import words as WD
 rule = RP.rule
+RATE = os.environ.get('RATE')
+if RATE and RATE != 'off': _m = json.load(open(RATE)); WD.NAMES, WD.SAID_W = _m['names'], _m['w']
+def rated(out):
+    """the answer with every word's 'said' as this checkout gives it (kept answers were made before the server did)"""
+    for t in out['take']['words']: t.pop('said', None)
+    out.pop('words_said', None)
+    return out if RATE == 'off' else WD.rate_words(out)
 
 def why_unsure(y, f, clean):
     """which line of rule.mark_of gave this word its mark (for the count; the mark itself comes from rule.marks_of)"""
@@ -31,10 +45,10 @@ def word_rows(rows):
     """one row per word of the exam's takes: the page's mark and the facts a rule could read"""
     T = []
     for r in rows:
-        out = r['out']; sm = rule.summarize(out); TW = out['take']['words']; F = out.get('fit') or None
+        out = rated(r['out']); sm = rule.summarize(out); TW = out['take']['words']; F = out.get('fit') or None; P = set(r.get('planted') or []) if ('skip_t' in r or r.get('gone')) else set()
         for i, t in enumerate(TW):
             f = F[i] if F and i < len(F) else None
-            T.append({'per': r['per'], 'ps': r['ps'], 'i': i, 'w': t.get('w'), 'nw': len(TW), 'mark': sm['marks'][i], 'why': sm['why'][i], 'clean': sm['clean'], 'cant': sm['cant_hear'],
+            T.append({'per': r['per'], 'ps': r['ps'], 'i': i, 'w': t.get('w'), 'nw': len(TW), 'bad': int(i in P), 'said': t.get('said'), 'mark': sm['marks'][i], 'why': sm['why'][i], 'clean': sm['clean'], 'cant': sm['cant_hear'],
                       'wrong': sm['line_wrong'], 'nosp': sm['no_speech'], 'head': sm['head'], 'gap': sm['gap'], 'snr': sm['snr'], 'line': why_unsure(t, f, sm['clean']),
                       'n': t.get('n'), 'skel': t.get('skel'), 'hskel': t.get('hskel'), 'vskel': t.get('vskel'), 'kept': t.get('kept'), 'pw': t.get('pw'), 'drop': t.get('drop'), 'swap': t.get('swap'),
                       'drop_ph': t.get('drop_ph'), 'swap_ph': t.get('swap_ph'), 'fit': f.get('fit') if f else None, 't0': t.get('t0'), 't1': t.get('t1'),
@@ -42,22 +56,34 @@ def word_rows(rows):
                       'vp': [round(s.get('p') or 0, 3) for s in (t.get('vow') or [])]})
     return T
 
+def report(exam, rows, brief=False):
+    T = word_rows(rows); pct = RP.pct
+    takes = collections.defaultdict(list)
+    for x in T: takes[(x['per'], x['ps'])].append(x)
+    W = [x for x in T if x['mark'] and not x['bad']]; n = len(W); B = [x for x in T if x['bad'] and x['mark']]; tk = list(takes.values())
+    grey = sum(x['mark'] == 'unsure' for x in W); red = sum(x['mark'] == 'off' for x in W); said = lambda t: [x for x in t if not x['bad']]
+    tg = sum(any(x['mark'] in ('unsure', 'off') for x in said(t)) for t in tk); tr = sum(any(x['mark'] == 'off' for x in said(t)) for t in tk)
+    gone = (f' | the skipped word: missing {pct(sum(x["mark"] == "off" for x in B), len(B))}, could not hear {100 * sum(x["mark"] == "unsure" for x in B) / max(1, len(B)):.1f}%, ticked {100 * sum(x["mark"] == "ok" for x in B) / max(1, len(B)):.1f}%') if B else ''
+    if brief:
+        print(f'{exam:18s} {len(tk):4d} takes | said words: not ticked {100 * (grey + red) / max(1, n):5.1f}% (red {red:3d} = {100 * red / max(1, n):.2f}%) | takes with one not ticked {100 * tg / len(tk):5.1f}%, with a red {100 * tr / len(tk):4.1f}%{gone}'); return T
+    print(f'== {exam}: {len(takes)} takes, {n} words that were said' + (f', {len(B)} skipped' if B else ''))
+    print(f'   said words not ticked: "could not hear" {pct(grey, n)}, red {pct(red, n)}')
+    print(f'   takes with a said word not ticked: {pct(tg, len(tk))}; with a said word red: {pct(tr, len(tk))}')
+    if B: print('  ' + gone)
+    for lab, sel in (('clean takes', lambda t: t[0]['clean']), ('not clean', lambda t: not t[0]['clean'] and not t[0]['cant'] and not t[0]['wrong'] and not t[0]['nosp']),
+                     ('"could not make out the words"', lambda t: t[0]['cant']), ('"not this line"', lambda t: t[0]['wrong']), ('no singing heard', lambda t: t[0]['nosp'])):
+        g = [t for t in tk if sel(t)]; ws = [x for t in g for x in said(t) if x['mark']]; bs = [x for t in g for x in t if x['bad'] and x['mark']]
+        if not g: continue
+        print(f'     {lab:32s} {len(g):4d} takes: said words grey {pct(sum(x["mark"] == "unsure" for x in ws), len(ws))}, red {pct(sum(x["mark"] == "off" for x in ws), len(ws))}; takes with one: {pct(sum(any(x["mark"] in ("unsure", "off") for x in said(t)) for t in g), len(g))}'
+              + (f'; skipped: missing {sum(x["mark"] == "off" for x in bs)}, could not hear {sum(x["mark"] == "unsure" for x in bs)}, ticked {sum(x["mark"] == "ok" for x in bs)} of {len(bs)}' if bs else ''))
+    c = collections.Counter((x['mark'], x['why'] or x['line']) for x in W if x['mark'] != 'ok' and not (x['cant'] or x['wrong'] or x['nosp']))
+    if RATE == 'off': print('   by the line of the rule (takes with no whole-take headline): ' + '; '.join(f'{m} [{w}] {k}' for (m, w), k in c.most_common(12)))
+    return T
+
 if __name__ == '__main__':
-    for exam in sys.argv[1:]:
-        rows = RP.load(exam); T = word_rows(rows); pct = RP.pct
-        takes = collections.defaultdict(list)
-        for x in T: takes[(x['per'], x['ps'])].append(x)
-        W = [x for x in T if x['mark']]; n = len(W)
-        print(f'== {exam}: {len(takes)} takes, {n} words with a mark (every one was said)')
-        print(f'   not ticked: yellow "not sure" {pct(sum(x["mark"] == "unsure" for x in W), n)}, red {pct(sum(x["mark"] == "off" for x in W), n)}')
-        tk = list(takes.values())
-        print(f'   takes with a word not ticked: {pct(sum(any(x["mark"] in ("unsure", "off") for x in t) for t in tk), len(tk))}; with a red word: {pct(sum(any(x["mark"] == "off" for x in t) for t in tk), len(tk))}')
-        for lab, sel in (('clean takes', lambda t: t[0]['clean']), ('not clean', lambda t: not t[0]['clean'] and not t[0]['cant'] and not t[0]['wrong'] and not t[0]['nosp']),
-                         ('"could not make out the words"', lambda t: t[0]['cant']), ('"not this line"', lambda t: t[0]['wrong']), ('no singing heard', lambda t: t[0]['nosp'])):
-            g = [t for t in tk if sel(t)]; ws = [x for t in g for x in t if x['mark']]
-            if not g: continue
-            print(f'     {lab:32s} {len(g):4d} takes: yellow {pct(sum(x["mark"] == "unsure" for x in ws), len(ws))}, red {pct(sum(x["mark"] == "off" for x in ws), len(ws))}; takes with one: {pct(sum(any(x["mark"] in ("unsure", "off") for x in t) for t in g), len(g))}')
-        c = collections.Counter((x['mark'], x['why'] or x['line']) for x in W if x['mark'] != 'ok' and not (x['cant'] or x['wrong'] or x['nosp']))
-        print('   by the line of the rule (takes with no whole-take headline): ' + '; '.join(f'{m} [{w}] {k}' for (m, w), k in c.most_common(12)))
-        if os.environ.get('TABLE'):
-            json.dump(T, open(os.path.join(RP.V, f'table_words_{exam}.json'), 'w', encoding='utf-8'), ensure_ascii=False)
+    sets = [dict((k, float(v)) for k, v in (kv.split('=') for kv in rs.split(','))) for rs in os.environ['RULESETS'].split(';')] if os.environ.get('RULESETS') else [None]
+    for rs in sets:
+        if rs: rule.RULE.update(rs); print(f'---- {rs}')
+        for exam in sys.argv[1:]:
+            T = report(exam, RP.load(exam), bool(os.environ.get('BRIEF')))
+            if os.environ.get('TABLE'): json.dump(T, open(os.path.join(RP.V, f'table_words_{exam}.json'), 'w', encoding='utf-8'), ensure_ascii=False)

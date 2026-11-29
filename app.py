@@ -215,6 +215,7 @@ from vowels import vowel_place, compare_vowels, vowel_notes, letters_kept, expec
 from order import order_evidence, order_from_tokens, rival_evidence
 import shva as SH
 from rule import RULE, mark_of, head_median, no_speech_in, clean_of, marks_of, strict_of, summarize, score_parts, score_of, rate_notes   # the word rule (rule.py)
+from words import rate_words   # (v6.1) was each word said: one number per word, from every ear (words.py)
 FULL = None; FULL_SYM = []; FULL_LAYER = 12
 try:
     ck = torch.load(os.environ.get('DK_FULL_HEAD') or os.path.join(os.path.dirname(os.path.abspath(__file__)), 'full_head.pt'), map_location='cpu')   # DK_FULL_HEAD: another vowel head (experiments)
@@ -1047,7 +1048,7 @@ def lyrics():
     return _LYR['data']
 
 # ---- what this server is: the code, the heads and the models it runs, so every verdict can be traced to them
-VERSION = 6.0
+VERSION = 6.1
 HERE_DIR = os.path.dirname(os.path.abspath(__file__))
 
 def file_sha(path, n=12):
@@ -1091,7 +1092,7 @@ def build_commit():
     except Exception: pass
     return None, None
 
-_FILES = {'app.py': 'app.py', 'rule.py': 'rule.py', 'order.py': 'order.py', 'vowels.py': 'vowels.py', 'nikud.py': 'nikud.py', 'shva.py': 'shva.py', 'letters.py': 'letters.py',
+_FILES = {'app.py': 'app.py', 'rule.py': 'rule.py', 'order.py': 'order.py', 'vowels.py': 'vowels.py', 'nikud.py': 'nikud.py', 'shva.py': 'shva.py', 'letters.py': 'letters.py', 'words.py': 'words.py',
           'letter_head': os.environ.get('DK_LETTER_HEAD') or 'letter_head.pt', 'full_head': os.environ.get('DK_FULL_HEAD') or 'full_head.pt', 'throat_models.json': 'throat_models.json', 'throat_models_v2.json': 'throat_models_v2.json'}
 if FT is not None: _FILES['ft_heads'] = os.path.join(FT_PATH, 'heads.pt')
 FILES = {}
@@ -1381,6 +1382,11 @@ def run_check(x, W, ref, t0, t1, emb, drill, nikud, progress=lambda s: None, alt
     try: rate_notes(out)
     except Exception as e:
         out['opinion_err'] = str(e)[:200]
+    # (v6.1) every word gets 'said' (0..1): a tick, "missing" or "couldn't hear" on the page by two bars (rule.mark_of).
+    # After the hazzan's fit is in the answer (it is one of the facts), before the score reads the marks
+    try: rate_words(out)
+    except Exception as e:
+        out['said_err'] = str(e)[:200]
     out['vowel_names'] = VOWEL_NAME
     # (v5.1) the line's score out of 100 and how sure: the parts other than the words here, the words part from the
     # marks the page shows (strict moves it) — rule.score_parts / score_of, embed.js scoreOf

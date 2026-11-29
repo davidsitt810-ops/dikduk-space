@@ -2,7 +2,9 @@
 (cut out of index.html / embed.js, run in node). Compares marks, why, line_wrong, cant_hear, clean, and the noSpeech
 expression, on synthetic boundary inputs that recorded data never covers; and (v5.7) whether the take gets its vowel notes
 (vclean_of / vcleanOf: the head median at .62 and the gap at .17, on lines with nikud and without); and (v6.0) which
-vowel notes show (note_shown / noteShown: the note's own trust against the bar, or the take's gate when it has none)."""
+vowel notes show (note_shown / noteShown: the note's own trust against the bar, or the take's gate when it has none);
+and (v6.1) the word's own number ('said': on every word of a line, on some, on none — at the two bars and around
+them), which decides the mark where it is there and switches the old drop rule off for the line."""
 import json, os, sys, subprocess, random, itertools
 HERE = os.path.dirname(os.path.abspath(__file__))
 SPACE = os.path.join(HERE, '..', '..')
@@ -24,7 +26,7 @@ SW = [None, None, 0.0, 7.99, 8.0, 11.99, 12.0, 20.0, 1e30]
 FT = [None, 0.0, 0.14, 0.15, 0.19, 0.2, 0.49, 0.5, 1.0]
 GP = [None, None, 0.0, 0.16, 0.17, 0.18, 0.59, 0.6, 1.0]
 
-def word(i, nw, mode):
+def word(i, nw, mode, rated=0.0):
     t = {}
     # sometimes leave keys out entirely (older server / missing field) rather than null
     def put(k, v):
@@ -34,13 +36,16 @@ def word(i, nw, mode):
     put('drop', random.choice(DR))
     if mode == 'swap_on_last' or i < nw - 1: put('swap', random.choice(SW))
     else: put('swap', None)
+    # (v6.1) the server's number for the word: around the two bars, the ends, anything; missing or null on some words
+    if random.random() < rated: put('said', random.choice([None, 0, 0.0, 1, 1.0, random.random(), random.random()] + [round(ns['RULE'][b] + e, 4) for b in ('said', 'gone') for e in (-0.0001, 0, 0.0001)]))
     return t
 
 lines = []
 for L in range(N_LINES):
     nw = random.choice([0, 1, 1, 2, 2, 3, 3, 3, 4, 5, 6])
     mode = random.choice(['plain', 'plain', 'swap_on_last'])
-    TW = [word(i, nw, mode) for i in range(nw)]
+    rated = random.choice([0.0, 0.0, 1.0, 1.0, 0.5])   # a server before v6.1, one that rates every word, a line rated in part
+    TW = [word(i, nw, mode, rated) for i in range(nw)]
     r = random.random()
     if r < 0.35: F = None
     elif r < 0.40: F = []                       # fit_against returns [] when the hazzan words had no ids
@@ -77,6 +82,7 @@ print('  coverage: cant_hear', sum(p['cant'] for p in ok), '| cant_hear with an 
       '| dropped', sum('dropped' in p['why'] for p in ok), '| swapped', sum('swapped' in p['why'] for p in ok), '| swapped&dropped', sum('swapped' in p['why'] and 'dropped' in p['why'] for p in ok),
       '| line_wrong', sum(p['lw'] for p in ok), '| clean', sum(p['clean'] for p in ok), '| vowels checked', sum(p['vclean'] for p in ok), '(not clean', sum(p['vclean'] and not p['clean'] for p in ok), end=') ')
 print('| notes', sum(len(p['notes']) for p in ok), 'shown', sum(sum(p['notes']) for p in ok), '(on a take under the gate', sum(sum(p['notes']) for p in ok if not p['vclean']), '; hidden on one over it', sum(len(p['notes']) - sum(p['notes']) for p in ok if p['vclean']), end=') ')
+print('| lines with rated words', sum(any(t.get('said') is not None for t in l['TW']) for l in lines), end=' ')
 print( '| nosp', sum(p['nosp'] for p in ok), '| 1-word', sum(len(l['TW'])==1 for l in lines), '| 0-word', sum(len(l['TW'])==0 for l in lines))
 from collections import Counter
 print('  python exception kinds:', Counter((e[1], e[2][:60]) for e in py_err).most_common(8))

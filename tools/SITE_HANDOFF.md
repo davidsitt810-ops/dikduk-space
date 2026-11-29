@@ -194,6 +194,33 @@ Base: `https://davidsitt-pizmonim-dikduk.hf.space`. All JSON, CORS `*`. No keys.
   site's copy of `embed.js` needs copying again** (one number in its rule); if the site loads it from jsDelivr
   `@main`, it updates by itself once v5.6 is merged.
 
+## v6.1 (Nov 29; on branch `v61` until David says merge)
+
+David, Nov 26: *"only tell me i didnt say a word if u know i didnt say it your wrong with that alot"*.
+
+- **The site's copy of `embed.js` needs copying again.** What changed in it: a word the checker could not hear is no
+  longer yellow "not sure" / "not sure it was there" — it is a **grey, dashed tile, "couldn't hear"**, with no line
+  of its own under the words; the summary says it once ("6 of 7 words came through. I couldn't hear דשא clearly.").
+  Red now reads **"missing"** ("missing: I heard the words around it, but not this one"), and two swapped words are
+  labelled "out of order" instead of "not heard".
+- **Strings, if the site gives the embed its own wording (Hebrew).** Gone (no longer read): `notSure`, `unsureOnly`,
+  `wUnsure`, `labelUnsure` — so the old "not sure it was there" cannot come back through a translation. New:
+  `labelDim` ("couldn't hear"), `dim` (". I couldn't hear clearly: {uns}"), `dimOnly` ("{n} of {N} words came through.
+  I couldn't hear {uns} clearly."), `dimMany` (the same with "try again with the phone closer to your mouth", when
+  more than half the words were not heard), `fewDim` (" I couldn't hear {uns} clearly."), `someCame` ("{n} of {N}
+  words came through"), `outOfOrder` (". Out of order: {sw}"), `labelSwapped` ("out of order"). Changed in English
+  only (the keys are the same, a translation of the old text still fits): `labelOff` ("missing"), `wOff`, `someOff`.
+- Styling: the grey tile uses `--dk-mute` (border, dashed, and its small label); nothing new to set.
+- The score line: a word the checker could not hear is left out of the words part (it used to count as half a
+  word), and "how sure" falls by the share of words not heard.
+- **It needs a v6.1 server for the new marks themselves** (each word comes with a number, `said`): far fewer words
+  left unticked on a phone, and red only where the checker knows. A v6.1 embed on an older server shows that
+  server's marks with the new words and the grey tile; an older embed on a v6.1 server shows the new marks with its
+  old words ("not sure") — nothing breaks in either order, but the old words are the thing David wants gone, so copy
+  the embed.
+- The marks' names in `onResult(result, …)` are unchanged (`ok` / `unsure` / `off`); `unsure` now means "could not
+  hear", never "may have been skipped".
+
 ## v6.0 (merged Nov 26)
 - **The site's copy of `embed.js` needs copying again.** Its rule object gained two numbers (`vp`, `vpu`), a small
   function (`noteShown`) and a second hint line; three new strings if the site gives the embed its own wording

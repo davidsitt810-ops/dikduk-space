@@ -20,7 +20,7 @@ env:   DK_LAB_V = the folder with exam_<name>.full.jsonl[.gz] (default: tools/)
 import sys, os, json, gzip, math, random, collections
 HERE = os.path.dirname(os.path.abspath(__file__)); ROOT = os.path.dirname(os.path.dirname(HERE))
 sys.path.insert(0, ROOT); sys.path.insert(0, os.path.dirname(HERE))
-import rule, vowels as VW, nikud as NK
+import rule, vowels as VW, nikud as NK, words as WD
 from plant import planter, KINDS
 V = os.environ.get('DK_LAB_V') or os.path.dirname(HERE)
 PLANT = {k: planter(k) for k in KINDS}
@@ -67,6 +67,9 @@ def opinion(out):
             for d in ds:
                 for f in ('ph', 'phc', 'phd', 'p'): d.pop(f, None)
     out.pop('vowels_trust', None); out.pop('vowels_2nd', None)
+    # (v6.1) and each word's 'said' (words.rate_words): the marks, and with them the notes a red word loses, are this checkout's
+    for t in out['take']['words']: t.pop('said', None)
+    out.pop('words_said', None); WD.rate_words(out)
     return rule.rate_notes(out)
 
 def answer(row, kind=None):

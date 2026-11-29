@@ -59,13 +59,13 @@ select{padding-right:28px}
 .prac{color:var(--gold);font-size:14px;white-space:nowrap;text-decoration:none;border-bottom:1px solid currentColor}
 #noisy,#vlost{margin:2px 0 14px}
 .strict{display:flex;align-items:center;gap:8px;font-size:14px;color:var(--mute);margin:-4px 0 12px;cursor:pointer}.strict input{width:18px;height:18px;accent-color:var(--gold);margin:0}
-.say{font-size:17px;line-height:1.4;margin:0 0 12px}.say .he{font-size:20px}.say.ok{color:var(--good)}.say.bad{color:var(--bad)}.say.warn{color:var(--warn)}
+.say{font-size:17px;line-height:1.4;margin:0 0 12px}.say .he{font-size:20px}.say.ok{color:var(--good)}.say.bad{color:var(--bad)}.say.warn{color:var(--warn)}.say.dim{color:var(--fg)}
 .words{display:flex;flex-wrap:wrap;gap:8px;direction:rtl;justify-content:flex-start}
 .w{display:flex;flex-direction:column;align-items:center;gap:2px;min-width:68px;padding:8px 10px 6px;border-radius:12px;border:2px solid var(--line);background:transparent;color:var(--fg);cursor:pointer;font-family:var(--he);font-size:26px;line-height:1.15}
 .w b{font-weight:500}.w .th{color:var(--gold)}.w .th.good{color:var(--good)}.w .th.bad{color:var(--bad)}.w .th.warn{color:var(--warn)}
-.w.ok{border-color:var(--good)}.w.unsure{border-color:var(--warn)}.w.off{border-color:var(--bad)}.w.sel{box-shadow:0 0 0 3px var(--gold)}
+.w.ok{border-color:var(--good)}.w.unsure{border-color:var(--mute);border-style:dashed}.w.off{border-color:var(--bad)}.w.sel{box-shadow:0 0 0 3px var(--gold)}
 .w small{font-family:var(--ui);font-size:12px;color:var(--mute);direction:ltr;min-height:1em}
-.w.off small{color:var(--bad)}.w.unsure small{color:var(--warn)}.w.ok small{color:var(--good)}
+.w.off small{color:var(--bad)}.w.unsure small{color:var(--mute)}.w.ok small{color:var(--good)}
 .notes{margin:12px 0 0;padding:0 0 0 18px;font-size:15px;line-height:1.5}.notes:empty{display:none}
 .notes li{margin:4px 0}.notes .he{font-size:18px}
 .tr{border-top:1px solid var(--line);padding:8px 0;display:flex;flex-direction:column;gap:2px;font-size:14px}
@@ -364,11 +364,18 @@ $('#check').onclick=async()=>{if(!TAKE||!LINE)return;busyText('sending your reco
  $('#busy').hidden=true;$('#check').disabled=false;};
 /* the rule for a word, from the server's signals: skel = the word's own consonants found in the take, fit = the
    hazzan's sounds for the word found in the take, kept = letters the trained head heard, pw = the combined score
-   (trusted only on a clean take). "off" = the word was not there; the in-between is "unsure", said as such; a
-   one-consonant word is never flagged on its own. The scorecard calibrates these numbers. */
+   (trusted only on a clean take). "off" = the word was not there; the in-between is "unsure"; a
+   one-consonant word is never flagged on its own. The scorecard calibrates these numbers.
+   v6.1: a server that rates its words gives each one 'said' (0..1: every ear's score for the word against the take's
+   own, the two whole-line tests, the hazzan's sounds, its length against the take's pace — server: words.py). Then
+   the mark is that number against two bars: a tick at RULE.said, "missing" (off) only at RULE.gone or less — a hole
+   in a line that is otherwise heard — and in between "unsure", which the page shows grey as "couldn't hear": the
+   checker's hearing, not a claim that the word was skipped (David, Nov 26: "only tell me i didnt say a word if u know
+   i didnt say it"). No 'said' (an older server): the rule of v6.0 below, shown with the same words. */
 let CLEAN=false;
 function markOf(y,f){const n=y&&y.n||0,sk=y&&y.skel!=null?y.skel:null,ft=f&&f.fit!=null?f.fit:null;
  if(!n||sk==null)return '';
+ if(y.said!=null)return y.said>=RULE.said?'ok':y.said<=RULE.gone?'off':'unsure';
  const kp=y&&y.kept!=null?y.kept:null,pw=y&&y.pw!=null?y.pw:null,hs=y&&y.hskel!=null?y.hskel:null;
  /* on a clean take, a word whose letters the head all heard and whose hazzan sounds fit is there, whatever its consonant score (measured: 0 wrong words rescued, half the needless "not sure"s gone) */
  const sure=CLEAN&&kp!=null&&kp>=.75&&hs!=null&&hs>=.6&&(pw==null||pw<.8);
@@ -382,7 +389,7 @@ function markOf(y,f){const n=y&&y.n||0,sk=y&&y.skel!=null?y.skel:null,ft=f&&f.fi
    this word (nats; only the line's largest drop may flag, and only when it stands clear of the second); swap = how
    much it prefers the two neighbours the other way round; gap = what the written line costs per frame against the
    free path (a different text costs ~1 nat/frame, the right line under 0.1). Thresholds from exam_alouf.py. */
-const RULE={drop:20,margin:4,swap:8,rival:0.3,altFit:0.4,hear:0.3,share:0.35,half:0.5,swap2:12,vhead:0.62,vgap:0.17,noisy:26,vp:0.4,vpu:0.6};
+const RULE={drop:20,margin:4,swap:8,rival:0.3,altFit:0.4,hear:0.3,share:0.35,half:0.5,swap2:12,vhead:0.62,vgap:0.17,noisy:26,vp:0.4,vpu:0.6,said:0.5,gone:0.02};
 /* v4.4: the letter head's median score over the line's words (2+ consonants), the lowest word left out when there are
    three or more — one wrong word must not make a good recording look poor. Clean = median >= .7 (the finer signals
    are trusted); under .3 the head barely hears the words: nothing goes red, the doubtful words stay "not sure". */
@@ -392,8 +399,9 @@ function vcleanOf(TW,gap,nik){if(CLEAN)return true;if(!nik)return false;const m=
 /* v6.0: each vowel note of a line with nikud comes with its own trust (d.p, 0..1, from the server: how well the heads heard the note's word, how much of the slot the vowel holds, whether the phone ear — another network — wrote the same vowel there) and shows at RULE.vp or more (RULE.vpu, a higher bar, on a take under the gate) — so a word heard well is checked also in a take that is not clear overall. No d.p (a server before v6.0) or no nikud: the take's gate, as before. Server: rule.note_shown */
 function noteShown(d,vclean,nik){return (d.p==null||!nik)?!!vclean:d.p>=(vclean?RULE.vp:RULE.vpu);}
 function marksOf(TW,F,gap,rival){const marks=TW.map((t,i)=>markOf(t,F&&F[i]));const why=TW.map(()=>null);let lineWrong=false,cantHear=false;
+ const rated=TW.some(t=>t.said!=null);   /* v6.1: the server rated the words — the drop evidence is inside each word's number */
  if(CLEAN){const ds=TW.map(t=>t.drop==null?-1e9:t.drop);const top=ds.indexOf(Math.max(...ds));const second=Math.max(...ds.filter((d,i)=>i!==top),-1e9);
-  const dropped=top>=0&&(TW[top].n||0)>=2&&ds[top]>=RULE.drop&&ds[top]-second>=RULE.margin;const heard=dropped&&(TW[top].skel||0)>=.8&&(TW[top].kept||0)>=.6;   /* consonants found in place, most letters kept: doubtful at most */
+  const dropped=!rated&&top>=0&&(TW[top].n||0)>=2&&ds[top]>=RULE.drop&&ds[top]-second>=RULE.margin;const heard=dropped&&(TW[top].skel||0)>=.8&&(TW[top].kept||0)>=.6;   /* consonants found in place, most letters kept: doubtful at most */
   if(dropped&&!heard){marks[top]='off';why[top]='dropped';}else if(dropped&&marks[top]==='ok')marks[top]='unsure';
   /* a skipped word also "gains" a little from being swapped with its neighbour (8-14 nats against a drop of 27-72); a real swap gains at least 0.4 of the drop. Under that share the pair's dropped word is a skip, and the neighbour is left alone */
   const sw=TW.slice(0,-1).map(t=>t.swap==null?-1e9:t.swap);if(sw.length){const j=sw.indexOf(Math.max(...sw)),na=TW[j].n||0,nb=TW[j+1].n||0;const pd=Math.max(ds[j],ds[j+1]),same=pd>=RULE.drop&&sw[j]<RULE.share*pd;if(sw[j]>=RULE.swap&&Math.max(na,nb)>=2&&Math.min(na,nb)>=1&&!same){marks[j]='off';marks[j+1]='off';why[j]=why[j+1]='swapped';}}}
@@ -430,7 +438,7 @@ function render(j){const W=j.words,TW=j.take.words,RW=j.ref?j.ref.words:null,F=(
  let SON=false;if(STRICT&&!noSpeech){const st=strictOf(marks,why,CLEAN,cantHear);marks=st.marks;why=st.why;SON=st.on;}
  const strictUnclear=STRICT&&!CLEAN&&!noSpeech&&!cantHear&&!lineWrong;
  if(!CLEAN)TW.forEach(t=>(t.throat||[]).forEach(th=>{if(th.v==='plain'){th.raw='plain';th.v='unsure';}}));
- const LABEL={ok:'✓',unsure:'not sure',off:'not heard','':''};const lab=i=>why[i]==='unclear'?'not clear':LABEL[marks[i]];
+ const LABEL={ok:'✓',unsure:'couldn’t hear',off:'missing','':''};const lab=i=>why[i]==='unclear'?'not clear':why[i]==='swapped'?'out of order':LABEL[marks[i]];   /* (v6.1) two swapped words were said: not "missing" */
  /* the words: colour = was the word there; the ע/ח inside each word coloured by its own verdict */
  $('#res').innerHTML=W.map((w,i)=>{const t=TW[i];let n=0;const ths=(t.throat||[]);
   const cls=c=>{const th=ths[n++];if(!th||marks[i]==='off'||cantHear||noSpeech)return '';if(th.v==='plain'){const r=RW&&RW[i]&&(RW[i].throat||[]).find(x=>x.k===th.k);if(r&&r.v==='plain')return '';}if(SON&&th.v==='unsure')return 'bad';return VCLS[th.v]||'';};
@@ -444,8 +452,8 @@ function render(j){const W=j.words,TW=j.take.words,RW=j.ref?j.ref.words:null,F=(
  const lines=[];
  W.forEach((w,i)=>{const t=TW[i];const parts=[];if(cantHear||noSpeech)return;   /* the words were not made out: no claims about the letters inside them */
   if(why[i]==='swapped'){if(i+1<W.length&&why[i+1]==='swapped'&&TW[i].swap!=null&&TW[i].swap>=RULE.swap)parts.push(`${he(w)} and ${he(W[i+1])} seem swapped`);}
-  else if(why[i]==='unclear')parts.push('not clearly right');else if(marks[i]==='off')parts.push('not heard where it belongs');else if(marks[i]==='unsure')parts.push('not sure it was there');
-  if(marks[i]&&marks[i]!=='ok'&&t.miss&&t.miss.length&&t.miss.length<(t.n||9))parts.push(`${he(t.miss.join(' '))} not heard`);
+  else if(why[i]==='unclear')parts.push('not clearly right');else if(marks[i]==='off')parts.push('missing: I heard the words around it, but not this one');   /* (v6.1) a word the checker could not hear gets no line: its tile says so, and so does the summary */
+  if(marks[i]==='off'&&t.miss&&t.miss.length&&t.miss.length<(t.n||9))parts.push(`${he(t.miss.join(' '))} not heard`);
   if(marks[i]!=='off')(t.throat||[]).forEach(th=>{if(th.v!=='plain')return;const r=RW&&RW[i]&&(RW[i].throat||[]).find(x=>x.k===th.k);if(r&&r.v==='plain')return;   /* the hazzan says it plain there too: not a fault */
    parts.push((th.c==='ע'?'the ע was said like alef':'the ח was not from the throat')+prac(th.c));});
   if(SON&&marks[i]!=='off')(t.throat||[]).forEach(th=>{if(th.v==='unsure')parts.push((th.c==='ע'?'the ע was not clearly from the throat':'the ח was not clearly from the throat')+prac(th.c));});
@@ -461,10 +469,11 @@ function render(j){const W=j.words,TW=j.take.words,RW=j.ref?j.ref.words:null,F=(
  else if(cantHear){say.className='say warn';say.textContent='I could not make out the words of this line in the recording. Check that it is the right line, then try again a little closer to the phone, without music in the background.';}
  else if(strictUnclear){say.className='say warn';say.textContent='This take is not clear enough for a strict check. Record again in a quiet room, phone close to your mouth — or turn the strict check off.';}
  else if(!F&&j.ref_err&&!/Tehillim/.test(j.ref_err)){say.className='say warn';say.textContent='No hazzan recording to compare with, so only your own consonants were checked.';}
- else if(!lines.length){say.className='say ok';say.textContent=F?'Every word came through as the hazzan sings it.':'Every word came through.';}
- else if(off){const ow=W.filter((w,i)=>marks[i]==='off'),uw=W.filter((w,i)=>marks[i]==='unsure');say.className='say bad';say.innerHTML=(W.length-off)+' of '+W.length+(SON?' words came through clearly. Not clearly right: ':' words came through. Not heard: ')+ow.map(he).join(', ')+(uw.length?'. Not sure: '+uw.map(he).join(', '):'')+'.';}
- else if(uns){const uw=W.filter((w,i)=>marks[i]==='unsure');say.className='say warn';say.innerHTML='The words are there; not sure about '+uw.map(he).join(', ')+'.';}
- else{say.className='say warn';say.textContent='The words are there, with a few things to hear.';}
+ else if(!lines.length&&!uns){say.className='say ok';say.textContent=F?'Every word came through as the hazzan sings it.':'Every word came through.';}
+ else if(off){const ow=W.filter((w,i)=>marks[i]==='off'),mw=W.filter((w,i)=>marks[i]==='off'&&why[i]!=='swapped'),sw=W.filter((w,i)=>why[i]==='swapped'),uw=W.filter((w,i)=>marks[i]==='unsure');say.className='say bad';
+  say.innerHTML=(W.length-off)+' of '+W.length+(SON?' words came through clearly. Not clearly right: '+ow.map(he).join(', '):' words came through'+(mw.length?'. Missing: '+mw.map(he).join(', '):'')+(sw.length?'. Out of order: '+sw.map(he).join(', '):''))+(uw.length?'. I couldn’t hear clearly: '+uw.map(he).join(', '):'')+'.';}
+ else if(lines.length){const uw=W.filter((w,i)=>marks[i]==='unsure');say.className='say warn';say.innerHTML='The words are there, with a few things to hear.'+(uw.length?' I couldn’t hear '+uw.map(he).join(', ')+' clearly.':'');}
+ else{const uw=W.filter((w,i)=>marks[i]==='unsure');say.className='say dim';say.innerHTML=(W.length-uns)+' of '+W.length+' words came through. I couldn’t hear '+uw.map(he).join(', ')+' clearly'+(2*uns>W.length?': try again with the phone closer to your mouth.':'.');}   /* (v6.1) nothing to fix that the checker knows of: the words it could not hear are its own trouble, said plainly and not as a fault */
  /* v5.7: background noise where the take lost its vowel check (or its words): say so, with the remedy (server: rule.summarize 'noisy') */
  const NOISY=!noSpeech&&j.take.snr!=null&&j.take.snr<RULE.noisy&&(!VCLEAN||cantHear);$('#noisy').hidden=!NOISY;
  /* v6.0: a take under the gate on a line with nikud is partly checked — the notes that stand on their own show (noteShown; server: rule.summarize 'vpart') */
@@ -482,7 +491,7 @@ function render(j){const W=j.words,TW=j.take.words,RW=j.ref?j.ref.words:null,F=(
   $('#thP').hidden=false;}else $('#thP').hidden=true;
  /* lab details: the numbers per word, the vowel comparison, every sound heard */
  const f2=x=>x==null?'–':(+x).toFixed(2);
- $('#nums').innerHTML='<tr><th>word</th><th>cons</th><th>fit</th><th>head</th><th>kept</th><th>pw</th><th>drop</th><th>swap→</th><th>not heard</th></tr>'+W.map((w,i)=>{const t=TW[i],f=F&&F[i];return `<tr><td class="he" lang="he">${esc(w)}</td><td>${f2(t.skel)}</td><td>${f2(f&&f.fit)}</td><td>${f2(t.hskel)}</td><td>${f2(t.kept)}</td><td>${f2(t.pw)}</td><td>${t.drop==null?'–':t.drop.toFixed(0)}</td><td>${t.swap==null?'–':t.swap.toFixed(0)}</td><td class="he" lang="he">${esc((t.miss||[]).join(' '))}</td></tr>`;}).join('')+`<tr><td colspan="9">clean take: ${CLEAN?'yes':'no'} (head ${HM==null?'–':HM.toFixed(2)}) · line gap ${j.take.gap==null?'–':j.take.gap.toFixed(2)}${j.take.rival?` · best other line ${j.take.rival.gain>=0?'+':''}${j.take.rival.gain.toFixed(2)} (${esc(j.take.rival.line)})`:''} · took ${j.take.ms} ms</td></tr>`;
+ $('#nums').innerHTML='<tr><th>word</th><th>cons</th><th>fit</th><th>head</th><th>kept</th><th>pw</th><th>drop</th><th>swap→</th><th>said</th><th>not heard</th></tr>'+W.map((w,i)=>{const t=TW[i],f=F&&F[i];return `<tr><td class="he" lang="he">${esc(w)}</td><td>${f2(t.skel)}</td><td>${f2(f&&f.fit)}</td><td>${f2(t.hskel)}</td><td>${f2(t.kept)}</td><td>${f2(t.pw)}</td><td>${t.drop==null?'–':t.drop.toFixed(0)}</td><td>${t.swap==null?'–':t.swap.toFixed(0)}</td><td>${f2(t.said)}</td><td class="he" lang="he">${esc((t.miss||[]).join(' '))}</td></tr>`;}).join('')+`<tr><td colspan="10">clean take: ${CLEAN?'yes':'no'} (head ${HM==null?'–':HM.toFixed(2)}) · line gap ${j.take.gap==null?'–':j.take.gap.toFixed(2)}${j.take.rival?` · best other line ${j.take.rival.gain>=0?'+':''}${j.take.rival.gain.toFixed(2)} (${esc(j.take.rival.line)})`:''} · took ${j.take.ms} ms</td></tr>`;
  /* the lab's vowel panel: the notes shown, each with its trust (v6.0), then the ones held back — heard by the ear, not sure enough to show */
  const vrows=[],vheld=[];const addV=(src,label)=>{for(const i in (src||{}))for(const d of src[i]){if(marks[i]==='off')continue;(noteShown(d,VCLEAN,NIK)?vrows:vheld).push({w:W[i],d,label});}};
  if(!cantHear&&!noSpeech){addV(j.vowels,'the hazzan');addV(j.vowels_nikud,'the nikud');}

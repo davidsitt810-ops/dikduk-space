@@ -5,9 +5,16 @@ on every exam row. No models here: numpy only, so the tests and the exams can im
 import numpy as np
 
 def mark_of(y, f, clean):
-    """the page's rule for one word (kept in step with static/index.html markOf and embed.js)"""
+    """the page's rule for one word (kept in step with static/index.html markOf and embed.js).
+       'ok' = heard; 'off' = not there, and the checker knows it; 'unsure' = it could not hear the word — which is
+       not saying that the word was missing (v6.1: the page shows it grey, "couldn't hear")"""
     n = y.get('n') or 0; sk = y.get('skel'); ft = f.get('fit') if f else None
     if not n or sk is None: return ''
+    # v6.1: the server's own number for the word (words.said_of: every ear's score for it against the take's, the two
+    # whole-line tests, the hazzan's sounds, its length against the take's pace). Red only where that says the word is
+    # gone — a hole in a line that is otherwise heard; a tick where any of it shows the word; else "couldn't hear"
+    sd = y.get('said')
+    if sd is not None: return 'ok' if sd >= RULE['said'] else 'off' if sd <= RULE['gone'] else 'unsure'
     kp = y.get('kept'); pw = y.get('pw'); hs = y.get('hskel')
     sure = clean and kp is not None and kp >= .75 and hs is not None and hs >= .6 and (pw is None or pw < .8)
     if n >= 2:
@@ -30,7 +37,7 @@ def mark_of(y, f, clean):
 # Israeli exam (LAB_NOTES §39).
 # The skip-vs-swap guard below also reads this bar, but cannot move with it: a swap that could fire has swap >= 8, and
 # the guard needs swap < 0.35 x the drop, so a drop above 22.9 — over both bars.
-RULE = {'drop': 20, 'margin': 4, 'swap': 8, 'rival': 0.3, 'altFit': 0.4, 'hear': 0.3, 'share': 0.35, 'half': 0.5, 'swap2': 12, 'vhead': 0.62, 'vgap': 0.17, 'noisy': 26, 'vp': 0.4, 'vpu': 0.6}   # kept in step with static/index.html and embed.js
+RULE = {'drop': 20, 'margin': 4, 'swap': 8, 'rival': 0.3, 'altFit': 0.4, 'hear': 0.3, 'share': 0.35, 'half': 0.5, 'swap2': 12, 'vhead': 0.62, 'vgap': 0.17, 'noisy': 26, 'vp': 0.4, 'vpu': 0.6, 'said': 0.5, 'gone': 0.02}   # kept in step with static/index.html and embed.js
 
 def head_median(TW):
     """the letter head's score on the line's words (2+ consonants), the median — with the lowest word left out when
@@ -102,9 +109,10 @@ def marks_of(TW, F, gap, clean, rival=None):
     """the page's verdict per word (markOf + the whole-line evidence on a clean take; the line gap on every take;
        a take the head barely hears gets no red) -> (marks, why, line_wrong, cant_hear)"""
     marks = [mark_of(TW[i], F[i] if F and i < len(F) else None, clean) for i in range(len(TW))]; why = [None] * len(TW); line_wrong = False; cant_hear = False
+    rated = any(t.get('said') is not None for t in TW)   # v6.1: the server rated the words — the drop evidence is inside each word's number
     if clean and TW:
         ds = [t['drop'] if t.get('drop') is not None else -1e9 for t in TW]; top = int(np.argmax(ds)); second = max([d for i, d in enumerate(ds) if i != top], default=-1e9)
-        dropped = (TW[top].get('n') or 0) >= 2 and ds[top] >= RULE['drop'] and ds[top] - second >= RULE['margin']
+        dropped = not rated and (TW[top].get('n') or 0) >= 2 and ds[top] >= RULE['drop'] and ds[top] - second >= RULE['margin']
         # a word whose consonants the phone recognizer found in place, with most letters kept, is not "not heard": doubtful at most
         heard = (TW[top].get('skel') or 0) >= .8 and (TW[top].get('kept') or 0) >= .6
         if dropped and not heard: marks[top] = 'off'; why[top] = 'dropped'
@@ -199,7 +207,7 @@ def summarize(out):
 # A score out of 100 for a take, and how sure the checker is of it (the reader scores of LAB_NOTES §31, per line):
 # throat letters 30, vowels 25, shva 15, words 20, clarity 10 — over the parts the line has (no ע/ח, no nikud: those
 # parts drop out and the rest are weighed up). The words part is computed from the marks the page shows (so the
-# strict switch moves it); everything else comes from the server once (score_parts). Kept in step with scoreOf in
+# strict switch moves it): the words heard right over the words heard, the ones the checker could not hear left out; everything else comes from the server once (score_parts). Kept in step with scoreOf in
 # static/embed.js (tools/t_score.py).
 SCORE_W = {'throat': .30, 'vowels': .25, 'shva': .15, 'words': .20, 'clarity': .10}
 
@@ -229,8 +237,10 @@ def js_round(x):
 def score_of(parts, marks):
     """-> {'score': 0-100 or None (not scored: no speech, can't hear, another line), 'sure': 0-100}"""
     if not parts or parts.get('skip'): return {'score': None, 'sure': 0}
-    m = [x for x in marks if x]
-    words = (sum(x == 'ok' for x in m) + .5 * sum(x == 'unsure' for x in m)) / len(m) if m else None
+    m = [x for x in marks if x]; heard = [x for x in m if x != 'unsure']
+    # (v6.1) a word the checker could not hear is no fault of the singer: it is left out of the words part (until
+    # v6.0 it counted as half a word), and the score is that much less sure — by the share of the words that were heard
+    words = sum(x == 'ok' for x in heard) / len(heard) if heard else None
     p = dict(parts['p'], words=words)
     num = den = 0.0
     for k in ('throat', 'vowels', 'shva', 'clarity', 'words'):   # plain additions in a fixed order, as the page does (Python's sum() compensates)
@@ -238,5 +248,5 @@ def score_of(parts, marks):
         num += SCORE_W[k] * p[k]; den += SCORE_W[k]
     if not den: return {'score': None, 'sure': 0}
     score = 100 * num / den
-    sure = parts['sure'] * (.8 if m and sum(x == 'unsure' for x in m) / len(m) > .3 else 1.0)
+    sure = parts['sure'] * ((len(heard) / len(m)) if m else 1.0)
     return {'score': js_round(score), 'sure': js_round(100 * sure)}
