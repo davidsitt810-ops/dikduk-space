@@ -366,16 +366,17 @@ $('#check').onclick=async()=>{if(!TAKE||!LINE)return;busyText('sending your reco
    hazzan's sounds for the word found in the take, kept = letters the trained head heard, pw = the combined score
    (trusted only on a clean take). "off" = the word was not there; the in-between is "unsure"; a
    one-consonant word is never flagged on its own. The scorecard calibrates these numbers.
-   v6.1: a server that rates its words gives each one 'said' (0..1: every ear's score for the word against the take's
-   own, the two whole-line tests, the hazzan's sounds, its length against the take's pace — server: words.py). Then
-   the mark is that number against two bars: a tick at RULE.said, "missing" (off) only at RULE.gone or less — a hole
-   in a line that is otherwise heard — and in between "unsure", which the page shows grey as "couldn't hear": the
+   v6.1: a server that rates its words gives each one two numbers (0..1, from every ear's score for the word against
+   the take's own, the two whole-line tests, the hazzan's sounds, its length against the take's pace — server:
+   words.py): 'said', how sure it is that the word was there, and 'gone', how sure that it was not. A tick at
+   RULE.said; "missing" (off) only at RULE.gone — a hole in a line that is otherwise heard — and in between
+   "unsure", which the page shows grey as "couldn't hear": the
    checker's hearing, not a claim that the word was skipped (David, Nov 26: "only tell me i didnt say a word if u know
    i didnt say it"). No 'said' (an older server): the rule of v6.0 below, shown with the same words. */
 let CLEAN=false;
 function markOf(y,f){const n=y&&y.n||0,sk=y&&y.skel!=null?y.skel:null,ft=f&&f.fit!=null?f.fit:null;
  if(!n||sk==null)return '';
- if(y.said!=null)return y.said>=RULE.said?'ok':y.said<=RULE.gone?'off':'unsure';
+ if(y.said!=null)return y.said>=RULE.said?'ok':(y.gone!=null&&y.gone>=RULE.gone&&n>=2)?'off':'unsure';   /* a word of one consonant is never called missing: there is too little of it to know */
  const kp=y&&y.kept!=null?y.kept:null,pw=y&&y.pw!=null?y.pw:null,hs=y&&y.hskel!=null?y.hskel:null;
  /* on a clean take, a word whose letters the head all heard and whose hazzan sounds fit is there, whatever its consonant score (measured: 0 wrong words rescued, half the needless "not sure"s gone) */
  const sure=CLEAN&&kp!=null&&kp>=.75&&hs!=null&&hs>=.6&&(pw==null||pw<.8);
@@ -389,7 +390,7 @@ function markOf(y,f){const n=y&&y.n||0,sk=y&&y.skel!=null?y.skel:null,ft=f&&f.fi
    this word (nats; only the line's largest drop may flag, and only when it stands clear of the second); swap = how
    much it prefers the two neighbours the other way round; gap = what the written line costs per frame against the
    free path (a different text costs ~1 nat/frame, the right line under 0.1). Thresholds from exam_alouf.py. */
-const RULE={drop:20,margin:4,swap:8,rival:0.3,altFit:0.4,hear:0.3,share:0.35,half:0.5,swap2:12,vhead:0.62,vgap:0.17,noisy:26,vp:0.4,vpu:0.6,said:0.5,gone:0.02};
+const RULE={drop:20,margin:4,swap:8,rival:0.3,altFit:0.4,hear:0.3,share:0.35,half:0.5,swap2:12,vhead:0.62,vgap:0.17,noisy:26,vp:0.4,vpu:0.6,said:0.5,gone:0.9};
 /* v4.4: the letter head's median score over the line's words (2+ consonants), the lowest word left out when there are
    three or more — one wrong word must not make a good recording look poor. Clean = median >= .7 (the finer signals
    are trusted); under .3 the head barely hears the words: nothing goes red, the doubtful words stay "not sure". */
@@ -491,7 +492,7 @@ function render(j){const W=j.words,TW=j.take.words,RW=j.ref?j.ref.words:null,F=(
   $('#thP').hidden=false;}else $('#thP').hidden=true;
  /* lab details: the numbers per word, the vowel comparison, every sound heard */
  const f2=x=>x==null?'–':(+x).toFixed(2);
- $('#nums').innerHTML='<tr><th>word</th><th>cons</th><th>fit</th><th>head</th><th>kept</th><th>pw</th><th>drop</th><th>swap→</th><th>said</th><th>not heard</th></tr>'+W.map((w,i)=>{const t=TW[i],f=F&&F[i];return `<tr><td class="he" lang="he">${esc(w)}</td><td>${f2(t.skel)}</td><td>${f2(f&&f.fit)}</td><td>${f2(t.hskel)}</td><td>${f2(t.kept)}</td><td>${f2(t.pw)}</td><td>${t.drop==null?'–':t.drop.toFixed(0)}</td><td>${t.swap==null?'–':t.swap.toFixed(0)}</td><td>${f2(t.said)}</td><td class="he" lang="he">${esc((t.miss||[]).join(' '))}</td></tr>`;}).join('')+`<tr><td colspan="10">clean take: ${CLEAN?'yes':'no'} (head ${HM==null?'–':HM.toFixed(2)}) · line gap ${j.take.gap==null?'–':j.take.gap.toFixed(2)}${j.take.rival?` · best other line ${j.take.rival.gain>=0?'+':''}${j.take.rival.gain.toFixed(2)} (${esc(j.take.rival.line)})`:''} · took ${j.take.ms} ms</td></tr>`;
+ $('#nums').innerHTML='<tr><th>word</th><th>cons</th><th>fit</th><th>head</th><th>kept</th><th>pw</th><th>drop</th><th>swap→</th><th>said / gone</th><th>not heard</th></tr>'+W.map((w,i)=>{const t=TW[i],f=F&&F[i];return `<tr><td class="he" lang="he">${esc(w)}</td><td>${f2(t.skel)}</td><td>${f2(f&&f.fit)}</td><td>${f2(t.hskel)}</td><td>${f2(t.kept)}</td><td>${f2(t.pw)}</td><td>${t.drop==null?'–':t.drop.toFixed(0)}</td><td>${t.swap==null?'–':t.swap.toFixed(0)}</td><td>${f2(t.said)}${t.gone?' / '+f2(t.gone):''}</td><td class="he" lang="he">${esc((t.miss||[]).join(' '))}</td></tr>`;}).join('')+`<tr><td colspan="10">clean take: ${CLEAN?'yes':'no'} (head ${HM==null?'–':HM.toFixed(2)}) · line gap ${j.take.gap==null?'–':j.take.gap.toFixed(2)}${j.take.rival?` · best other line ${j.take.rival.gain>=0?'+':''}${j.take.rival.gain.toFixed(2)} (${esc(j.take.rival.line)})`:''} · took ${j.take.ms} ms</td></tr>`;
  /* the lab's vowel panel: the notes shown, each with its trust (v6.0), then the ones held back — heard by the ear, not sure enough to show */
  const vrows=[],vheld=[];const addV=(src,label)=>{for(const i in (src||{}))for(const d of src[i]){if(marks[i]==='off')continue;(noteShown(d,VCLEAN,NIK)?vrows:vheld).push({w:W[i],d,label});}};
  if(!cantHear&&!noSpeech){addV(j.vowels,'the hazzan');addV(j.vowels_nikud,'the nikud');}

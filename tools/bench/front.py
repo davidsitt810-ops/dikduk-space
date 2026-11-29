@@ -8,7 +8,7 @@ app.run_check ends with, which need no models: each word's 'said' (words.rate_wo
 trust (rule.rate_notes), the score — and this checkout's version. So the page sees what a server of this checkout
 would send, as long as the change is in those steps and not in the ears.
 
-usage: front.py [port=7863] [back=http://127.0.0.1:7861]      SAID=<weights json>: weights being tried (wordfit.py)
+usage: front.py [port=7863] [back=http://127.0.0.1:7861]      SAID=<model json>: a word model being tried (wordfit.py)
        FRONT_OFF=1: pages only, the answers as the back server gives them (this checkout's pages on that server)"""
 import sys, os, json, re, threading, urllib.parse
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
@@ -16,7 +16,7 @@ import requests
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)))); sys.path.insert(0, ROOT)
 import rule, words as WD
 PORT = int(sys.argv[1]) if len(sys.argv) > 1 else 7863; BACK = (sys.argv[2] if len(sys.argv) > 2 else 'http://127.0.0.1:7861').rstrip('/')
-if os.environ.get('SAID'): _m = json.load(open(os.environ['SAID'])); WD.NAMES, WD.SAID_W = _m['names'], _m['w']
+if os.environ.get('SAID'): WD.MODEL = json.load(open(os.environ['SAID']))
 VERSION = float(re.search(r'^VERSION = ([0-9.]+)', open(os.path.join(ROOT, 'app.py'), encoding='utf-8').read(), re.M).group(1))
 NIK = {}   # job id -> the line's nikud (the score counts its shvas), from the request that queued it
 
@@ -30,7 +30,7 @@ def page():
 def finish(out, nikud=None):
     """a check's answer with this checkout's last steps (app.run_check's closing lines)"""
     if os.environ.get('FRONT_OFF') or not isinstance(out, dict) or 'take' not in out or 'words' not in out: return out
-    for t in out['take']['words']: t.pop('said', None)
+    for t in out['take']['words']: t.pop('said', None); t.pop('gone', None)
     out.pop('words_said', None)
     for k in ('vowels', 'vowels_nikud'):
         for ds in (out.get(k) or {}).values():

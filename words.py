@@ -1,4 +1,5 @@
-"""Was the word said? One number per word of a take ('said', 0..1), from everything the ears give for it (v6.1).
+"""Was the word said? Two numbers per word of a take, from everything the ears give for it (v6.1):
+'said' — how sure the checker is that the word was there; 'gone' — how sure it is that the word was not.
 
 David, Nov 26: "only tell me i didnt say a word if u know i didnt say it your wrong with that alot". Until v6.0 a
 word's mark came from a hand rule over absolute scores (rule.mark_of) and a small model fitted on Rabbi Alouf's clean
@@ -6,12 +7,18 @@ reading (app.word_pw). On a voice or a recording the heads hear less well, every
 and the word went "not sure it was there": on a hazzan's correct reading through a phone, a word not ticked in a
 third of the takes; with noise, in five takes of six (tools/bench/wordmarks.py; LAB_NOTES §44).
 
-What tells a skipped word from a poorly heard one is the CONTRAST inside the take — a hole in a line that is otherwise
-heard. So a word is described by its own scores AND the take's (the median over the other words), by the two
-whole-line tests (is the line better without this word: on the letter head, on the phone ear), by the hazzan's sounds
-for it, and by how long it lasts against the take's pace. A logistic over these facts gives 'said'; the page ticks a
-word at RULE['said'] or more, calls it "not heard" at RULE['gone'] or less, and in between says that it could not
-hear the word — not that the word was missing (rule.mark_of).
+What tells a word that was not said from one that was poorly heard is the CONTRAST inside the take — a hole in a line
+that is otherwise heard. So a word is described by its own scores AND the take's (the median over the other words),
+by the two whole-line tests (is the line better without this word: on the letter head, on the phone ear), by the
+hazzan's sounds for it, and by how long it lasts against the take's pace. Two logistics over these facts:
+  - 'said' answers "was it there?" for the TICK: fitted with the words that were not said weighed up, so that none of
+    them is ticked — and given only where some ear heard the word itself (the best of the ears at MODEL['hear'] or
+    more: no tick on a word that nothing heard, however the rest of the take sounds);
+  - 'gone' answers "was it missing?" for the RED: fitted with the said words weighed up, so that none of them is
+    called missing — and given only where the rest of the line was heard (the other words' best ear, their median, at
+    MODEL['line'] or more) and the word has two consonants or more: a hole needs a line around it.
+The page ticks a word at RULE['said'], calls it missing at RULE['gone'], and in between says that it could not hear
+the word — not that the word was missing (rule.mark_of).
 
 No models here: plain Python, so the server, the bench (tools/bench/wordfit.py fits the weights; replay) and the
 tests share these lines."""
@@ -64,22 +71,33 @@ FEATS = {
     'n': lambda x: min(x['n'], 6) / 6, 'one': lambda x: 1.0 if x['n'] <= 1 else 0.0,
     'pace': lambda x: clip(math.log(max(1e-3, nz(x['per'], .2)) / max(1e-3, nz(x['m_per'], .2))), -2.5, 1.5),
     'edge': lambda x: 1.0 if (x['first'] or x['last']) else 0.0,
+    # how far under the take's own level each ear has the word (0 when it is at that level or over it)
+    'sh_s': lambda x: max(0.0, nz(x['m_skel'], .8) - nz(x['skel'])), 'sh_h': lambda x: max(0.0, nz(x['m_hskel'], .8) - nz(x['hskel'])),
+    'sh_v': lambda x: max(0.0, nz(x['m_vskel'], .8) - nz(x['vskel'])), 'sh_f': lambda x: max(0.0, nz(x['m_fit']) - nz(x['fit'])) if x['fit'] is not None else 0.0,
+    'sh_b': lambda x: max(0.0, nz(x['m_best'], .8) - nz(x['best'])),
 }
-NAMES = None   # set with SAID_W
-SAID_W = None  # the weights (None: the server gives no 'said', and the page keeps the rule of v6.0)
+# the two logistics and the two guards, as tools/bench/wordfit.py fitted them (None: the server rates no word, and the
+# page keeps the rule of v6.0): {'said': {'names': [...], 'w': [...]}, 'gone': {...}, 'hear': .., 'line': ..}
+MODEL = None
 
-def said_of(x, w=None, names=None):
-    """the chance that the word was said, from its facts (take_facts)"""
-    w = SAID_W if w is None else w; names = NAMES if names is None else names
-    z = sum(a * FEATS[k](x) for a, k in zip(w, names))
+def logit(x, m):
+    z = sum(a * FEATS[k](x) for a, k in zip(m['w'], m['names']))
     return 1.0 / (1.0 + math.exp(-clip(z, -40, 40)))
 
-def rate_words(out):
+def rate(x, model=None):
+    """a word's facts (take_facts) -> (said, gone): how sure that it was there, how sure that it was not"""
+    m = MODEL if model is None else model
+    said = logit(x, m['said']) if (x['best'] is not None and x['best'] >= m['hear']) else 0.0
+    gone = (1.0 - logit(x, m['gone'])) if (x['n'] >= 2 and x['m_best'] is not None and x['m_best'] >= m['line']) else 0.0
+    return said, gone
+
+def rate_words(out, model=None):
     """the server's last step on a take's words (app.run_check; the bench replays answers through the same lines):
-       'said' on every word that has letters to hear"""
-    TW = out['take']['words']
-    if SAID_W is None or not TW: return out
+       'said' and 'gone' on every word that has letters to hear"""
+    TW = out['take']['words']; m = MODEL if model is None else model
+    if m is None or not TW: return out
     for t, x in zip(TW, take_facts(TW, out.get('fit') or None)):
-        if (t.get('n') or 0) >= 1 and t.get('skel') is not None: t['said'] = round(said_of(x), 4)
+        if (t.get('n') or 0) >= 1 and t.get('skel') is not None:
+            sd, gn = rate(x, m); t['said'] = round(sd, 4); t['gone'] = round(gn, 4)
     out['words_said'] = True
     return out

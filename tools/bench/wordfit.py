@@ -15,7 +15,11 @@ data: tables of words (word_rows): from the exams' kept answers (bench/replay.py
 word) and from the committed row files of Rabbi Alouf's and the archive's exams (tools/exam*_rows.json).
 usage: wordfit.py table <out.json> <spec>...     spec = exam name (kept answers) | rows:<file in tools/>
        wordfit.py fit <table.json>... [OUT=w.json] [FEATS=a,b,..] [L2=1] [PRIOR=.02] [CV=1]
-       wordfit.py eval <weights.json> <table.json>...
+           one logistic for "was it said"; PRIOR = the share of words taken as not said (small: the said words weigh
+           most — the fit for calling a word missing; large: the others weigh most — the fit for the tick)
+       wordfit.py model <the tick's fit.json> <the missing fit.json> <out model.json> [hear=.5] [line=.6]
+           the two fits and the two guards together, as words.MODEL holds them
+       wordfit.py eval <model.json> <table.json>...      SAID=<bar> GONE=<bar> (default: rule.RULE's)
 env:   DK_LAB_V = where the exams are"""
 import sys, os, json, math, collections
 import numpy as np
@@ -46,10 +50,12 @@ def word_rows(spec):
     rule = RP.rule
     for r in RP.load(spec):
         out = r['out']; sm = rule.summarize(out); TW = out['take']['words']; F = out.get('fit') or None; P = set(r.get('planted') or [])
-        if 'skip_t' in r and not (len(TW) == len(out['words'])): continue
+        # a planted word that was not said: cut out of the audio (skip), written into the text (gone), another word
+        # spliced in its place (replace), or the page's word rewritten as another (other)
+        kind = 'skip' if 'skip_t' in r else 'replace' if 'repl' in r else 'gone' if r.get('gone') else 'other' if r.get('other') else 'right'
         for i, (t, fc) in enumerate(zip(TW, take_facts(TW, F))):
-            T.append({'src': spec, 'take': f"{r['per']}:{r['ps']}", 'i': i, 'w': t.get('w'), 'bad': int(i in P) if 'skip_t' in r or r.get('gone') is not None else 0,
-                      'kind': 'skip' if 'skip_t' in r else ('gone' if r.get('gone') is not None else 'right'), 'mark': sm['marks'][i], 'why': sm['why'][i],
+            T.append({'src': spec, 'take': f"{r['per']}:{r['ps']}", 'i': i, 'w': t.get('w'), 'bad': int(i in P) if kind != 'right' else 0,
+                      'kind': kind, 'mark': sm['marks'][i], 'why': sm['why'][i],
                       'clean': sm['clean'], 'cant': sm['cant_hear'], 'wrong': sm['line_wrong'], 'nosp': sm['no_speech'], 'head': sm['head'], 'gap': sm['gap'], 'snr': sm['snr'],
                       'pw': t.get('pw'), 'swap': t.get('swap'), **fc})
     return T
@@ -66,8 +72,7 @@ def fit_logistic(X, y, w8, l2=1.0, iters=400):
         if np.abs(d).max() < 1e-7: break
     return w
 
-def said_of(x, W, names):
-    z = sum(a * b for a, b in zip(W, vec(x, names))); return 1 / (1 + math.exp(-clip(z, -40, 40)))
+def said_of(x, W, names): return WD.logit(x, {'w': W, 'names': names})
 
 def nofit(x):
     """the same word on a line with no hazzan: his fit is not among the facts"""
@@ -78,22 +83,35 @@ def weights_for(T, names, l2, prior):
        NOFIT=1 (the default): every word that has a hazzan's fit is also learned without it, so that a line with no
        hazzan (a haftarah; a pizmon with no timed recording) is judged by the other facts, and not as a word whose
        hazzan sounds were not found"""
+    T = [x for x in T if x['n'] >= 2]   # learned on words of two consonants or more: a shorter one is judged by the same facts (and never called missing)
     if os.environ.get('NOFIT', '1') == '1': T = T + [nofit(x) for x in T if x['fit'] is not None]
     y = [1 - x['bad'] for x in T]; n1 = sum(y); n0 = len(y) - n1
     w8 = [((1 - prior) / n1) if v else (prior / n0) for v in y]; s = len(y) / sum(w8); w8 = [a * s for a in w8]
     return fit_logistic([vec(x, names) for x in T], y, w8, l2)
 
+KINDS = tuple(os.environ.get('KINDS', 'right,intact,skip,gone,replace,other,wrongword').split(','))   # what a fit learns from (a swapped pair has its own test: rule.marks_of)
+
+def usable(T):
+    """the rows a fit or a count may stand on. Left out: a planted word of one consonant (the cut of so short a word
+       often misses it — 9 of the 14 cut words the ears heard best on Faraj's clean takes were כי, לא, לי… — and such
+       a word is never called missing anyway: rule.mark_of), and in a take with a word CUT OUT of the audio the two
+       words next to the cut (said, but clipped by a cut that is a little off: not what a skipped word's neighbours
+       are like)"""
+    cut = {(x['src'], x['take']): x['i'] for x in T if x['bad'] and x['kind'] in ('skip', 'replace', 'wrongword')}   # (the audio was cut or spliced there)
+    return [x for x in T if x['n'] >= 1 and not (x['bad'] and x['n'] < 2) and not (not x['bad'] and x['kind'] in ('skip', 'replace', 'wrongword') and abs(x['i'] - cut.get((x['src'], x['take']), -9)) == 1)]
+
 def curve(T, key='said'):
     """said words ticked at a few rates of not-said words ticked; not-said words called at a few rates of said words called"""
-    S = sorted(x[key] for x in T if not x['bad']); B = sorted(x[key] for x in T if x['bad'])
+    S = sorted(x[key] for x in T if not x['bad']); B = sorted(x[key] for x in T if x['bad']); S2 = sorted(x[key] for x in T if not x['bad'] and x['n'] >= 2)
     if not S or not B: return ''
     out = []
     for miss in (.02, .05, .10):   # the share of not-said words allowed a tick
         bar = B[min(len(B) - 1, int(math.ceil((1 - miss) * len(B))) - 1)] if miss > 0 else B[-1]
-        bar = np.nextafter(bar, 1); out.append(f'{100 * miss:.0f}% of the gone ticked -> said ticked {100 * sum(v >= bar for v in S) / len(S):.1f}% (bar {bar:.3f})')
-    for fa in (.0, .001, .003):    # the share of said words allowed a red
-        k = int(math.floor(fa * len(S))); bar = S[k] if k < len(S) else S[-1]; bar = np.nextafter(bar, 0) if fa == 0 else bar
-        out.append(f'{100 * fa:.1f}% of the said red -> gone red {100 * sum(v <= bar for v in B) / len(B):.1f}% (bar {bar:.3f})')
+        bar = np.nextafter(bar, 1); S1 = [x[key] for x in T if not x['bad'] and x['n'] == 1]
+        out.append(f'{100 * miss:.0f}% of the gone ticked -> said ticked {100 * sum(v >= bar for v in S) / len(S):.1f}% (one-consonant words {100 * sum(v >= bar for v in S1) / max(1, len(S1)):.1f}%; bar {bar:.3f})')
+    for fa in (.0, .0005, .001, .002):    # the share of said words (two consonants or more: a shorter word is never red) allowed a red
+        k = int(math.floor(fa * len(S2))); bar = S2[k] if k < len(S2) else S2[-1]; bar = np.nextafter(bar, 0) if fa == 0 else bar
+        out.append(f'{100 * fa:.2f}% of the said red -> gone red {100 * sum(v <= bar for v in B) / len(B):.1f}% (bar {bar:.3f})')
     return '; '.join(out)
 
 if __name__ == '__main__':
@@ -102,10 +120,15 @@ if __name__ == '__main__':
         T = []
         for spec in sys.argv[3:]: R = word_rows(spec); T += R; print(f'{spec}: {len(R)} words, not said {sum(x["bad"] for x in R)}')
         json.dump(T, open(sys.argv[2], 'w', encoding='utf-8'), ensure_ascii=False)
+    elif cmd == 'model':
+        kv = dict(a.split('=') for a in sys.argv[5:]); sd, gn = json.load(open(sys.argv[2])), json.load(open(sys.argv[3]))
+        M = {'said': {'names': sd['names'], 'w': sd['w']}, 'gone': {'names': gn['names'], 'w': gn['w']}, 'hear': float(kv.get('hear', .5)), 'line': float(kv.get('line', .6)),
+             'fit': {'said': {k: sd.get(k) for k in ('prior', 'l2', 'n')}, 'gone': {k: gn.get(k) for k in ('prior', 'l2', 'n')}}}
+        json.dump(M, open(sys.argv[4], 'w')); print(json.dumps(M))
     elif cmd in ('fit', 'eval'):
         names = os.environ['FEATS'].split(',') if os.environ.get('FEATS') else list(FEATS); l2 = float(os.environ.get('L2', 1)); prior = float(os.environ.get('PRIOR', .02))
         if cmd == 'fit':
-            T = [x for f in sys.argv[2:] for x in json.load(open(f, encoding='utf-8'))]; T = [x for x in T if x['n'] >= 1 and x['kind'] in ('right', 'skip', 'gone', 'intact')]
+            T = [x for f in sys.argv[2:] for x in json.load(open(f, encoding='utf-8'))]; T = usable([x for x in T if x['kind'] in KINDS])
             W = weights_for(T, names, l2, prior)
             print(f'{len(T)} words ({sum(x["bad"] for x in T)} not said), prior {prior}, L2 {l2}'); print('   ' + '  '.join(f'{k} {w:+.2f}' for k, w in zip(names, W)))
             if os.environ.get('CV'):
@@ -118,9 +141,18 @@ if __name__ == '__main__':
                 print('   out of fold: ' + curve(T))
             if os.environ.get('OUT'): json.dump({'names': names, 'w': [round(float(v), 4) for v in W], 'prior': prior, 'l2': l2, 'n': len(T)}, open(os.environ['OUT'], 'w'))
         else:
-            M = json.load(open(sys.argv[2])); names, W = M['names'], M['w']
+            M = json.load(open(sys.argv[2]))
+            if 'said' not in M: M = {'said': M, 'gone': M, 'hear': 0.0, 'line': 0.0}   # one fit alone, no guards
             for f in sys.argv[3:]:
-                T = [x for x in json.load(open(f, encoding='utf-8')) if x['n'] >= 1]
-                for x in T: x['said'] = said_of(x, W, names)
+                T = usable(json.load(open(f, encoding='utf-8')))
+                for x in T: x['said'], x['gone'] = WD.rate(x, M)
+                import rule
+                hi, lo = float(os.environ.get('SAID', rule.RULE['said'])), float(os.environ.get('GONE', rule.RULE['gone']))
                 for src in sorted({x['src'] for x in T}):
-                    G = [x for x in T if x['src'] == src]; print(f'{src}: {len(G)} words, {sum(x["bad"] for x in G)} not said: {curve(G)}')
+                    G = [x for x in T if x['src'] == src]; S_ = [x for x in G if not x['bad']]; S2 = [x for x in S_ if x['n'] >= 2]
+                    line = f'{src:22s} said {len(S_):5d}: ticked {100 * sum(x["said"] >= hi for x in S_) / max(1, len(S_)):5.1f}%, red {sum(x["said"] < hi and x["gone"] >= lo for x in S2):3d} = {100 * sum(x["said"] < hi and x["gone"] >= lo for x in S2) / max(1, len(S2)):.2f}%'
+                    for kind in sorted({x['kind'] for x in G if x['bad']}):
+                        B = [x for x in G if x['bad'] and x['kind'] == kind and x['n'] >= 2]
+                        line += f' | {kind} {len(B)}: red {100 * sum(x["said"] < hi and x["gone"] >= lo for x in B) / max(1, len(B)):.1f}%, ticked {100 * sum(x["said"] >= hi for x in B) / max(1, len(B)):.1f}%'
+                    print(line)
+                    if os.environ.get('CURVE'): print('      ' + curve([x for x in G if x['kind'] in KINDS]))

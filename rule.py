@@ -10,11 +10,14 @@ def mark_of(y, f, clean):
        not saying that the word was missing (v6.1: the page shows it grey, "couldn't hear")"""
     n = y.get('n') or 0; sk = y.get('skel'); ft = f.get('fit') if f else None
     if not n or sk is None: return ''
-    # v6.1: the server's own number for the word (words.said_of: every ear's score for it against the take's, the two
-    # whole-line tests, the hazzan's sounds, its length against the take's pace). Red only where that says the word is
-    # gone — a hole in a line that is otherwise heard; a tick where any of it shows the word; else "couldn't hear"
+    # v6.1: the server's own two numbers for the word (words.rate: every ear's score for it against the take's, the two
+    # whole-line tests, the hazzan's sounds, its length against the take's pace). A tick where it is sure the word was
+    # there ('said'); "missing" only where it is sure the word was not ('gone': a hole in a line that is otherwise
+    # heard; never a word of one consonant — there is too little of it to know); else "couldn't hear"
     sd = y.get('said')
-    if sd is not None: return 'ok' if sd >= RULE['said'] else 'off' if sd <= RULE['gone'] else 'unsure'
+    if sd is not None:
+        gn = y.get('gone')
+        return 'ok' if sd >= RULE['said'] else 'off' if (gn is not None and gn >= RULE['gone'] and n >= 2) else 'unsure'
     kp = y.get('kept'); pw = y.get('pw'); hs = y.get('hskel')
     sure = clean and kp is not None and kp >= .75 and hs is not None and hs >= .6 and (pw is None or pw < .8)
     if n >= 2:
@@ -37,7 +40,7 @@ def mark_of(y, f, clean):
 # Israeli exam (LAB_NOTES §39).
 # The skip-vs-swap guard below also reads this bar, but cannot move with it: a swap that could fire has swap >= 8, and
 # the guard needs swap < 0.35 x the drop, so a drop above 22.9 — over both bars.
-RULE = {'drop': 20, 'margin': 4, 'swap': 8, 'rival': 0.3, 'altFit': 0.4, 'hear': 0.3, 'share': 0.35, 'half': 0.5, 'swap2': 12, 'vhead': 0.62, 'vgap': 0.17, 'noisy': 26, 'vp': 0.4, 'vpu': 0.6, 'said': 0.5, 'gone': 0.02}   # kept in step with static/index.html and embed.js
+RULE = {'drop': 20, 'margin': 4, 'swap': 8, 'rival': 0.3, 'altFit': 0.4, 'hear': 0.3, 'share': 0.35, 'half': 0.5, 'swap2': 12, 'vhead': 0.62, 'vgap': 0.17, 'noisy': 26, 'vp': 0.4, 'vpu': 0.6, 'said': 0.5, 'gone': 0.9}   # kept in step with static/index.html and embed.js
 
 def head_median(TW):
     """the letter head's score on the line's words (2+ consonants), the median — with the lowest word left out when

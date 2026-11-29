@@ -3,8 +3,8 @@
 expression, on synthetic boundary inputs that recorded data never covers; and (v5.7) whether the take gets its vowel notes
 (vclean_of / vcleanOf: the head median at .62 and the gap at .17, on lines with nikud and without); and (v6.0) which
 vowel notes show (note_shown / noteShown: the note's own trust against the bar, or the take's gate when it has none);
-and (v6.1) the word's own number ('said': on every word of a line, on some, on none — at the two bars and around
-them), which decides the mark where it is there and switches the old drop rule off for the line."""
+and (v6.1) the word's own two numbers ('said' and 'gone': on every word of a line, on some, on none — at the bars
+and around them), which decide the mark where they are there and switch the old drop rule off for the line."""
 import json, os, sys, subprocess, random, itertools
 HERE = os.path.dirname(os.path.abspath(__file__))
 SPACE = os.path.join(HERE, '..', '..')
@@ -37,7 +37,9 @@ def word(i, nw, mode, rated=0.0):
     if mode == 'swap_on_last' or i < nw - 1: put('swap', random.choice(SW))
     else: put('swap', None)
     # (v6.1) the server's number for the word: around the two bars, the ends, anything; missing or null on some words
-    if random.random() < rated: put('said', random.choice([None, 0, 0.0, 1, 1.0, random.random(), random.random()] + [round(ns['RULE'][b] + e, 4) for b in ('said', 'gone') for e in (-0.0001, 0, 0.0001)]))
+    if random.random() < rated:
+        put('said', random.choice([None, 0, 0.0, 1, 1.0, random.random(), random.random()] + [round(ns['RULE']['said'] + e, 4) for e in (-0.0001, 0, 0.0001)]))
+        put('gone', random.choice([None, 0, 0.0, 1, 1.0, random.random(), random.random()] + [round(ns['RULE']['gone'] + e, 4) for e in (-0.0001, 0, 0.0001)]))
     return t
 
 lines = []

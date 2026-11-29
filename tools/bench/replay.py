@@ -68,7 +68,7 @@ def opinion(out):
                 for f in ('ph', 'phc', 'phd', 'p'): d.pop(f, None)
     out.pop('vowels_trust', None); out.pop('vowels_2nd', None)
     # (v6.1) and each word's 'said' (words.rate_words): the marks, and with them the notes a red word loses, are this checkout's
-    for t in out['take']['words']: t.pop('said', None)
+    for t in out['take']['words']: t.pop('said', None); t.pop('gone', None)
     out.pop('words_said', None); WD.rate_words(out)
     return rule.rate_notes(out)
 

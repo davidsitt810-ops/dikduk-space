@@ -7,8 +7,8 @@ into the text) also says what became of that word: "missing" (told), "couldn't h
 
 usage: wordmarks.py <exam name> [...]        TABLE=1: also write table_words_<exam>.json (one row per word, its facts)
 env:   DK_LAB_V = where the exams are
-       RATE=off: the marks of v6.0 (no 'said' on the words); RATE=<weights json from wordfit.py>: weights being tried
-       RULESETS='said=.5,gone=.02;said=.6,gone=.01': the same exams under other bars, one report each
+       RATE=off: the marks of v6.0 (no 'said' on the words); RATE=<model json from wordfit.py>: a model being tried
+       RULESETS='said=.8,gone=.9;said=.9,gone=.95': the same exams under other bars, one report each
        BRIEF=1: one line per exam"""
 import sys, os, json, collections
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
@@ -16,10 +16,10 @@ import replay as RP
 import words as WD
 rule = RP.rule
 RATE = os.environ.get('RATE')
-if RATE and RATE != 'off': _m = json.load(open(RATE)); WD.NAMES, WD.SAID_W = _m['names'], _m['w']
+if RATE and RATE != 'off': WD.MODEL = json.load(open(RATE))
 def rated(out):
     """the answer with every word's 'said' as this checkout gives it (kept answers were made before the server did)"""
-    for t in out['take']['words']: t.pop('said', None)
+    for t in out['take']['words']: t.pop('said', None); t.pop('gone', None)
     out.pop('words_said', None)
     return out if RATE == 'off' else WD.rate_words(out)
 
@@ -45,10 +45,10 @@ def word_rows(rows):
     """one row per word of the exam's takes: the page's mark and the facts a rule could read"""
     T = []
     for r in rows:
-        out = rated(r['out']); sm = rule.summarize(out); TW = out['take']['words']; F = out.get('fit') or None; P = set(r.get('planted') or []) if ('skip_t' in r or r.get('gone')) else set()
+        out = rated(r['out']); sm = rule.summarize(out); TW = out['take']['words']; F = out.get('fit') or None; P = set(r.get('planted') or []) if ('skip_t' in r or 'repl' in r or r.get('gone') or r.get('other')) else set()
         for i, t in enumerate(TW):
             f = F[i] if F and i < len(F) else None
-            T.append({'per': r['per'], 'ps': r['ps'], 'i': i, 'w': t.get('w'), 'nw': len(TW), 'bad': int(i in P), 'said': t.get('said'), 'mark': sm['marks'][i], 'why': sm['why'][i], 'clean': sm['clean'], 'cant': sm['cant_hear'],
+            T.append({'per': r['per'], 'ps': r['ps'], 'i': i, 'w': t.get('w'), 'nw': len(TW), 'bad': int(i in P), 'said': t.get('said'), 'gone': t.get('gone'), 'mark': sm['marks'][i], 'why': sm['why'][i], 'clean': sm['clean'], 'cant': sm['cant_hear'],
                       'wrong': sm['line_wrong'], 'nosp': sm['no_speech'], 'head': sm['head'], 'gap': sm['gap'], 'snr': sm['snr'], 'line': why_unsure(t, f, sm['clean']),
                       'n': t.get('n'), 'skel': t.get('skel'), 'hskel': t.get('hskel'), 'vskel': t.get('vskel'), 'kept': t.get('kept'), 'pw': t.get('pw'), 'drop': t.get('drop'), 'swap': t.get('swap'),
                       'drop_ph': t.get('drop_ph'), 'swap_ph': t.get('swap_ph'), 'fit': f.get('fit') if f else None, 't0': t.get('t0'), 't1': t.get('t1'),
@@ -57,13 +57,19 @@ def word_rows(rows):
     return T
 
 def report(exam, rows, brief=False):
-    T = word_rows(rows); pct = RP.pct
+    T = word_rows(rows); pct = RP.pct; cutx = any('skip_t' in r or 'repl' in r for r in rows)
     takes = collections.defaultdict(list)
     for x in T: takes[(x['per'], x['ps'])].append(x)
+    # as wordfit.usable: a planted word of one consonant is not counted (its cut often misses it, and so short a word is
+    # never called missing), nor the two words next to a cut in the audio (said, but clipped by a cut a little off)
+    for t in takes.values():
+        cut = next((x['i'] for x in t if x['bad']), None)
+        for x in t:
+            if (x['bad'] and (x['n'] or 0) < 2) or (cutx and not x['bad'] and cut is not None and abs(x['i'] - cut) == 1): x['mark'] = ''
     W = [x for x in T if x['mark'] and not x['bad']]; n = len(W); B = [x for x in T if x['bad'] and x['mark']]; tk = list(takes.values())
     grey = sum(x['mark'] == 'unsure' for x in W); red = sum(x['mark'] == 'off' for x in W); said = lambda t: [x for x in t if not x['bad']]
     tg = sum(any(x['mark'] in ('unsure', 'off') for x in said(t)) for t in tk); tr = sum(any(x['mark'] == 'off' for x in said(t)) for t in tk)
-    gone = (f' | the skipped word: missing {pct(sum(x["mark"] == "off" for x in B), len(B))}, could not hear {100 * sum(x["mark"] == "unsure" for x in B) / max(1, len(B)):.1f}%, ticked {100 * sum(x["mark"] == "ok" for x in B) / max(1, len(B)):.1f}%') if B else ''
+    gone = (f' | the planted word: missing {pct(sum(x["mark"] == "off" for x in B), len(B))}, could not hear {100 * sum(x["mark"] == "unsure" for x in B) / max(1, len(B)):.1f}%, ticked {100 * sum(x["mark"] == "ok" for x in B) / max(1, len(B)):.1f}%') if B else ''
     if brief:
         print(f'{exam:18s} {len(tk):4d} takes | said words: not ticked {100 * (grey + red) / max(1, n):5.1f}% (red {red:3d} = {100 * red / max(1, n):.2f}%) | takes with one not ticked {100 * tg / len(tk):5.1f}%, with a red {100 * tr / len(tk):4.1f}%{gone}'); return T
     print(f'== {exam}: {len(takes)} takes, {n} words that were said' + (f', {len(B)} skipped' if B else ''))
