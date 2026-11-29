@@ -58,6 +58,12 @@ SKIP = PLANT == 'SKIP'
 # crossfade at each join), as tools/exam_alouf.py made its "wrongword". The page and the hazzan unchanged: run it
 # WITHOUT NO_REF. Rows get 'planted' [the word] and 'repl' (the word said instead, its span in the reader's file).
 REPL = PLANT == 'REPLACE'
+# PLANT=LINE (v6.1): the wrong line — the take is this pasuk, read right, and the page is ANOTHER pasuk of the same perek
+# (as many words, give or take one; chosen at random, seeded): its words, its nikud, its hazzan. None of the page's
+# words was said. The perek's other pesukim go along as the rival lines, the pasuk really read among them, as the site
+# sends them (NO_ALTS=1: none — a line with nothing to tell the wrong line by). Rows get 'planted' (every word) and
+# 'wline' (the pasuk on the page).
+LINE = PLANT == 'LINE'
 # SPANS=<exam name> (with PLANT=SKIP or REPLACE): each word's span as the SERVER placed it in that exam's kept answers
 # (the same reader's correct reading, as recorded: exam_<name>.full.jsonl) instead of the alignment's. The alignment's
 # word spans are the word's core — on Faraj's chanted reading two thirds of what the server gives the word (its held
@@ -103,7 +109,7 @@ def degrade(wav, seed):
         return subprocess.run(['ffmpeg', '-v', 'error', '-i', 'pipe:0', '-ac', '1', '-ar', '16000', '-f', 'wav', 'pipe:1'], input=raw, capture_output=True, timeout=120).stdout
     return subprocess.run(['ffmpeg', '-v', 'error', '-f', 's16le', '-ar', '16000', '-ac', '1', '-i', 'pipe:0', '-f', 'wav', 'pipe:1'], input=raw, capture_output=True, timeout=120).stdout
 FINALS = str.maketrans('ךםןףץ', 'כמנפצ')   # the alignment writes every letter in its plain form, and the Name as אדני
-if PLANT and not SKIP and not REPL:
+if PLANT and not SKIP and not REPL and not LINE:
     sys.path.insert(0, HERE)
     from plant import planter, KINDS
     assert PLANT in KINDS, 'PLANT=OU, IE, EI, EA, UO, SKIP or REPLACE'
@@ -181,7 +187,7 @@ def keep(r):
     rows.append(r); jl.write(json.dumps(r, ensure_ascii=False) + '\n'); jl.flush()
 for done, (n, i) in enumerate(jobs, 1):
     if (n, i) in have: continue
-    A = align(n); R = IDX[str(n)]; p = A['pesukim'][i]; q = R['pesukim'][i]; skip_t = None; repl = None
+    A = align(n); R = IDX[str(n)]; p = A['pesukim'][i]; q = R['pesukim'][i]; skip_t = None; repl = None; qi = i
     if (REPL or SKIP) and SPANS:
         TWs = SP.get((n, i)); rnd = random.Random(n * 1000 + i); a0 = p['t0'] - .25; wav = None
         if not TWs or len(TWs) != len(p['words']): continue
@@ -208,10 +214,15 @@ for done, (n, i) in enumerate(jobs, 1):
         cand = [j for j, w in enumerate(p['words']) if len(w['w']) >= 2]
         j = random.Random(n * 1000 + i).choice(cand); skip_t = [p['words'][j]['t0'], p['words'][j]['t1']]
         wav = cut_skip(n, p['t0'] - .25, p['t1'] + .25, *skip_t); nik, planted, nw = q['nikud'], [j], len(p['words'])
+    elif LINE:
+        cand = [k for k, x in enumerate(R['pesukim']) if k != i and x.get('text') and x.get('nikud') and x.get('t0') is not None and abs(len(x['text'].split()) - len(p['words'])) <= 1]
+        if not cand: continue
+        qi = random.Random(n * 1000 + i).choice(cand); q = R['pesukim'][qi]; wav = cut(n, p['t0'] - .25, p['t1'] + .25)
+        nik, planted, nw = q['nikud'], list(range(len(q['text'].split()))), len(q['text'].split())
     else: wav = cut(n, p['t0'] - .25, p['t1'] + .25)
     if DEGRADE: wav = degrade(wav, n * 1000 + i)
-    alts ='|'.join(x['text'] for k, x in enumerate(R['pesukim']) if k != i and x.get('text'))
-    if not SKIP and not REPL: nik, planted, nw = (plant(q['nikud'], random.Random(n * 1000 + i) if os.environ.get('PLANT_ONE') else None) if PLANT else (q['nikud'], None, None))
+    alts = '' if os.environ.get('NO_ALTS') else '|'.join(x['text'] for k, x in enumerate(R['pesukim']) if k != qi and x.get('text'))
+    if not SKIP and not REPL and not LINE: nik, planted, nw = (plant(q['nikud'], random.Random(n * 1000 + i) if os.environ.get('PLANT_ONE') else None) if PLANT else (q['nikud'], None, None))
     prm = {'words': q['text'], 'nikud': nik, 'alts': alts}
     if os.environ.get('DK_STUDENT'): prm.update({'student': os.environ['DK_STUDENT'], **({'enroll': 1} if os.environ.get('DK_ENROLL') else {})})   # (v5.7) a student's own vowel ear (DK_ENROLL=1: his enrollment)
     if not NO_REF: prm.update({'ref': R['file'], 't0': q['t0'], 't1': q['t1']})
@@ -222,7 +233,7 @@ for done, (n, i) in enumerate(jobs, 1):
     except Exception as e:
         keep({'per': n, 'ps': i, 'err': str(e)[:200]}); continue
     sm = rule.summarize(out)
-    if fl: fl.write(json.dumps({'per': n, 'ps': i, 'nikud': nik, 'dur': round(p['t1'] - p['t0'] + .5, 2), 'align_p': p['p'], **({'planted': planted} if PLANT else {}), **({'skip_t': skip_t} if SKIP else {}), **({'repl': repl} if REPL else {}), 'out': out}, ensure_ascii=False) + '\n'); fl.flush()
+    if fl: fl.write(json.dumps({'per': n, 'ps': i, 'nikud': nik, 'dur': round(p['t1'] - p['t0'] + .5, 2), 'align_p': p['p'], **({'planted': planted} if PLANT else {}), **({'skip_t': skip_t} if SKIP else {}), **({'repl': repl} if REPL else {}), **({'wline': qi} if LINE else {}), 'out': out}, ensure_ascii=False) + '\n'); fl.flush()
     keep({'per': n, 'ps': i, 'words': out['words'], 'dur': round(p['t1'] - p['t0'] + .5, 2), 'align_p': p['p'], 'marks': sm['marks'], 'why': sm['why'],
                  'line_wrong': sm['line_wrong'], 'cant_hear': sm['cant_hear'], 'no_speech': sm['no_speech'], 'clean': sm['clean'], 'head': rule.head_median(out['take']['words']),
                  'throat': sm['throat'], 'vowels': sm['vowels'], 'shva': sm['shva'], 'rival': sm['rival'], 'gap': sm['gap'],
@@ -230,7 +241,7 @@ for done, (n, i) in enumerate(jobs, 1):
                  'vclean': sm.get('vclean'), 'noisy': sm.get('noisy'), 'snr': sm.get('snr'),   # (v5.7) the vowel gate, the too-noisy line, the noise estimate
                  **({'student': out.get('student'), 'kept': out.get('student_kept')} if os.environ.get('DK_STUDENT') else {}),
                  **({'planted': planted, 'nw': nw} if PLANT else {}),
-                 **({'repl': repl} if REPL else {}),
+                 **({'repl': repl} if REPL else {}), **({'wline': qi} if LINE else {}),
                  **({'skip_t': skip_t, 'skip_ok': len(out['words']) == nw and (lambda a, b: a == b or (b.startswith('אדני') or 'אדני' in b) and 'יהוה' in a)(out['words'][planted[0]].translate(FINALS), p['words'][planted[0]]['w'].translate(FINALS))} if SKIP else {}),
                  **({'raw': {'nikud': nik, 'tw': [[(v['k'], v['heard'], v['mass'], v['p']) for v in (w.get('vow') or [])] for w in out['take']['words']],
                              'rw': [[(v['k'], v['heard'], v['mass'], v['p']) for v in (w.get('vow') or [])] for w in ((out.get('ref') or {}).get('words') or [])],

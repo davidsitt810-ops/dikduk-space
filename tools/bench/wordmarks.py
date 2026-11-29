@@ -3,7 +3,9 @@ does not tick is a wrong call — the reader said it. David, Nov 26: "only tell 
 say it your wrong with that alot". This counts how often, on which takes, and by which line of the rule.
 
 An exam with a planted skipped word (exam_voice.py PLANT=SKIP: cut out of the audio; exam_items.py GONE=1: written
-into the text) also says what became of that word: "missing" (told), "couldn't hear", or ticked (missed).
+into the text) also says what became of that word: "missing" (told), "couldn't hear", or ticked (missed). An exam of
+takes of ANOTHER line (PLANT=LINE, WLINE=1) says what the page tells of each take and how many of the page's words —
+none of them said — it ticks.
 
 usage: wordmarks.py <exam name> [...]        TABLE=1: also write table_words_<exam>.json (one row per word, its facts)
 env:   DK_LAB_V = where the exams are
@@ -46,6 +48,7 @@ def word_rows(rows):
     T = []
     for r in rows:
         out = rated(r['out']); sm = rule.summarize(out); TW = out['take']['words']; F = out.get('fit') or None; P = set(r.get('planted') or []) if ('skip_t' in r or 'repl' in r or r.get('gone') or r.get('other')) else set()
+        if 'wline' in r: P = set(range(len(TW)))   # the take of another line: none of the page's words was said
         for i, t in enumerate(TW):
             f = F[i] if F and i < len(F) else None
             T.append({'per': r['per'], 'ps': r['ps'], 'i': i, 'w': t.get('w'), 'nw': len(TW), 'bad': int(i in P), 'said': t.get('said'), 'gone': t.get('gone'), 'mark': sm['marks'][i], 'why': sm['why'][i], 'clean': sm['clean'], 'cant': sm['cant_hear'],
@@ -56,8 +59,23 @@ def word_rows(rows):
                       'vp': [round(s.get('p') or 0, 3) for s in (t.get('vow') or [])]})
     return T
 
+def report_wline(exam, T):
+    """takes of ANOTHER line (exam_voice.py PLANT=LINE, exam_items.py WLINE=1): what the page says of each take, and how
+       many of the page's words — none of which was said — it ticks"""
+    takes = collections.defaultdict(list)
+    for x in T: takes[(x['per'], x['ps'])].append(x)
+    c = collections.Counter(); wt = wn = 0
+    for t in takes.values():
+        m = [x['mark'] for x in t if x['mark']]; sh = sum(v == 'ok' for v in m) / max(1, len(m))
+        c['"not this line"' if t[0]['wrong'] else 'no singing heard' if t[0]['nosp'] else '"could not make out the words"' if t[0]['cant'] else 'most words ticked' if sh >= .8 else 'half ticked' if sh >= .5 else 'some ticked' if sh > 0 else 'no word ticked'] += 1
+        if not (t[0]['wrong'] or t[0]['nosp']): wt += sum(v == 'ok' for v in m); wn += len(m)
+    print(f'{exam:18s} {len(takes):4d} takes of another line | ' + ', '.join(f'{k} {c[k]}' for k in ('"not this line"', 'no singing heard', '"could not make out the words"', 'no word ticked', 'some ticked', 'half ticked', 'most words ticked') if c[k])
+          + f' | where the line is not told: its words ticked {100 * wt / max(1, wn):.1f}% of {wn}, red {sum(x["mark"] == "off" for t in takes.values() if not (t[0]["wrong"] or t[0]["nosp"]) for x in t)}')
+    return T
+
 def report(exam, rows, brief=False):
     T = word_rows(rows); pct = RP.pct; cutx = any('skip_t' in r or 'repl' in r for r in rows)
+    if any('wline' in r for r in rows): return report_wline(exam, T)
     takes = collections.defaultdict(list)
     for x in T: takes[(x['per'], x['ps'])].append(x)
     # as wordfit.usable: a planted word of one consonant is not counted (its cut often misses it, and so short a word is

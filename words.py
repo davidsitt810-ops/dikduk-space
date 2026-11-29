@@ -56,11 +56,14 @@ def other_sounds(t):
             L[i][j] = max(L[i - 1][j], L[i][j - 1], L[i - 1][j - 1] + (1 if G[j - 1] in E[i - 1] else 0))
     return (len(G) - L[len(E)][len(G)]) / len(G), len(G)
 
-def take_facts(TW, F=None, VN=None, VH=None):
+def take_facts(TW, F=None, VN=None):
     """TW: the take's words as analyse() gives them (n, skel, hskel, vskel, kept, drop, drop_ph, t0, t1 — or dur);
-       F: the hazzan's fit per word, or None; VN, VH: the vowel notes of the answer against the nikud and against the
-       hazzan ({word: [note]}; None where the line has none) -> the facts of each word: its own, and the take's without it"""
-    n = len(TW); V = VN if VN is not None else VH   # the vowels are judged against the nikud where the line has it, else against the hazzan
+       F: the hazzan's fit per word, or None; VN: the answer's vowel notes against the nikud ({word: [note]}; None where
+       the line has no nikud) -> the facts of each word: its own, and the take's without it"""
+    # the vowels count where the line has nikud. Against a hazzan alone they are not used: on read Tehillim his notes
+    # fall like the nikud's (a note on 2.3 said words in 100, on 72 replaced ones), but on a SUNG line, two voices and
+    # a melody, nobody has counted yet — a pizmon's words are rated as "vowels not known" (the fit learned that case)
+    n = len(TW); V = VN
     dur = [(t['dur'] if t.get('dur') is not None else (t['t1'] - t['t0'] if t.get('t0') is not None and t.get('t1') is not None else None)) for t in TW]
     per = [(d / ((t.get('n') or 0) + 1)) if d is not None else None for d, t in zip(dur, TW)]   # seconds per consonant (+1: a word is never all consonants)
     # the ear that heard the word best — the phone ear's consonants in place, the letter head, the vowel head's letters,
@@ -115,6 +118,10 @@ FEATS = {
     'xtra': lambda x: nz(x.get('xtra')), 'xn': lambda x: min(4.0, nz(x.get('xtra')) * (x.get('ng') or 0)) / 4.0, 'noph': lambda x: 1.0 if x.get('xtra') is None else 0.0,
     # the word's vowels against the page's: the share that differ; no vowel slot at all; not known (no nikud and no hazzan)
     'vmis': lambda x: min(1.0, nz(x.get('vmis'))), 'vnone': lambda x: 1.0 if x.get('vslots') == 0 else 0.0, 'vunk': lambda x: 1.0 if x.get('vslots') is None else 0.0,
+    # the same counted in vowels (each vowel is its own piece of evidence: one that differs in a word of one vowel is
+    # one note, not "all of its vowels"): how many differ, how many agree — up to three of each
+    'vk': lambda x: min(3, int(round(nz(x.get('vmis')) * (x.get('vslots') or 0)))) / 3.0,
+    'vok': lambda x: min(3, (x.get('vslots') or 0) - int(round(nz(x.get('vmis')) * (x.get('vslots') or 0)))) / 3.0,
     'sure': lambda x: max(min(nz(x['skel']), clip(-nz(x['drop_ph']) / (3.0 * (x['n'] + 1)), 0.0, 1.0)), min(nz(x['hskel']), clip(-nz(x['drop']) / (6.0 * (x['n'] + 1)), 0.0, 1.0))),
 }
 # the two logistics and the two guards, as tools/bench/wordfit.py fitted them (None: the server rates no word, and the
@@ -130,7 +137,12 @@ def logit(x, m):
 def rate(x, model=None):
     """a word's facts (take_facts) -> (said, gone): how sure that it was there, how sure that it was not"""
     m = MODEL if model is None else model
-    said = logit(x, m['said']) if (x['best'] is not None and x['best'] >= m['hear']) else 0.0
+    # the tick's number is given where some ear heard the word AND the rest of the line was heard as this line. In a
+    # take of ANOTHER line (the student read the wrong pasuk; the wrong line of a pizmon) the ears still find a
+    # consonant here and there, and against so low a level such a word stands out: without this guard 36 of 72
+    # wrong-line takes of the sung archive showed half their words ticked (the rule of v6.0: 2)
+    heard = x['m_best'] is None or x['m_best'] >= m.get('tline', m['line'])   # (a line of one word has no rest to ask)
+    said = logit(x, m['said']) if (x['best'] is not None and x['best'] >= m['hear'] and heard) else 0.0
     # (and both whole-line tests must be there: without the phone ear's a word of a poorly heard voice looks missing —
     # the older exams of Israeli readers, which have none: 11 of 3,203 right words)
     gone = (1.0 - logit(x, m['gone'])) if (x['n'] >= 2 and x['m_best'] is not None and x['m_best'] >= m['line'] and x['drop'] is not None and x['drop_ph'] is not None) else 0.0
@@ -141,7 +153,7 @@ def rate_words(out, model=None):
        'said' and 'gone' on every word that has letters to hear"""
     TW = out['take']['words']; m = MODEL if model is None else model
     if m is None or not TW: return out
-    for t, x in zip(TW, take_facts(TW, out.get('fit') or None, out.get('vowels_nikud'), out.get('vowels'))):
+    for t, x in zip(TW, take_facts(TW, out.get('fit') or None, out.get('vowels_nikud'))):
         if (t.get('n') or 0) >= 1 and t.get('skel') is not None:
             sd, gn = rate(x, m); t['said'] = round(sd, 4); t['gone'] = round(gn, 4)
     out['words_said'] = True

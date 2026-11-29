@@ -27,11 +27,17 @@ T4 = [('בנאות', 3, .702, .537, .659, .8, .589, -2.49, -11.84, -33.89, 0.0, 
 # ... and what the phone ear wrote inside each word (the word's consonants as the server lists them; the sounds heard)
 T3_PH = [('בנת', 'b e n o t'), ('דש', 'd e ʃ e a'), ('רבצנ', 'r b i s e n i'), ('ל', 'a'), ('מ', 'm e'), ('מנחת', 'm e n u h ɑ t i a'), ('נהלנ', 'n h e l e n i')]
 T4_PH = [('בנת', 'b i n ɑ'), ('דש', 'd e ʃ e j a'), ('רבצנ', 'r b e t e n i'), ('ל', 'e l'), ('מ', 'm e'), ('מנחת', 'm e n o h o t j a'), ('נהלנ', 'n h e l e n i')]
+# ... and the vowels: how many of each word's vowels the vowel ear placed, and the notes it made against the nikud
+# (take 3: none; take 4: "eh" for the patah of על, "oh" for the shuruk of מנחות — the two the page showed him)
+T3_VOW, T3_NOTES = [2, 1, 4, 1, 1, 3, 3], {}
+T4_VOW, T4_NOTES = [1, 1, 4, 1, 1, 3, 3], {'3': [{'you': 'E', 'ref': 'A'}], '5': [{'you': 'O', 'ref': 'U'}]}
 KEYS = ('w', 'n', 'skel', 'hskel', 'vskel', 'kept', 'pw', 'drop', 'drop_ph', 'swap', 't0', 't1')
-def answer(rows, fit=True, ph=None):
+def answer(rows, fit=True, ph=None, vow=None, notes=None):
     TW = [dict(zip(KEYS, r[:12])) for r in rows]
     for t, (cs, heard) in zip(TW, ph or []): t['cons'] = [{'c': c} for c in cs]; t['phones'] = heard.split(' ')
-    return {'words': [t['w'] for t in TW], 'fit': [{'fit': r[12]} for r in rows] if fit else None, 'take': {'words': TW, 'gap': .2, 'dur': 8.5, 'snr': 43.0, 'phones': [{'p': 'a', 't': i / 4, 'c': .9} for i in range(36)]}}
+    for t, k in zip(TW, vow or []): t['vow'] = [{'k': i} for i in range(k)]
+    return {'words': [t['w'] for t in TW], 'fit': [{'fit': r[12]} for r in rows] if fit else None, **({'vowels_nikud': notes} if notes is not None else {}),
+            'take': {'words': TW, 'gap': .2, 'dur': 8.5, 'snr': 43.0, 'phones': [{'p': 'a', 't': i / 4, 'c': .9} for i in range(36)]}}
 def marks(out): return rule.summarize(out)['marks']
 
 print('the facts of a word (words.take_facts):')
@@ -60,13 +66,21 @@ if WD.MODEL is None:
     print('\n(no weights in words.py yet: the rest is not run)'); sys.exit(1 if fails else 0)
 
 print('David\'s own takes (v6.0: דשא "not sure it was there" in both, על in the first):')
-for name, rows, ph in (('take 3 (read right)', T3, T3_PH), ('take 4 ("yarbesseni", "menohot")', T4, T4_PH)):
-    out = WD.rate_words(answer(rows, ph=ph)); m = marks(out); TW = out['take']['words']
+for name, rows, ph, vow, notes in (('take 3 (read right)', T3, T3_PH, T3_VOW, T3_NOTES), ('take 4 ("yarbesseni", "menohot")', T4, T4_PH, T4_VOW, T4_NOTES)):
+    out = WD.rate_words(answer(rows, ph=ph, vow=vow, notes=notes)); m = marks(out); TW = out['take']['words']
     need(m[1] == 'ok' and TW[1]['said'] >= rule.RULE['said'], f'{name}: דשא is ticked — the phone ear and the hazzan\'s sounds have it', TW[1]['said'], m)
     need('off' not in m and all(TW[i]['gone'] < rule.RULE['gone'] for i in range(7)), f'{name}: no word called missing', [t['gone'] for t in TW])
     need(sum(x == 'ok' for x in m) >= 6, f'{name}: at least six of the seven words ticked', m)
-out = WD.rate_words(answer(T4, fit=False, ph=T4_PH)); m = marks(out)
+out = WD.rate_words(answer(T4, fit=False, ph=T4_PH, vow=T4_VOW, notes=T4_NOTES)); m = marks(out)
 need('off' not in m and sum(x == 'ok' for x in m) >= 6, 'take 4 with no hazzan to compare with: nothing missing, six words of seven ticked', out['take']['words'][1]['said'], m)
+out = WD.rate_words(answer(T4, ph=T4_PH, vow=T4_VOW, notes=T4_NOTES)); TW = out['take']['words']; m = marks(out)
+need(m[5] == 'ok' and m[3] == 'ok' and TW[5]['gone'] < .1 and TW[3]['gone'] < .1, 'take 4: the two words with a vowel note (על, מנחות) keep their tick — a vowel heard differently is never "missing"', TW[3]['said'], TW[5]['said'], m)
+a_ = WD.rate_words(answer(T4, ph=T4_PH, vow=T4_VOW, notes={}))['take']['words'][5]['said']
+need(TW[5]['said'] <= a_, '... though it makes the server less sure of the word by itself (the vowels count for the tick only)', TW[5]['said'], a_)
+x0 = WD.take_facts(answer(T3, ph=T3_PH)['take']['words'], [{'fit': r[12]} for r in T3])[1]; x1 = WD.take_facts(answer(T3, ph=T3_PH, vow=T3_VOW, notes={})['take']['words'], [{'fit': r[12]} for r in T3], {})[1]
+need(x0['vslots'] is None and x0['vmis'] is None and x1['vslots'] == 1 and x1['vmis'] == 0, 'a line with no nikud: the word\'s vowels are "not known" (a pizmon); with nikud and no note: all as the page has them')
+out = WD.rate_words(answer(T3, ph=T3_PH)); m = marks(out)
+need('off' not in m and sum(x == 'ok' for x in m) >= 6, 'take 3 as a line with no nikud: nothing missing, six words of seven ticked', out['take']['words'][1]['said'], m)
 
 print('a hole in a line that is otherwise heard, and the same scores in a line that is not:')
 W = lambda w, n, s, t0, d, drop=-25.0, dph=-12.0: (w, n, s, s, s, min(1.0, s + .1), .1, drop, dph, -30.0, t0, t0 + d, s)

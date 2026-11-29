@@ -67,9 +67,10 @@ def word_rows(spec):
         out = r['out']; sm = rule.summarize(out); TW = out['take']['words']; F = out.get('fit') or None; P = set(r.get('planted') or [])
         # a planted word that was not said: cut out of the audio (skip), written into the text (gone), another word
         # spliced in its place (replace), or the page's word rewritten as another (other)
-        kind = 'skip' if 'skip_t' in r else 'replace' if 'repl' in r else 'gone' if r.get('gone') else 'other' if r.get('other') else 'right'
+        kind = 'skip' if 'skip_t' in r else 'replace' if 'repl' in r else 'wrongline' if 'wline' in r else 'gone' if r.get('gone') else 'other' if r.get('other') else 'right'
+        if kind == 'wrongline': P = set(range(len(TW)))   # another line was read: none of the page's words was said
         rw = (r.get('repl') or {}).get('w')   # the word said instead (a replaced word): its consonants against the page's word's
-        for i, (t, fc) in enumerate(zip(TW, take_facts(TW, F, out.get('vowels_nikud'), out.get('vowels')))):
+        for i, (t, fc) in enumerate(zip(TW, take_facts(TW, F, out.get('vowels_nikud')))):
             T.append({'src': spec, 'take': f"{r['per']}:{r['ps']}", 'i': i, 'w': t.get('w'), **({'repl_w': rw, 'near': near(he_read_w(t), rw)} if (rw and i in P) else {}), 'bad': int(i in P) if kind != 'right' else 0,
                       'kind': kind, 'mark': sm['marks'][i], 'why': sm['why'][i],
                       'clean': sm['clean'], 'cant': sm['cant_hear'], 'wrong': sm['line_wrong'], 'nosp': sm['no_speech'], 'head': sm['head'], 'gap': sm['gap'], 'snr': sm['snr'],
@@ -94,13 +95,20 @@ def nofit(x):
     """the same word on a line with no hazzan: his fit is not among the facts"""
     return {**x, 'fit': None, 'm_fit': None, 'best': x['best3'], 'm_best': x['m_best3']}
 
+def novow(x):
+    """the same word on a line with no nikud: its vowels are not among the facts"""
+    return {**x, 'vslots': None, 'vmis': None}
+
 def weights_for(T, names, l2, prior):
     """a logistic for 'said' (1) against 'not said' (0), the two classes weighed as if `prior` of all words were not said.
        NOFIT=1 (the default): every word that has a hazzan's fit is also learned without it, so that a line with no
        hazzan (a haftarah; a pizmon with no timed recording) is judged by the other facts, and not as a word whose
-       hazzan sounds were not found"""
+       hazzan sounds were not found. NOVOW=1 (the default): the same for the vowels — every word whose vowels were
+       compared with the nikud is also learned without that, so that a line with no nikud (a pizmon) is judged as
+       "vowels not known" and not as "vowels right" (words.take_facts)"""
     T = [x for x in T if x['n'] >= 2]   # learned on words of two consonants or more: a shorter one is judged by the same facts (and never called missing)
     if os.environ.get('NOFIT', '1') == '1': T = T + [nofit(x) for x in T if x['fit'] is not None]
+    if os.environ.get('NOVOW', '1') == '1': T = T + [novow(x) for x in T if x.get('vslots') is not None]
     y = [1 - x['bad'] for x in T]; n1 = sum(y); n0 = len(y) - n1
     w8 = [((1 - prior) / n1) if v else (prior / n0) for v in y]; s = len(y) / sum(w8); w8 = [a * s for a in w8]
     return fit_logistic([vec(x, names) for x in T], y, w8, l2)
