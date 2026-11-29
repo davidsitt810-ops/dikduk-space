@@ -380,7 +380,8 @@ function mount(root, opts) {
   }
   const rg = rival && rival.gain != null ? rival.gain : null, rh = rival && rival.head != null ? rival.head : null;
   if (TW.length && gap != null && rg != null && rg >= RULE.rival && (gap - rg) <= RULE.altFit && (rh == null || rh >= RULE.hear)) { lineWrong = true; for (let i = 0; i < marks.length; i++) if (marks[i] === 'ok') marks[i] = 'unsure'; }
-  if (TW.length && !CLEAN && !lineWrong) { const m = headMedian(TW); if (m != null && m < RULE.hear) { cantHear = true; for (let i = 0; i < marks.length; i++) if (marks[i] === 'off') marks[i] = 'unsure'; } }
+  /* (v6.1) ... unless the server rated the words and half of them or more were heard all the same (ticked): then the words it could not hear are said one by one */
+  if (TW.length && !CLEAN && !lineWrong) { const m = headMedian(TW), heardHalf = rated && 2 * marks.filter(x => x === 'ok').length >= marks.filter(x => x).length; if (m != null && m < RULE.hear && !heardHalf) { cantHear = true; for (let i = 0; i < marks.length; i++) if (marks[i] === 'off') marks[i] = 'unsure'; } }
   return {marks, why, lineWrong, cantHear}; }
  /* strict: on a clean take every 'not sure' word counts as not clearly right. Alouf exam: wrong words caught 76% -> 89%,
     good words ✕ 0 -> 0.4%. On an unclear take nothing changes (there it would put ✕ on a fifth of good words): the page asks for a clearer take. Server: app.strict_of */

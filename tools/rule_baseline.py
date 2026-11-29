@@ -1,5 +1,7 @@
 """The accuracy alarm: every committed exam row through today's rules (rule.py for the words, letters.py for the letter
-checker), tallied, and compared with tools/rule_baseline.json. Any change in a tally fails, and the changed numbers
+checker), tallied, and compared with tools/rule_baseline.json. The word rows are tallied twice (v6.1): as a server
+before v6.1 sends them (the rule of v6.0 — these numbers must never move again), and with each word rated by words.py
+as a v6.1 server rates it ('<file> rated': the weights and the two bars). Any change in a tally fails, and the changed numbers
 are printed, so a change to a rule cannot move the measured numbers without someone deciding it should (then run
 with --update and commit the new baseline with the change). No models: numpy only, seconds.
 It catches changes to the RULES only. A new head or model changes the rows themselves: that needs the audio exams.
@@ -7,7 +9,7 @@ usage: rule_baseline.py [--update]"""
 import sys, os, json, glob, collections
 HERE = os.path.dirname(os.path.abspath(__file__)); ROOT = os.path.join(HERE, '..')
 sys.path.insert(0, ROOT)
-import rule
+import rule, words as WD
 import letters as LT
 BASE = os.path.join(HERE, 'rule_baseline.json')
 
@@ -17,11 +19,12 @@ def lines_of(R):
     for r in R: L[(r['case'], r.get('per', r.get('pid', r.get('f'))), r.get('ps', r.get('line', 0)), r.get('rec', ''))][r['k']] = r
     return [[v[i] for i in sorted(v)] for v in L.values()]
 
-def words_suite(R):
+def words_suite(R, rated=False):
     """per case: takes, clean / wrong line / cannot hear, and the right and the changed words by mark"""
     out = {}
     for TW in lines_of(R):
         F = [{'fit': t.get('fit')} for t in TW] if any(t.get('fit') is not None for t in TW) else None
+        if rated: TW = WD.rate_words({'take': {'words': [dict(t) for t in TW]}, 'fit': F})['take']['words']   # (copies: the rows stay as they are)
         rival = {'gain': TW[0]['rival'], 'head': TW[0].get('rival_head')} if TW and TW[0].get('rival') is not None else None
         clean = rule.clean_of(TW); marks, why, lw, cant = rule.marks_of(TW, F, TW[0].get('gap'), clean, rival)
         c = out.setdefault(TW[0]['case'], {'takes': 0, 'clean': 0, 'vclean': 0, 'line_wrong': 0, 'cant_hear': 0, 'right': collections.Counter(), 'wrong': collections.Counter()})
@@ -48,7 +51,8 @@ def tally():
         if name.startswith('letters_rows'):
             if name == 'letters_rows.json': T[name] = letters_suite(json.load(open(f, encoding='utf-8')))   # v0/v1/vav are older studies
             continue
-        T[name] = words_suite(json.load(open(f, encoding='utf-8')))
+        R = json.load(open(f, encoding='utf-8')); T[name] = words_suite(R)
+        if WD.MODEL is not None: T[name + ' rated'] = words_suite(R, True)
     return json.loads(json.dumps(T))   # Counters -> plain dicts, keys as strings
 
 def diff(a, b, path=''):

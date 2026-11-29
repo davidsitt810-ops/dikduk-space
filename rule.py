@@ -153,7 +153,11 @@ def marks_of(TW, F, gap, clean, rival=None):
     # the head barely hears the words (instruments, a far microphone): nothing is red, the doubtful words are 'unsure'
     if TW and not clean and not line_wrong:
         m = head_median(TW)
-        if m is not None and m < RULE['hear']: cant_hear = True; marks = ['unsure' if x == 'off' else x for x in marks]; why = [None if w in ('dropped', 'swapped') else w for w in why]
+        # (v6.1) ... unless the server rated the words and half of them or more were heard all the same (ticked: the phone
+        # ear, the hazzan's sounds): then the words it could not hear are said one by one, not the whole take. On the
+        # pizmon archive's 31 takes under this bar the words' own numbers tick most words of most of them
+        heard_half = rated and 2 * sum(x == 'ok' for x in marks) >= sum(1 for x in marks if x)
+        if m is not None and m < RULE['hear'] and not heard_half: cant_hear = True; marks = ['unsure' if x == 'off' else x for x in marks]; why = [None if w in ('dropped', 'swapped') else w for w in why]
     return marks, why, line_wrong, cant_hear
 
 def strict_of(marks, why, clean, cant_hear):

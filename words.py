@@ -75,6 +75,12 @@ FEATS = {
     'sh_s': lambda x: max(0.0, nz(x['m_skel'], .8) - nz(x['skel'])), 'sh_h': lambda x: max(0.0, nz(x['m_hskel'], .8) - nz(x['hskel'])),
     'sh_v': lambda x: max(0.0, nz(x['m_vskel'], .8) - nz(x['vskel'])), 'sh_f': lambda x: max(0.0, nz(x['m_fit']) - nz(x['fit'])) if x['fit'] is not None else 0.0,
     'sh_b': lambda x: max(0.0, nz(x['m_best'], .8) - nz(x['best'])),
+    # an ear that is SURE of the word: it has the word's letters in place AND its own whole-line test needs the word
+    # (the line is worse without it, by about 3 nats a letter on the phone ear, 6 on the letter head). Either alone is
+    # loose — another word's consonants can fall in place by chance — together they are a word that was there
+    'ph': lambda x: min(nz(x['skel']), clip(-nz(x['drop_ph']) / (3.0 * (x['n'] + 1)), 0.0, 1.0)),
+    'hd': lambda x: min(nz(x['hskel']), clip(-nz(x['drop']) / (6.0 * (x['n'] + 1)), 0.0, 1.0)),
+    'sure': lambda x: max(min(nz(x['skel']), clip(-nz(x['drop_ph']) / (3.0 * (x['n'] + 1)), 0.0, 1.0)), min(nz(x['hskel']), clip(-nz(x['drop']) / (6.0 * (x['n'] + 1)), 0.0, 1.0))),
 }
 # the two logistics and the two guards, as tools/bench/wordfit.py fitted them (None: the server rates no word, and the
 # page keeps the rule of v6.0): {'said': {'names': [...], 'w': [...]}, 'gone': {...}, 'hear': .., 'line': ..}
@@ -88,7 +94,9 @@ def rate(x, model=None):
     """a word's facts (take_facts) -> (said, gone): how sure that it was there, how sure that it was not"""
     m = MODEL if model is None else model
     said = logit(x, m['said']) if (x['best'] is not None and x['best'] >= m['hear']) else 0.0
-    gone = (1.0 - logit(x, m['gone'])) if (x['n'] >= 2 and x['m_best'] is not None and x['m_best'] >= m['line']) else 0.0
+    # (and both whole-line tests must be there: without the phone ear's a word of a poorly heard voice looks missing —
+    # the older exams of Israeli readers, which have none: 11 of 3,203 right words)
+    gone = (1.0 - logit(x, m['gone'])) if (x['n'] >= 2 and x['m_best'] is not None and x['m_best'] >= m['line'] and x['drop'] is not None and x['drop_ph'] is not None) else 0.0
     return said, gone
 
 def rate_words(out, model=None):
