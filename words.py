@@ -127,7 +127,11 @@ FEATS = {
 # the two logistics and the two guards, as tools/bench/wordfit.py fitted them (None: the server rates no word, and the
 # page keeps the rule of v6.0): {'said': {'names': [...], 'w': [...]}, 'gone': {...}, 'hear': .., 'line': ..}
 # >>> MODEL (this block is written by: tools/bench/wordfit.py ship <model.json>)
-MODEL = None
+MODEL = {'said': {'names': ['bias', 'best', 'm_best', 'skel', 'hskel', 'vskel', 'kept', 'm_skel', 'm_hskel', 'm_vskel', 'fit', 'nofit', 'm_fit', 'drop', 'm_drop', 'drop_ph', 'm_drop_ph', 'n', 'pace', 'xtra', 'xn', 'ph', 'hd', 'vk', 'vok', 'vnone', 'vunk'],
+              'w': [-1.2993, 1.189, 0.2701, 0.1715, 0.3964, 4.135, 3.1713, -0.6852, -2.2927, -0.8111, 7.2591, 0.0827, -4.4907, -1.6245, 1.5574, -1.8296, 0.7987, 4.6776, 0.4728, 1.7605, -5.4392, -0.0919, -1.1216, -10.9274, 0.0445, -0.8963, -1.201]},
+         'gone': {'names': ['bias', 'best', 'm_best', 'skel', 'hskel', 'vskel', 'kept', 'm_skel', 'm_hskel', 'm_vskel', 'fit', 'nofit', 'm_fit', 'drop', 'm_drop', 'drop_ph', 'm_drop_ph', 'n', 'pace', 'xtra', 'xn', 'ph', 'hd', 'vnone', 'vunk'],
+              'w': [4.2415, 1.5733, -0.5714, -0.4897, -0.1342, 4.3962, 1.9542, -0.9782, -1.731, -0.8917, 5.0341, 0.2454, -2.3762, -1.9317, 1.6248, -1.6072, 0.9722, 2.1968, 0.3805, 0.83, -4.3984, 0.0342, -1.4443, -0.4946, -0.1821]},
+         'hear': 0.4, 'line': 0.6}
 # <<< MODEL
 
 def logit(x, m):

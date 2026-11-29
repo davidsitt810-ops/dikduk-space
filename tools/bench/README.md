@@ -57,6 +57,9 @@ read "Elohim", before and after).
     GONE=1 DK_LAB_V=$LAB/v python3 tools/bench/exam_items.py $LAB/lt/jobs_lthaf.json lthaf_gone    # no hazzan: planted in the TEXT
     OTHER=1 DK_LAB_V=$LAB/v python3 tools/bench/exam_items.py $LAB/lt/jobs_lthaf.json lthaf_other  # (a word written in; a word rewritten)
     python3 tools/bench/exam_pizmon.py pairs lyrics.json pairs.json && ... right / skip           # sung lines of the archive
+    # ANOTHER line read (none of the page's words said): the take against another pasuk of the perek / another take's line
+    bash tools/bench/exam.sh $LAB samra wline_phone_B 56-150 phone PLANT=LINE N=120     # (NO_ALTS=1: no rival lines sent)
+    WLINE=1 DEGRADE=phone DK_LAB_V=$LAB/v python3 tools/bench/exam_items.py $LAB/lt/jobs_lthaf.json lthaf_wline_phone
     export DK_LAB_V=$LAB/v
     BRIEF=1 RATE=off python3 tools/bench/wordmarks.py samra_phone_B skipx_phone_A   # the marks of v6.0 on said and planted words
     BRIEF=1 python3 tools/bench/wordmarks.py samra_phone_B skipx_phone_A            # ... of this checkout (words.MODEL)
@@ -70,7 +73,11 @@ What the bench had to learn about its own plants (LAB_NOTES §44): the cut of a 
 (such a planted word is not counted, and so short a word is never called missing); the two words next to a cut are
 clipped by it (not counted as said words); and the alignment's word spans are the word's core, two thirds of what the
 server gives the word on a chanted reading — a cut or a splice by them leaves a tail of the word in the take (`SPANS=`
-takes the server's own spans, which tile the take).
+takes the server's own spans, which tile the take). And about its own blind spot: every exam above is the RIGHT line
+with one word wrong. A rule that judges a word against the take's own level ticks words of a line that was never
+read — so a change to the word marks is also run on the takes of another line (`wordmarks.py` on a `wline` exam says
+what the page tells of each, and how many of the page's words it ticks; the committed rows have the older
+`wrongline` cases: `tools/rule_baseline.py`).
 
 ## The page tests
 

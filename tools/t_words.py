@@ -4,6 +4,7 @@ made-up takes whose answers follow from the design:
   - a word some ear heard is ticked, whatever the weakest ear says of it (his דשא: "not sure it was there" until v6.0);
   - a hole in a line that is otherwise heard is "missing"; the same scores in a line the ears barely hear are not;
   - a word of one consonant is never missing; a word nothing heard is never ticked;
+  - in a take of another line no word gets a number (the tick asks that the rest of the line was heard);
   - a line with no hazzan is judged by the other facts; a server with no weights rates nothing, and the page keeps
     the rule of v6.0 under the new words."""
 import os, sys, copy
@@ -99,6 +100,14 @@ need(m == ['ok', 'ok', 'off', 'ok', 'ok'], 'the same hole with no hazzan: missin
 low = copy.deepcopy(clear); low[2] = W('טיכל', 3, .38, 1.8, .7, drop=6.0, dph=-1.0)
 out = WD.rate_words(answer(low)); m = marks(out); t = out['take']['words'][2]
 need(m[2] != 'ok' and t['said'] == 0, 'a word every ear has under the bar (.38) in a clear line is not ticked', t['said'], t['gone'], m)
+
+print('a take of ANOTHER line (the ears find a consonant here and there; against so low a level such a word stands out):')
+other = [W('אבגד', 3, .30, 0.0, .9, drop=4.0, dph=1.0), W('הוזח', 3, .62, .9, .9, drop=-6.0, dph=-3.0), W('טיכל', 3, .25, 1.8, .9, drop=8.0, dph=2.0), W('מנסע', 3, .35, 2.7, .9, drop=3.0, dph=1.0), W('פצקר', 3, .58, 3.6, .9, drop=-5.0, dph=-2.0)]
+out = WD.rate_words(answer(other)); TW = out['take']['words']; x = WD.take_facts(TW, out['fit'])[1]
+need(x['m_best'] < WD.MODEL['line'] and all(t['said'] == 0 and t['gone'] == 0 for t in TW), 'a line whose other words were not heard: the server gives no number to any word of it — neither "said" for the two a little heard (.62, .58) nor "gone" for the rest', x['m_best'], [t['said'] for t in TW])
+need(WD.rate({**x, 'm_best': WD.MODEL['line']})[0] > .5 > WD.rate(x)[0], '... the same word in a line that WAS heard gets its number (the guard is the line, not the word)', round(WD.rate({**x, 'm_best': WD.MODEL['line']})[0], 3))
+solo = WD.rate_words(answer([W('אבגד', 3, .9, 0.0, .9)]))['take']['words'][0]
+need(solo['said'] > .5 and solo['gone'] == 0, 'a line of one word has no rest to ask: its tick stands on the word alone, and it is never "missing"', solo['said'], solo['gone'])
 
 print('the rule for a rated word (rule.rated_mark): the two bars, and the tick of v6.0 kept:')
 S, G = rule.RULE['said'], rule.RULE['gone']
