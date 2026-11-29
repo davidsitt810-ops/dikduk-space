@@ -20,6 +20,7 @@ usage: wordfit.py table <out.json> <spec>...     spec = exam name (kept answers)
        wordfit.py model <the tick's fit.json> <the missing fit.json> <out model.json> [hear=.5] [line=.6]
            the two fits and the two guards together, as words.MODEL holds them
        wordfit.py eval <model.json> <table.json>...      SAID=<bar> GONE=<bar> (default: rule.RULE's)
+       wordfit.py ship <model.json>                      the model written into words.py (MODEL)
 env:   DK_LAB_V = where the exams are"""
 import sys, os, json, math, collections
 import numpy as np
@@ -141,6 +142,13 @@ if __name__ == '__main__':
         M = {'said': {'names': sd['names'], 'w': sd['w']}, 'gone': {'names': gn['names'], 'w': gn['w']}, 'hear': float(kv.get('hear', .5)), 'line': float(kv.get('line', .6)),
              'fit': {'said': {k: sd.get(k) for k in ('prior', 'l2', 'n')}, 'gone': {k: gn.get(k) for k in ('prior', 'l2', 'n')}}}
         json.dump(M, open(sys.argv[4], 'w')); print(json.dumps(M))
+    elif cmd == 'ship':
+        # the model written into words.py, between its two marker lines
+        M = json.load(open(sys.argv[2])); P = os.path.join(os.path.dirname(TOOLS), 'words.py'); src = open(P, encoding='utf-8').read()
+        i0 = src.index('# >>> MODEL'); i0 = src.index('\n', i0) + 1; i1 = src.index('# <<< MODEL')
+        def lit(m): return "{'names': " + repr(m['names']) + ",\n              'w': " + repr([round(float(v), 4) for v in m['w']]) + '}'
+        block = ("MODEL = {'said': " + lit(M['said']) + ",\n         'gone': " + lit(M['gone']) + f",\n         'hear': {M['hear']}, 'line': {M['line']}}}\n") if M else 'MODEL = None\n'
+        open(P, 'w', encoding='utf-8').write(src[:i0] + block + src[i1:]); print('words.py: MODEL written')
     elif cmd in ('fit', 'eval'):
         names = os.environ['FEATS'].split(',') if os.environ.get('FEATS') else list(FEATS); l2 = float(os.environ.get('L2', 1)); prior = float(os.environ.get('PRIOR', .02))
         if cmd == 'fit':

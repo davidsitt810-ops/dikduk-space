@@ -355,8 +355,6 @@ function mount(root, opts) {
  /* ----- the verdicts (the same rule as the Space's page) ----- */
  let CLEAN = false;
  function markOf(y, f) { const n = y && y.n || 0, sk = y && y.skel != null ? y.skel : null, ft = f && f.fit != null ? f.fit : null; if (!n || sk == null) return '';
-  /* v6.1: a server that rates its words gives each one 'said' and 'gone' (0..1: how sure that the word was there, how sure that it was not; server: words.py) — a tick at RULE.said, "missing" only at RULE.gone (a hole in a line that is otherwise heard), and in between 'unsure', shown grey as "couldn't hear": the checker's hearing, not a claim that the word was skipped. No 'said' (an older server): the rule of v6.0, shown with the same words */
-  if (y.said != null) return y.said >= RULE.said ? 'ok' : (y.gone != null && y.gone >= RULE.gone && n >= 2) ? 'off' : 'unsure';   /* a word of one consonant is never called missing: there is too little of it to know */
   const kp = y && y.kept != null ? y.kept : null, pw = y && y.pw != null ? y.pw : null, hs = y && y.hskel != null ? y.hskel : null;
   const sure = CLEAN && kp != null && kp >= .75 && hs != null && hs >= .6 && (pw == null || pw < .8);
   if (n >= 2) { if (sk < .2 && (ft == null || ft < .15)) { if (ft == null && CLEAN && !(kp != null && kp < .75)) return 'unsure'; if (!CLEAN && kp != null && kp >= .5) return 'unsure'; return 'off'; } if (CLEAN && pw != null && pw >= .95 && (ft == null || ft < .5)) return 'off'; if (sure) return 'ok'; if (sk < .4 || (ft != null && ft < .2) || (kp != null && kp < .5) || (pw != null && pw >= .8)) return 'unsure'; return 'ok'; } return sk < .2 && !sure ? 'unsure' : 'ok'; }
@@ -367,15 +365,20 @@ function mount(root, opts) {
  function vcleanOf(TW, gap, nik) { if (CLEAN) return true; if (!nik) return false; const m = headMedian(TW); return m != null && m >= RULE.vhead && gap != null && gap <= RULE.vgap; }
  /* v6.0: each vowel note of a line with nikud comes with its own trust (d.p, 0..1, from the server: how well the heads heard the note's word, how much of the slot the vowel holds, whether the phone ear — another network — wrote the same vowel there) and shows at RULE.vp or more (RULE.vpu, a higher bar, on a take under the gate) — so a word heard well is checked also in a take that is not clear overall. No d.p (a server before v6.0) or no nikud: the take's gate, as before. Server: rule.note_shown */
  function noteShown(d, vclean, nik) { return (d.p == null || !nik) ? !!vclean : d.p >= (vclean ? RULE.vp : RULE.vpu); }
+ /* v6.1: a server that rates its words gives each one 'said' and 'gone' (0..1: how sure that the word was there, how sure that it was not; server: words.py). A tick at RULE.said, or where the rule of v6.0 (markOf and the drop test) ticks the word — a word that had its tick keeps it; "missing" only at RULE.gone (a hole in a line that is otherwise heard; what v6.0 alone calls not heard is no longer red); everything else 'unsure', shown grey as "couldn't hear": the checker's hearing, not a claim that the word was skipped. No 'said' (an older server): the rule of v6.0 alone, shown with the same words. Server: rule.rated_mark */
+ function ratedMark(y, old) { const sd = y.said, gn = y.gone, n = y.n || 0; if (sd == null || !old) return old; if (sd >= RULE.said) return 'ok'; if (gn != null && gn >= RULE.gone && n >= 2) return 'off';   /* a word of one consonant is never called missing: there is too little of it to know */
+  return old === 'ok' ? 'ok' : 'unsure'; }
  function marksOf(TW, F, gap, rival) { const marks = TW.map((t, i) => markOf(t, F && F[i])); const why = TW.map(() => null); let lineWrong = false, cantHear = false;
-  const rated = TW.some(t => t.said != null);   /* v6.1: the server rated the words — the drop evidence is inside each word's number */
-  /* ... and a swapped pair must not contradict the words' own numbers: not when both words were heard in their places (both ticked), not on a word of one consonant (server: rule.marks_of) */
-  const pairOk = (j, na, nb) => !rated || (Math.min(na, nb) >= 2 && !(marks[j] === 'ok' && marks[j + 1] === 'ok'));
+  const rated = TW.some(t => t.said != null);   /* v6.1: the server rated the words (ratedMark, after the drop test below) */
+  /* ... and a swapped pair must not contradict the words' own numbers: not when both words were heard in their places (both ticked), and on a take heard only half-well not with a word of one consonant (server: rule.marks_of) */
+  const pairOk = (j, na, nb) => !rated || ((CLEAN || Math.min(na, nb) >= 2) && !(marks[j] === 'ok' && marks[j + 1] === 'ok'));
   if (CLEAN) { const ds = TW.map(t => t.drop == null ? -1e9 : t.drop); const top = ds.indexOf(Math.max(...ds)); const second = Math.max(...ds.filter((d, i) => i !== top), -1e9);
-   const dropped = !rated && top >= 0 && (TW[top].n || 0) >= 2 && ds[top] >= RULE.drop && ds[top] - second >= RULE.margin; const heard = dropped && (TW[top].skel || 0) >= .8 && (TW[top].kept || 0) >= .6;
+   const dropped = top >= 0 && (TW[top].n || 0) >= 2 && ds[top] >= RULE.drop && ds[top] - second >= RULE.margin; const heard = dropped && (TW[top].skel || 0) >= .8 && (TW[top].kept || 0) >= .6;
    if (dropped && !heard) { marks[top] = 'off'; why[top] = 'dropped'; } else if (dropped && marks[top] === 'ok') marks[top] = 'unsure';
+   if (rated) for (let i = 0; i < marks.length; i++) { marks[i] = ratedMark(TW[i], marks[i]); if (marks[i] !== 'off') why[i] = null; }   /* v6.1: the words' own numbers over the rule of v6.0 */
    const sw = TW.slice(0, -1).map(t => t.swap == null ? -1e9 : t.swap); if (sw.length) { const j = sw.indexOf(Math.max(...sw)), na = TW[j].n || 0, nb = TW[j + 1].n || 0; const pd = Math.max(ds[j], ds[j + 1]), same = pd >= RULE.drop && sw[j] < RULE.share * pd; if (sw[j] >= RULE.swap && Math.max(na, nb) >= 2 && Math.min(na, nb) >= 1 && !same && pairOk(j, na, nb)) { marks[j] = 'off'; marks[j + 1] = 'off'; why[j] = why[j + 1] = 'swapped'; } }
-  } else if (TW.length) {
+  } else if (TW.length) { if (rated) for (let i = 0; i < marks.length; i++) marks[i] = ratedMark(TW[i], marks[i]);   /* v6.1 */
+  
    const m = headMedian(TW); const sw = TW.slice(0, -1).map(t => t.swap == null ? -1e9 : t.swap); if (m != null && m >= RULE.half && sw.length) { const j = sw.indexOf(Math.max(...sw)), na = TW[j].n || 0, nb = TW[j + 1].n || 0; const ds = TW.map(t => t.drop == null ? -1e9 : t.drop), pd = Math.max(ds[j], ds[j + 1]), same = pd >= RULE.drop && sw[j] < RULE.share * pd; if (sw[j] >= RULE.swap2 && Math.max(na, nb) >= 2 && Math.min(na, nb) >= 1 && !same && pairOk(j, na, nb)) { marks[j] = 'off'; marks[j + 1] = 'off'; why[j] = why[j + 1] = 'swapped'; } }
   }
   const rg = rival && rival.gain != null ? rival.gain : null, rh = rival && rival.head != null ? rival.head : null;

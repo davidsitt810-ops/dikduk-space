@@ -5,19 +5,11 @@ on every exam row. No models here: numpy only, so the tests and the exams can im
 import numpy as np
 
 def mark_of(y, f, clean):
-    """the page's rule for one word (kept in step with static/index.html markOf and embed.js).
-       'ok' = heard; 'off' = not there, and the checker knows it; 'unsure' = it could not hear the word — which is
-       not saying that the word was missing (v6.1: the page shows it grey, "couldn't hear")"""
+    """the rule of v6.0 for one word, from the server's raw signals (kept in step with static/index.html markOf and
+       embed.js): what a server before v6.1 gets, and since v6.1 one of the two ways to a tick (rated_mark).
+       'ok' = heard; 'off' = not there; 'unsure' = in between — which the page of v6.1 shows grey: could not hear"""
     n = y.get('n') or 0; sk = y.get('skel'); ft = f.get('fit') if f else None
     if not n or sk is None: return ''
-    # v6.1: the server's own two numbers for the word (words.rate: every ear's score for it against the take's, the two
-    # whole-line tests, the hazzan's sounds, its length against the take's pace). A tick where it is sure the word was
-    # there ('said'); "missing" only where it is sure the word was not ('gone': a hole in a line that is otherwise
-    # heard; never a word of one consonant — there is too little of it to know); else "couldn't hear"
-    sd = y.get('said')
-    if sd is not None:
-        gn = y.get('gone')
-        return 'ok' if sd >= RULE['said'] else 'off' if (gn is not None and gn >= RULE['gone'] and n >= 2) else 'unsure'
     kp = y.get('kept'); pw = y.get('pw'); hs = y.get('hskel')
     sure = clean and kp is not None and kp >= .75 and hs is not None and hs >= .6 and (pw is None or pw < .8)
     if n >= 2:
@@ -30,6 +22,22 @@ def mark_of(y, f, clean):
         if sk < .4 or (ft is not None and ft < .2) or (kp is not None and kp < .5) or (pw is not None and pw >= .8): return 'unsure'
         return 'ok'
     return 'unsure' if sk < .2 and not sure else 'ok'
+
+def rated_mark(y, old):
+    """v6.1: the mark of a word the server rated (words.rate: 'said', how sure it is that the word was there; 'gone',
+       how sure that it was not — every ear's score for the word against the take's own, the two whole-line tests, the
+       hazzan's sounds, its length against the take's pace, what else was heard in its place).
+       A tick when the server is sure the word was there — or when the rule of v6.0 ticks it (old: mark_of and the drop
+       test): a word that had its tick keeps it. "Missing" only when the server is sure the word was not there (a hole in
+       a line that is otherwise heard; never a word of one consonant: there is too little of it to know) — what v6.0
+       alone calls not heard is no longer red. Everything else: the checker could not hear the word, which is not
+       saying that it was missing (David, Nov 26: "only tell me i didnt say a word if u know i didnt say it").
+       Kept in step with ratedMark in index.html and embed.js"""
+    sd = y.get('said'); gn = y.get('gone'); n = y.get('n') or 0
+    if sd is None or not old: return old
+    if sd >= RULE['said']: return 'ok'
+    if gn is not None and gn >= RULE['gone'] and n >= 2: return 'off'
+    return 'ok' if (old == 'ok' and RULE.get('oldok', 1)) else 'unsure'
 
 # drop (v5.6): a word is "not heard" (red, "dropped") when the line is at least 20 nats better without it (was 10). On a voice
 # the checker never heard (Faraj Samra, every pasuk: 13,498 right words) 47 of his 50 red words were this call, at 10-29
@@ -112,19 +120,20 @@ def marks_of(TW, F, gap, clean, rival=None):
     """the page's verdict per word (markOf + the whole-line evidence on a clean take; the line gap on every take;
        a take the head barely hears gets no red) -> (marks, why, line_wrong, cant_hear)"""
     marks = [mark_of(TW[i], F[i] if F and i < len(F) else None, clean) for i in range(len(TW))]; why = [None] * len(TW); line_wrong = False; cant_hear = False
-    rated = any(t.get('said') is not None for t in TW)   # v6.1: the server rated the words — the drop evidence is inside each word's number
+    rated = any(t.get('said') is not None for t in TW)   # v6.1: the server rated the words (rated_mark, after the drop test below)
     # ... and a swapped pair must not contradict the words' own numbers (v6.1): not when both words were heard in their
-    # places (both ticked), and not on the word of one consonant that is never called missing. On a reader's correct
+    # places (both ticked), and on a take heard only half-well not with a word of one consonant. On a reader's correct
     # takes the swap test alone called four pairs swapped (יהללו את, נשיר את, שבעת ימים, עלה ליהוה — a short word swallowed
-    # beside a clear one, on takes heard half-well); of Rabbi Alouf's 146 truly swapped pairs none has both words ticked
-    pair_ok = lambda j, na, nb: not rated or (min(na, nb) >= 2 and not (marks[j] == 'ok' and marks[j + 1] == 'ok'))
+    # beside a clear one, all on takes heard half-well); of Rabbi Alouf's 146 truly swapped pairs none has both words ticked
+    pair_ok = lambda j, na, nb: not rated or ((clean or min(na, nb) >= 2) and not (marks[j] == 'ok' and marks[j + 1] == 'ok'))
     if clean and TW:
         ds = [t['drop'] if t.get('drop') is not None else -1e9 for t in TW]; top = int(np.argmax(ds)); second = max([d for i, d in enumerate(ds) if i != top], default=-1e9)
-        dropped = not rated and (TW[top].get('n') or 0) >= 2 and ds[top] >= RULE['drop'] and ds[top] - second >= RULE['margin']
+        dropped = (TW[top].get('n') or 0) >= 2 and ds[top] >= RULE['drop'] and ds[top] - second >= RULE['margin']
         # a word whose consonants the phone recognizer found in place, with most letters kept, is not "not heard": doubtful at most
         heard = (TW[top].get('skel') or 0) >= .8 and (TW[top].get('kept') or 0) >= .6
         if dropped and not heard: marks[top] = 'off'; why[top] = 'dropped'
         elif dropped and marks[top] == 'ok': marks[top] = 'unsure'
+        if rated: marks = [rated_mark(t, m) for t, m in zip(TW, marks)]; why = [w if m == 'off' else None for w, m in zip(why, marks)]   # (v6.1) the words' own numbers over the rule of v6.0
         sw = [t['swap'] if t.get('swap') is not None else -1e9 for t in TW[:-1]]
         if sw:
             j = int(np.argmax(sw)); na, nb = TW[j].get('n') or 0, TW[j + 1].get('n') or 0
@@ -134,6 +143,7 @@ def marks_of(TW, F, gap, clean, rival=None):
             pd = max(ds[j], ds[j + 1]); same = pd >= RULE['drop'] and sw[j] < RULE['share'] * pd   # (the pair's own largest drop: two skipped words in one line have no single winner)
             if sw[j] >= RULE['swap'] and max(na, nb) >= 2 and min(na, nb) >= 1 and not same and pair_ok(j, na, nb): marks[j] = marks[j + 1] = 'off'; why[j] = why[j + 1] = 'swapped'
     elif TW:
+        if rated: marks = [rated_mark(t, m) for t, m in zip(TW, marks)]   # (v6.1) the words' own numbers over the rule of v6.0
         # a take heard half-well (head median .5-.7): the drop evidence is not safe there (right words reach 40+ on the
         # archive), the swap evidence is — right takes top out at 5.8, real swaps 12-62 — at a higher bar
         m = head_median(TW); sw = [t['swap'] if t.get('swap') is not None else -1e9 for t in TW[:-1]]

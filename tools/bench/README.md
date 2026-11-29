@@ -49,7 +49,34 @@ its second opinion and trust), `wordgate.py` (the phone ear's opinions on false 
 the note tables), `ear2.py` (the phone ear as a vowel checker of its own: tried, not built), `name_check.py` (the Name
 read "Elohim", before and after).
 
+## The word marks (v6.1): was the word said
+
+    # a word that was NOT said, planted in a reader's correct takes (the server's own word spans, from his correct exam):
+    bash tools/bench/chain.sh $LAB samra 110 <durable> skipx_phone_A:1-55:phone:300:PLANT=SKIP,SPANS=samra_rec_A \
+        replx_phone_A:1-55:phone:300:PLANT=REPLACE,SPANS=samra_rec_A          # a word cut out; another word spliced in
+    GONE=1 DK_LAB_V=$LAB/v python3 tools/bench/exam_items.py $LAB/lt/jobs_lthaf.json lthaf_gone    # no hazzan: planted in the TEXT
+    OTHER=1 DK_LAB_V=$LAB/v python3 tools/bench/exam_items.py $LAB/lt/jobs_lthaf.json lthaf_other  # (a word written in; a word rewritten)
+    python3 tools/bench/exam_pizmon.py pairs lyrics.json pairs.json && ... right / skip           # sung lines of the archive
+    export DK_LAB_V=$LAB/v
+    BRIEF=1 RATE=off python3 tools/bench/wordmarks.py samra_phone_B skipx_phone_A   # the marks of v6.0 on said and planted words
+    BRIEF=1 python3 tools/bench/wordmarks.py samra_phone_B skipx_phone_A            # ... of this checkout (words.MODEL)
+    python3 tools/bench/wordfit.py table t.json samra_phone_A skipx_phone_A replx_phone_A rows:exam_rows.json   # one row per word, its facts
+    PRIOR=.5 OUT=said.json python3 tools/bench/wordfit.py fit t.json      # the tick's logistic (the words not said weigh as much as the said)
+    PRIOR=.02 OUT=gone.json python3 tools/bench/wordfit.py fit t.json     # the "missing" logistic (the said words weigh most)
+    python3 tools/bench/wordfit.py model said.json gone.json model.json hear=.4 line=.6
+    BRIEF=1 RATE=model.json RULESETS='said=.5,gone=.9;said=.7,gone=.9' python3 tools/bench/wordmarks.py samra_phone_B replx_phone_B
+
+What the bench had to learn about its own plants (LAB_NOTES §44): the cut of a one-consonant word often misses it
+(such a planted word is not counted, and so short a word is never called missing); the two words next to a cut are
+clipped by it (not counted as said words); and the alignment's word spans are the word's core, two thirds of what the
+server gives the word on a chanted reading — a cut or a splice by them leaves a tail of the word in the take (`SPANS=`
+takes the server's own spans, which tile the take).
+
 ## The page tests
+
+    SAID=model.json python3 tools/bench/front.py 7863 &    # this checkout's pages and last steps in front of the server that is
+    python3 tools/t_rule.py http://127.0.0.1:7863/         # busy with an exam (no second 3.5 GB of models): its answers get this
+                                                           # checkout's word numbers, note trust and score on the way through
 
     bash tools/bench/demo_site.sh $B/demo              # a site page with this checkout's embed.js, on 127.0.0.1:8099
     python3 tools/t_vlost_ui.py                        # and t_noisy_ui.py, t_learn_ui.py, t_shva_ui.py, t_rule.py ...

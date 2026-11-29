@@ -110,7 +110,9 @@ FEATS = {
 }
 # the two logistics and the two guards, as tools/bench/wordfit.py fitted them (None: the server rates no word, and the
 # page keeps the rule of v6.0): {'said': {'names': [...], 'w': [...]}, 'gone': {...}, 'hear': .., 'line': ..}
+# >>> MODEL (this block is written by: tools/bench/wordfit.py ship <model.json>)
 MODEL = None
+# <<< MODEL
 
 def logit(x, m):
     z = sum(a * FEATS[k](x) for a, k in zip(m['w'], m['names']))

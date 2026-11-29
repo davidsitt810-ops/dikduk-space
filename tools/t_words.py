@@ -24,22 +24,35 @@ T4 = [('בנאות', 3, .702, .537, .659, .8, .589, -2.49, -11.84, -33.89, 0.0, 
       ('ירביצני', 4, .784, .897, .877, 1.0, .169, -22.37, -23.68, -23.7, 1.562, 3.035, .524), ('על', 1, .779, .457, .411, .5, .86, 6.69, -1.32, -16.9, 3.035, 3.586, .396),
       ('מי', 1, .989, .829, .992, 1.0, .072, .1, -5.26, -25.54, 3.586, 3.886, .882), ('מנחות', 4, .835, .737, .677, .8, .426, -1.87, -18.76, -55.92, 3.886, 5.448, .626),
       ('ינהלני', 4, .954, .536, .601, .667, .569, -1.31, -23.83, None, 5.448, 6.829, .606)]
+# ... and what the phone ear wrote inside each word (the word's consonants as the server lists them; the sounds heard)
+T3_PH = [('בנת', 'b e n o t'), ('דש', 'd e ʃ e a'), ('רבצנ', 'r b i s e n i'), ('ל', 'a'), ('מ', 'm e'), ('מנחת', 'm e n u h ɑ t i a'), ('נהלנ', 'n h e l e n i')]
+T4_PH = [('בנת', 'b i n ɑ'), ('דש', 'd e ʃ e j a'), ('רבצנ', 'r b e t e n i'), ('ל', 'e l'), ('מ', 'm e'), ('מנחת', 'm e n o h o t j a'), ('נהלנ', 'n h e l e n i')]
 KEYS = ('w', 'n', 'skel', 'hskel', 'vskel', 'kept', 'pw', 'drop', 'drop_ph', 'swap', 't0', 't1')
-def answer(rows, fit=True):
+def answer(rows, fit=True, ph=None):
     TW = [dict(zip(KEYS, r[:12])) for r in rows]
+    for t, (cs, heard) in zip(TW, ph or []): t['cons'] = [{'c': c} for c in cs]; t['phones'] = heard.split(' ')
     return {'words': [t['w'] for t in TW], 'fit': [{'fit': r[12]} for r in rows] if fit else None, 'take': {'words': TW, 'gap': .2, 'dur': 8.5, 'snr': 43.0, 'phones': [{'p': 'a', 't': i / 4, 'c': .9} for i in range(36)]}}
 def marks(out): return rule.summarize(out)['marks']
 
 print('the facts of a word (words.take_facts):')
-F = WD.take_facts(answer(T4)['take']['words'], [{'fit': r[12]} for r in T4]); d = F[1]
+F = WD.take_facts(answer(T4, ph=T4_PH)['take']['words'], [{'fit': r[12]} for r in T4]); d = F[1]
 need(d['best'] == .803 and d['best3'] == .776, 'the ear that heard דשא best: the hazzan\'s sounds (.80); without a hazzan the phone ear (.78)', d['best'], d['best3'])
 need(d['m_hskel'] == .537 and d['m_skel'] == .784, 'the take\'s own level is the median over the OTHER words of two consonants or more (the lower middle)', d['m_hskel'], d['m_skel'])
 need(abs(d['per'] - (1.562 - .861) / 3) < 1e-9 and d['m_per'] is not None, 'its pace: seconds per consonant (+1)', round(d['per'], 3))
 need(WD.take_facts([{'n': 2, 'skel': .5}])[0]['m_best'] is None, 'a line of one word has no level of its own')
 
+import ast
+src = open(os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'app.py'), encoding='utf-8').read(); i0 = src.index("ALT = {'ב'"); i1 = src.index('}', src.index("'ה': ['h']", i0)) + 1
+need(ast.literal_eval(src[i0 + 6:i1]) == WD.SOUNDS, 'the letters\' sounds are the server\'s own table (app.ALT, copied into words.SOUNDS)')
+P = lambda *ps: list(ps); C = lambda *cs: [{'c': c} for c in cs]
+need(WD.other_sounds({'phones': P('d', 'e', 'ʃ', 'e', 'a'), 'cons': C('ד', 'ש')}) == (0.0, 2), 'דשא heard as d-e-sh-e-a: none of its consonants is another word\'s')
+need(WD.other_sounds({'phones': P('ɡ', 'a', 'd', 'o'), 'cons': C('ח', 'ש')}) == (1.0, 2), 'חושה with g-a-d-o in its place: all of what was heard there is another word')
+need(WD.other_sounds({'phones': P('r', 'e', 'l', 'e'), 'cons': C('ר', 'ב')}) == (0.5, 2), 'רבו with r-e-l-e: one consonant its own, one not')
+need(WD.other_sounds({'phones': P('a', 'j', 'i'), 'cons': C('מ')}) == (0.0, 0) and WD.other_sounds({'cons': C('מ')}) == (None, 0), 'only vowels heard: nothing against the word; no phones in the answer: not known')
+
 print('a server with no weights rates nothing (the page keeps the rule of v6.0):')
 keep = WD.MODEL; WD.MODEL = None
-out = WD.rate_words(answer(T4)); m = marks(out)
+out = WD.rate_words(answer(T4, ph=T4_PH)); m = marks(out)
 need('said' not in out['take']['words'][1] and not out.get('words_said') and m[1] == 'unsure', 'no number on the words; דשא "could not hear" by the old rule (pw .91)', m)
 WD.MODEL = keep
 
@@ -47,13 +60,13 @@ if WD.MODEL is None:
     print('\n(no weights in words.py yet: the rest is not run)'); sys.exit(1 if fails else 0)
 
 print('David\'s own takes (v6.0: דשא "not sure it was there" in both, על in the first):')
-for name, rows in (('take 3 (read right)', T3), ('take 4 ("yarbesseni", "menohot")', T4)):
-    out = WD.rate_words(answer(rows)); m = marks(out); TW = out['take']['words']
+for name, rows, ph in (('take 3 (read right)', T3, T3_PH), ('take 4 ("yarbesseni", "menohot")', T4, T4_PH)):
+    out = WD.rate_words(answer(rows, ph=ph)); m = marks(out); TW = out['take']['words']
     need(m[1] == 'ok' and TW[1]['said'] >= rule.RULE['said'], f'{name}: דשא is ticked — the phone ear and the hazzan\'s sounds have it', TW[1]['said'], m)
     need('off' not in m and all(TW[i]['gone'] < rule.RULE['gone'] for i in range(7)), f'{name}: no word called missing', [t['gone'] for t in TW])
     need(sum(x == 'ok' for x in m) >= 6, f'{name}: at least six of the seven words ticked', m)
-out = WD.rate_words(answer(T4, fit=False)); m = marks(out)
-need(m[1] == 'ok' and 'off' not in m, 'take 4 with no hazzan to compare with: דשא still ticked (the phone ear alone has it at .78), nothing missing', out['take']['words'][1]['said'], m)
+out = WD.rate_words(answer(T4, fit=False, ph=T4_PH)); m = marks(out)
+need('off' not in m and sum(x == 'ok' for x in m) >= 6, 'take 4 with no hazzan to compare with: nothing missing, six words of seven ticked', out['take']['words'][1]['said'], m)
 
 print('a hole in a line that is otherwise heard, and the same scores in a line that is not:')
 W = lambda w, n, s, t0, d, drop=-25.0, dph=-12.0: (w, n, s, s, s, min(1.0, s + .1), .1, drop, dph, -30.0, t0, t0 + d, s)
@@ -73,14 +86,18 @@ low = copy.deepcopy(clear); low[2] = W('טיכל', 3, .38, 1.8, .7, drop=6.0, dp
 out = WD.rate_words(answer(low)); m = marks(out); t = out['take']['words'][2]
 need(m[2] != 'ok' and t['said'] == 0, 'a word every ear has under the bar (.38) in a clear line is not ticked', t['said'], t['gone'], m)
 
-print('the rule (rule.mark_of) at the two bars:')
+print('the rule for a rated word (rule.rated_mark): the two bars, and the tick of v6.0 kept:')
 S, G = rule.RULE['said'], rule.RULE['gone']
-for y, want in (({'n': 3, 'skel': .1, 'said': S, 'gone': 1.0}, 'ok'), ({'n': 3, 'skel': .9, 'said': S - .0001, 'gone': G}, 'off'), ({'n': 3, 'skel': .9, 'said': S - .0001, 'gone': G - .0001}, 'unsure'),
-                ({'n': 1, 'skel': .9, 'said': 0.0, 'gone': 1.0}, 'unsure'), ({'n': 3, 'skel': .9, 'said': 0.0}, 'unsure'), ({'n': 0, 'skel': .9, 'said': 1.0, 'gone': 0.0}, '')):
-    need(rule.mark_of(y, None, True) == want, y, '->', rule.mark_of(y, None, True), '(wanted', repr(want) + ')')
-need(rule.marks_of([{'n': 3, 'skel': .9, 'hskel': .9, 'kept': 1.0, 'said': 1.0, 'gone': 0.0, 'drop': 30.0, 'swap': -9.0}, {'n': 3, 'skel': .9, 'hskel': .9, 'kept': 1.0, 'said': 1.0, 'gone': 0.0, 'drop': -5.0, 'swap': None},
-                     {'n': 3, 'skel': .9, 'hskel': .9, 'kept': 1.0, 'said': 1.0, 'gone': 0.0, 'drop': -5.0, 'swap': None}], None, .05, True)[0] == ['ok', 'ok', 'ok'],
-     'on words the server rated, the old drop rule (a drop of 20 on a clean take: red) no longer speaks — the drop is inside the numbers')
+for y, old, want in (({'n': 3, 'said': S, 'gone': 1.0}, 'off', 'ok'), ({'n': 3, 'said': S - .0001, 'gone': G}, 'ok', 'off'), ({'n': 3, 'said': S - .0001, 'gone': G - .0001}, 'unsure', 'unsure'),
+                     ({'n': 3, 'said': 0.0, 'gone': G - .0001}, 'ok', 'ok'), ({'n': 3, 'said': 0.0, 'gone': 0.0}, 'off', 'unsure'), ({'n': 1, 'said': 0.0, 'gone': 1.0}, 'unsure', 'unsure'),
+                     ({'n': 3, 'said': 0.0}, 'unsure', 'unsure'), ({'n': 3}, 'off', 'off'), ({'n': 0, 'said': 1.0, 'gone': 0.0}, '', '')):
+    need(rule.rated_mark(y, old) == want, y, 'v6.0 says', repr(old), '->', repr(rule.rated_mark(y, old)), '(wanted', repr(want) + ')')
+L = lambda **kw: [dict({'n': 3, 'skel': .9, 'hskel': .9, 'kept': 1.0, 'pw': .1, 'swap': None, 'drop': -5.0}, **a) for a in kw['words']]
+need(rule.marks_of(L(words=[{'said': 1.0, 'gone': 0.0, 'drop': 30.0, 'skel': .3, 'swap': -9.0}, {'said': 1.0, 'gone': 0.0}, {'said': 1.0, 'gone': 0.0}]), None, .05, True)[0] == ['ok', 'ok', 'ok'],
+     'a word the old drop test would call dropped (the line 30 nats better without it) is ticked when the server is sure it was said')
+need(rule.marks_of(L(words=[{'said': 0.0, 'gone': 0.5, 'drop': 30.0, 'skel': .3, 'swap': -9.0}, {'said': 1.0, 'gone': 0.0}, {'said': 1.0, 'gone': 0.0}]), None, .05, True)[:2] == (['unsure', 'ok', 'ok'], [None, None, None]),
+     '... and is "could not hear", not red, when the server is not sure it was missing (no "dropped" either)')
+need(rule.marks_of(L(words=[{'drop': 30.0, 'skel': .3, 'swap': -9.0}, {}, {}]), None, .05, True)[:2] == (['off', 'ok', 'ok'], ['dropped', None, None]), '... while a server before v6.1 (no numbers) keeps the rule of v6.0: red, dropped')
 sc = rule.score_of({'skip': False, 'p': {'throat': None, 'vowels': None, 'shva': None, 'clarity': None}, 'sure': 1.0}, ['ok', 'ok', 'unsure', 'ok'])
 need(sc == {'score': 100, 'sure': 75}, 'the score: a word the checker could not hear is left out of the words part, and the score is that much less sure', sc)
 print('\nFAILS:' if fails else '\nALL GOOD', *fails, sep='\n  '); sys.exit(1 if fails else 0)
