@@ -33,6 +33,29 @@ def _fit(F, i):
     f = F[i] if F and i < len(F) else None
     return (f.get('fit') if isinstance(f, dict) else f) if f is not None else None
 
+# Each Hebrew consonant as the sounds the phone ear may write for it — app.ALT, copied (this file loads no model;
+# tools/t_words.py checks the two tables against each other). א ע י ו are not consonants to that ear.
+SOUNDS = {'ב': ['b', 'v'], 'ג': ['ɡ', 'ɣ'], 'ד': ['d', 'ð'], 'ז': ['z'], 'ח': ['ħ', 'h', 'x', 'χ'], 'ט': ['t'], 'כ': ['k', 'x', 'χ'],
+          'ל': ['l'], 'מ': ['m'], 'נ': ['n'], 'ס': ['s'], 'פ': ['p', 'f'], 'צ': ['ts', 's'], 'ק': ['k', 'q'], 'ר': ['r', 'ɾ', 'ʁ'],
+          'ש': ['ʃ', 's'], 'ת': ['t', 'θ', 's'], 'ה': ['h']}
+VOWELISH = set('aeiouɑɛɪɔʊəʌæɐɒøyɨɯœ') | {'j', 'w', 'ʔ', 'ʕ', 'ː'}   # vowels, glides and throat stops: not counted for or against a word's consonants
+
+def other_sounds(t):
+    """how much of what the phone ear wrote inside the word's span is NOT the word: of the consonants it heard there
+       (t['phones'], its own free writing), the share that the word's consonants, in their order, do not account for.
+       A word that was said, however poorly heard, has few; another word said in its place has its own consonants
+       there. -> (share 0..1, consonants heard) or (None, 0) when the answer has no phones"""
+    if t.get('phones') is None or t.get('cons') is None: return None, 0
+    G = [p for p in t['phones'] if p and p[0] not in VOWELISH and p not in VOWELISH]
+    E = [SOUNDS.get(c.get('c'), []) for c in t['cons']]
+    if not G: return 0.0, 0
+    # the longest run of the word's consonants found in order among the sounds heard
+    L = [[0] * (len(G) + 1) for _ in range(len(E) + 1)]
+    for i in range(1, len(E) + 1):
+        for j in range(1, len(G) + 1):
+            L[i][j] = max(L[i - 1][j], L[i][j - 1], L[i - 1][j - 1] + (1 if G[j - 1] in E[i - 1] else 0))
+    return (len(G) - L[len(E)][len(G)]) / len(G), len(G)
+
 def take_facts(TW, F=None):
     """TW: the take's words as analyse() gives them (n, skel, hskel, vskel, kept, drop, drop_ph, t0, t1 — or dur);
        F: the hazzan's fit per word, or None -> the facts of each word: its own, and the take's without it"""
@@ -47,7 +70,8 @@ def take_facts(TW, F=None):
     for i, t in enumerate(TW):
         oth = [j for j in range(n) if j != i and (TW[j].get('n') or 0) >= 2] or [j for j in range(n) if j != i]
         m = lambda k: med([TW[j].get(k) for j in oth])
-        out.append({'n': t.get('n') or 0, 'skel': t.get('skel'), 'hskel': t.get('hskel'), 'vskel': t.get('vskel'), 'kept': t.get('kept'), 'fit': _fit(F, i),
+        xt, ng = other_sounds(t)
+        out.append({'xtra': xt, 'ng': ng, 'n': t.get('n') or 0, 'skel': t.get('skel'), 'hskel': t.get('hskel'), 'vskel': t.get('vskel'), 'kept': t.get('kept'), 'fit': _fit(F, i),
                     'drop': t.get('drop'), 'drop_ph': t.get('drop_ph'), 'dur': dur[i], 'per': per[i], 'best': best[i], 'm_best': med([best[j] for j in oth]),
                     'best3': best3[i], 'm_best3': med([best3[j] for j in oth]),
                     'm_skel': m('skel'), 'm_hskel': m('hskel'), 'm_vskel': m('vskel'), 'm_drop': m('drop'), 'm_drop_ph': m('drop_ph'),
@@ -80,6 +104,8 @@ FEATS = {
     # loose — another word's consonants can fall in place by chance — together they are a word that was there
     'ph': lambda x: min(nz(x['skel']), clip(-nz(x['drop_ph']) / (3.0 * (x['n'] + 1)), 0.0, 1.0)),
     'hd': lambda x: min(nz(x['hskel']), clip(-nz(x['drop']) / (6.0 * (x['n'] + 1)), 0.0, 1.0)),
+    # another word's consonants inside the span (other_sounds): the share, and the same counted in consonants
+    'xtra': lambda x: nz(x.get('xtra')), 'xn': lambda x: min(4.0, nz(x.get('xtra')) * (x.get('ng') or 0)) / 4.0, 'noph': lambda x: 1.0 if x.get('xtra') is None else 0.0,
     'sure': lambda x: max(min(nz(x['skel']), clip(-nz(x['drop_ph']) / (3.0 * (x['n'] + 1)), 0.0, 1.0)), min(nz(x['hskel']), clip(-nz(x['drop']) / (6.0 * (x['n'] + 1)), 0.0, 1.0))),
 }
 # the two logistics and the two guards, as tools/bench/wordfit.py fitted them (None: the server rates no word, and the

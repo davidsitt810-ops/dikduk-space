@@ -58,6 +58,18 @@ SKIP = PLANT == 'SKIP'
 # crossfade at each join), as tools/exam_alouf.py made its "wrongword". The page and the hazzan unchanged: run it
 # WITHOUT NO_REF. Rows get 'planted' [the word] and 'repl' (the word said instead, its span in the reader's file).
 REPL = PLANT == 'REPLACE'
+# SPANS=<exam name> (with PLANT=SKIP or REPLACE): each word's span as the SERVER placed it in that exam's kept answers
+# (the same reader's correct reading, as recorded: exam_<name>.full.jsonl) instead of the alignment's. The alignment's
+# word spans are the word's core — on Faraj's chanted reading two thirds of what the server gives the word (its held
+# last vowel, the breath after it are outside) — so a cut by them leaves a tail of the word in the take, and a word
+# spliced in sits beside what is left of the one it replaces: a "replaced" word half of which is still there. The
+# server's spans tile the take, so the whole word goes. The word said instead is taken from any take of that exam
+# (0.7 to 1.3 times as long, two consonants or more, not the Name, its consonants not nearly the word's own).
+SPANS = os.environ.get('SPANS'); SP = {}
+if SPANS:
+    for _l in open(os.path.join(OUT, f'exam_{SPANS}.full.jsonl'), encoding='utf-8'):
+        try: _r = json.loads(_l); SP[(_r['per'], _r['ps'])] = _r['out']['take']['words']
+        except ValueError: pass
 # DEGRADE=phone: the take as a phone in a room would send it — a small room's early echoes, pink noise 20 dB under the
 # singing, and Opus at 24 kbps (a low browser bitrate); DEGRADE=noisy: the same with the noise 10 dB under. Or the parts
 # one by one, comma-separated: room (the echoes), snr=<dB> (the noise), kbps=<n> (Opus) — DEGRADE=kbps=24 is the codec
@@ -123,6 +135,25 @@ def cut_skip(n, a, b, wa, wb):
     pcm = np.clip(y, -32768, 32767).astype(np.int16).tobytes()
     return b'RIFF' + struct.pack('<I', 36 + len(pcm)) + b'WAVEfmt ' + struct.pack('<IHHIIHH', 16, 1, 1, 16000, 32000, 2, 16) + b'data' + struct.pack('<I', len(pcm)) + pcm
 def skel_of(w): return ''.join(c for c in w.translate(FINALS) if c not in 'אעהוי')   # the consonants the ears can hold on to
+def is_name(w): return 'יהוה' in w or w == 'יי' or w.endswith('יי') or 'אדני' in w
+def near(a, b):
+    """consonants nearly the same: one's are the other's with a letter more or less, or one letter apart"""
+    def sub(x, y):
+        it = iter(y); return all(c in it for c in x)
+    return sub(a, b) or sub(b, a) or (len(a) == len(b) and len(a) >= 3 and sum(x != y for x, y in zip(a, b)) <= 1)
+DONORS = None
+def donors():
+    """every word of the SPANS exam that could be said in another's place: (perek, its span in the reader's file, letters, consonants, seconds)"""
+    global DONORS
+    if DONORS is None:
+        DONORS = []
+        for (n2, i2), TW2 in SP.items():
+            try: a2 = align(n2)['pesukim'][i2]['t0'] - .25
+            except Exception: continue
+            for t in TW2:
+                if t.get('t0') is None or (t.get('n') or 0) < 2 or is_name(t['w']) or t['t1'] - t['t0'] < .15: continue
+                DONORS.append((n2, a2 + t['t0'], a2 + t['t1'], t['w'], skel_of(t['w']), t['t1'] - t['t0']))
+    return DONORS
 def pcm_of(n, a, b):
     import numpy as np
     A = align(n)
@@ -130,10 +161,10 @@ def pcm_of(n, a, b):
     else: path, off = SRC, A['book_t0']
     raw = subprocess.run(['ffmpeg', '-v', 'error', '-ss', f'{max(0, off + a):.3f}', '-i', path, '-t', f'{max(.01, b - a):.3f}', '-ac', '1', '-ar', '16000', '-f', 's16le', '-'], capture_output=True, timeout=120).stdout
     return np.frombuffer(raw, dtype=np.int16).astype(np.float32)
-def cut_replace(n, a, b, wa, wb, va, vb):
-    """the take [a, b] with the span [wa, wb] replaced by the reader's own [va, vb] (a 10 ms crossfade at each join), as a 16 kHz mono wav"""
+def cut_replace(n, a, b, wa, wb, va, vb, nv=None):
+    """the take [a, b] with the span [wa, wb] replaced by the reader's own [va, vb] (of perek nv; a 10 ms crossfade at each join), as a 16 kHz mono wav"""
     import numpy as np, struct
-    x = pcm_of(n, a, b); v = pcm_of(n, va, vb); i0 = max(0, int(round((wa - a) * 16000))); i1 = min(len(x), max(i0, int(round((wb - a) * 16000)))); f = 160
+    x = pcm_of(n, a, b); v = pcm_of(n if nv is None else nv, va, vb); i0 = max(0, int(round((wa - a) * 16000))); i1 = min(len(x), max(i0, int(round((wb - a) * 16000)))); f = 160
     def join(u, w):
         if len(u) >= f and len(w) >= f:
             r = np.linspace(0, 1, f, dtype=np.float32); return np.concatenate([u[:-f], u[-f:] * (1 - r) + w[:f] * r, w[f:]])
@@ -151,7 +182,20 @@ def keep(r):
 for done, (n, i) in enumerate(jobs, 1):
     if (n, i) in have: continue
     A = align(n); R = IDX[str(n)]; p = A['pesukim'][i]; q = R['pesukim'][i]; skip_t = None; repl = None
-    if REPL:
+    if (REPL or SKIP) and SPANS:
+        TWs = SP.get((n, i)); rnd = random.Random(n * 1000 + i); a0 = p['t0'] - .25; wav = None
+        if not TWs or len(TWs) != len(p['words']): continue
+        cand = [j for j, t in enumerate(TWs) if (t.get('n') or 0) >= 2 and t.get('t0') is not None and t['t1'] - t['t0'] >= .15 and not (REPL and is_name(t['w']))]; rnd.shuffle(cand)
+        for j in cand:
+            wa, wb = a0 + TWs[j]['t0'], a0 + TWs[j]['t1']
+            if SKIP: skip_t = [wa, wb]; wav = cut_skip(n, a0, p['t1'] + .25, wa, wb); break
+            d = wb - wa; sk = skel_of(TWs[j]['w']); pool = [v for v in donors() if .7 * d <= v[5] <= 1.3 * d and not near(sk, v[4]) and not (v[0] == n and abs(v[1] - wa) < 1e-6)]
+            if not pool: continue
+            v = rnd.choice(pool); repl = {'w': v[3], 't': [v[1], v[2]], 'per': v[0], 'hole': [wa, wb]}
+            wav = cut_replace(n, a0, p['t1'] + .25, wa, wb, v[1], v[2], v[0]); break
+        if wav is None: continue
+        nik, planted, nw = q['nikud'], [j], len(p['words'])
+    elif REPL:
         rnd = random.Random(n * 1000 + i); cand = [j for j, w in enumerate(p['words']) if len(skel_of(w['w'])) >= 2]; rnd.shuffle(cand); wav = None
         for j in cand:
             d = p['words'][j]['t1'] - p['words'][j]['t0']; sk = skel_of(p['words'][j]['w'])

@@ -29,6 +29,20 @@ TOOLS = os.path.dirname(HERE); sys.path.insert(0, os.path.dirname(TOOLS))
 import words as WD
 take_facts, clip, nz, FEATS = WD.take_facts, WD.clip, WD.nz, WD.FEATS   # the facts of a word and the features over them: the server's own lines (words.py)
 
+def he_read_w(t):
+    """the word as it is read (the Name is written יי / יהוה and read אדני)"""
+    w = t.get('w') or ''
+    return w.replace('יהוה', 'אדני').replace('יי', 'אדני') if ('יהוה' in w or w.endswith('יי') or w == 'יי') else w
+SKEL = lambda w: ''.join(c for c in (w or '').translate(str.maketrans('ךםןףץ', 'כמנפצ')) if c not in 'אעהוי')
+def near(a, b):
+    """two words whose consonants are nearly the same (one's are the other's with a letter more or less, or one letter
+       apart) — a replacement the ears cannot be asked to tell from the word: לנו for לו, לאדני for אדני"""
+    a, b = SKEL(a), SKEL(b)
+    def sub(x, y):
+        it = iter(y); return all(c in it for c in x)
+    if sub(a, b) or sub(b, a): return True
+    return len(a) == len(b) and sum(x != y for x, y in zip(a, b)) <= 1 and len(a) >= 3
+
 def word_rows(spec):
     """-> [{'src', 'take', 'i', 'w', 'bad' (0 said, 1 not), 'kind', 'mark' (today's), 'clean', 'head', **facts}]"""
     T = []
@@ -53,8 +67,9 @@ def word_rows(spec):
         # a planted word that was not said: cut out of the audio (skip), written into the text (gone), another word
         # spliced in its place (replace), or the page's word rewritten as another (other)
         kind = 'skip' if 'skip_t' in r else 'replace' if 'repl' in r else 'gone' if r.get('gone') else 'other' if r.get('other') else 'right'
+        rw = (r.get('repl') or {}).get('w')   # the word said instead (a replaced word): its consonants against the page's word's
         for i, (t, fc) in enumerate(zip(TW, take_facts(TW, F))):
-            T.append({'src': spec, 'take': f"{r['per']}:{r['ps']}", 'i': i, 'w': t.get('w'), 'bad': int(i in P) if kind != 'right' else 0,
+            T.append({'src': spec, 'take': f"{r['per']}:{r['ps']}", 'i': i, 'w': t.get('w'), **({'repl_w': rw, 'near': near(he_read_w(t), rw)} if (rw and i in P) else {}), 'bad': int(i in P) if kind != 'right' else 0,
                       'kind': kind, 'mark': sm['marks'][i], 'why': sm['why'][i],
                       'clean': sm['clean'], 'cant': sm['cant_hear'], 'wrong': sm['line_wrong'], 'nosp': sm['no_speech'], 'head': sm['head'], 'gap': sm['gap'], 'snr': sm['snr'],
                       'pw': t.get('pw'), 'swap': t.get('swap'), **fc})
@@ -98,6 +113,7 @@ def usable(T):
        words next to the cut (said, but clipped by a cut that is a little off: not what a skipped word's neighbours
        are like)"""
     cut = {(x['src'], x['take']): x['i'] for x in T if x['bad'] and x['kind'] in ('skip', 'replace', 'wrongword')}   # (the audio was cut or spliced there)
+    T = [x for x in T if not (x['bad'] and x.get('near'))]   # (a word replaced by one that sounds nearly the same: neither said nor not)
     return [x for x in T if x['n'] >= 1 and not (x['bad'] and x['n'] < 2) and not (not x['bad'] and x['kind'] in ('skip', 'replace', 'wrongword') and abs(x['i'] - cut.get((x['src'], x['take']), -9)) == 1)]
 
 def curve(T, key='said'):
