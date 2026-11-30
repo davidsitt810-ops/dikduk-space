@@ -2250,7 +2250,14 @@ of a line's words (30,000 + 20,000 lines), the committed rows (1,737 lines), the
 (`rule_baseline.py`) holds the tallies of v6.0, which must not move again, and the rated ones. Page tests through
 `bench/front.py` (this checkout's pages and last steps in front of the running server — no second 3.5 GB of models):
 `t_rule` (Rabbi Alouf's intact take all ✓; the cut one "5 of 6 words came through. Missing: לדוד."), `t_canthear`,
-`t_wrongline`, `t_strict_ui`, `t_vlost_ui`, `t_noisy_ui`: all good.
+`t_wrongline`, `t_strict_ui`, `t_vlost_ui`, `t_noisy_ui`: all good. And the server itself, started from this
+checkout once the exams were done (`bench/server.sh`; /health says 6.1): 30 of Faraj's phone takes through it —
+every one of 254 words carries the `said` and `gone` the replay gives it (largest difference 0.0000; `replay.py
+--live` now checks this beside the notes' trust), and the marks are the replay's of the v6.0 answers on 30 takes of
+30; then the page tests on it directly: `t_rule` (the cut take: "5 of 6 words came through. Missing: לדוד."),
+`t_wrongline`, `t_canthear`, `t_strict_ui` on the embed, `t_fuzz` (odd inputs: an answer or a clear error each time),
+and by hand silence, noise, a line of one word (said 1.00) and the take against another pasuk's words (no number on
+any word): no `said_err` anywhere.
 
 **Not done, and said plainly.**
 - **Sung pizmonim are only re-scored from October's rows.** No sung take was run on these ears: the recordings are a
