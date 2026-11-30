@@ -297,8 +297,8 @@ and left out of the score's words part. On pesukim and a reader no weight saw (v
 and takes with at least one — Faraj as recorded 2.1% → 0.6% and 14% → 4%, on a phone 6.7% → 2.0% and 37% → 14%,
 with noise 26.2% → 6.4% and 83% → 33%; the haftarot reader 6.9% → 2.0% and 54% → 21%, on a phone 12.8% → 3.0% and
 76% → 29%; said words called missing 37 → 3 of 17,855. A word cut out of the take is told more often (on a phone
-76.5% → 89.2%, never ticked); another word said in its place about as often as before (HELD_REPL), otherwise
-grey. The older rows: Israeli readers' right words ticked 76% → 85%, red 62 → 4; the sung archive's 45% → 60%, red
+76.5% → 89.2%, never ticked; on the second reader 59% → 78%); another word said in its place about as often as
+before (52% → 52.5%; the second reader 40% → 39%) and otherwise grey — but ticked more often: 7 → 16 of 320. The older rows: Israeli readers' right words ticked 76% → 85%, red 62 → 4; the sung archive's 45% → 60%, red
 9 → 0 — sung pizmonim were not run anew (their recordings are a download David has not approved yet). A take of
 another line shows as in v6.0 (the first weights ticked half its words; the guard above and a wrong-line exam in the
 bench came of that). `embed.js` changed (the site chat copies it; its strings in SITE_HANDOFF); a v6.1 page on an

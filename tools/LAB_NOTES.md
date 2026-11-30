@@ -2154,7 +2154,11 @@ are told "not this line" — by v6.0 and by v6.1 alike. The other two are pesuki
 read (62:3 for 62:7 — the same words and one more; 129:2 for 129:1): the shared words are ticked, and the word that
 was not said (רבה; יכלו) is "missing" — rightly. As if no other line were known (the kept answers replayed without the rival
 evidence): 78 "could not make out the words", 10 with no word ticked, 18 with some, 1 with most — the same takes in
-both versions; the page's words ticked 11.5% → 11.8% of 802, red 23 → 3. WLINE_LTHAF
+both versions; the page's words ticked 11.5% → 11.8% of 802, red 23 → 3. The haftarot reader on a phone, each take
+against another take's line (120; the rival lines sent are that line's own, the one read is not among them): "not
+this line" 39, "could not make out the words" 69, some words ticked 10, half 2 — the same in both versions, the
+page's words ticked 14.8% → 14.9% of 935, red 20 → 0. Faraj as recorded with no rival line sent at all (90): half
+the words or more ticked on 2 takes → 4, the words ticked 12.0% → 12.7%, red 21 → 3.
 
 **The two bars.** The tick at `said ≥ .5`, "missing" at `gone ≥ .9`. The tick's fit weighs the two kinds of word
 alike, so .5 is "as likely said as not, if half of all words were unsaid" — and of a student's words nearly all are
@@ -2182,7 +2186,19 @@ sung by a second hazzan) ticked 45.4% → 60.0%, red 9 → 0, takes "could not m
 
 **A word that was not said** (the planted word: told "missing" / "couldn't hear" / ticked):
 
-HELDOUT_TABLE
+| on what no fit saw (run after the weights were in, but for the first row) | v6.0: "missing" / "couldn't hear" / ticked | v6.1 |
+|---|---|---|
+| a word cut out of the take — Faraj 56–150 on a phone (166 words) | 76.5% / 23.5% / 0.0% | **89.2%** / 10.8% / 0.0% |
+| a word written into the page and not read — the haftarot reader on a phone (105) | 59.0% / 41.0% / 0.0% | **78.1%** / 21.9% / 0.0% |
+| another word spliced in its place — Faraj 56–150 on a phone (200) | 52.0% / 45.5% / 2.5% | 52.5% / 43.5% / **4.0%** |
+| the page's word rewritten as another — the haftarot reader on a phone (120) | 40.0% / 58.3% / 1.7% | 39.2% / 54.2% / **6.7%** |
+
+**The price, on fresh takes: a wrong word is ticked more often** — 7 of 320 → 16 of 320 (the 8 on the haftarot reader:
+2 that v6.0 ticked too, 6 new ones with middling scores in a line otherwise heard, no vowel note, at most two
+foreign consonants heard; their `said` .51 to .94). The tick's bar moves this slowly: at .7 the two readers have 6 and 6 instead of 8
+and 8, at .9 6 and 3 — for takes with a said word not ticked 17% and 37% (at .7), 25% and 52% (at .9) instead of 14%
+and 29%. A wrong word that is not ticked is grey either way, "couldn't hear" — the page tells the student nothing of
+it — so the bar buys little; what would is an ear for "another word was said here" (not built).
 
 On the pesukim the fit learned from (243 cut words and 300 replaced ones per kind of recording): a cut word told
 83.5% → 88.9% as recorded, 72.8% → 84.8% on a phone, 58.0% → 65.0% with noise (ticked 0, 1, 0 → 1, 2, 1 of 243);
@@ -2240,7 +2256,7 @@ of a line's words (30,000 + 20,000 lines), the committed rows (1,737 lines), the
 - **Sung pizmonim are only re-scored from October's rows.** No sung take was run on these ears: the recordings are a
   download David has not yet said yes to (64 recordings of pizmonim.org's archive, 75 MB; `exam_pizmon.py` is ready).
   On a sung line the level is low, so the server often gives no number: a skipped sung word will mostly be grey.
-- Another word said in a word's place is told about as often as in v6.0, not more.
+- Another word said in a word's place is told about as often as in v6.0, not more — and ticked more often (above).
 - One-consonant words (על, כי, לא) are a fifth to a quarter of all words and 26–52% of the said words still not
   ticked (on a phone 5.4% of them, 1.2% of the longer ones): there is little of them to hear, and they are never
   called missing.
