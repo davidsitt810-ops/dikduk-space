@@ -215,7 +215,7 @@ from vowels import vowel_place, compare_vowels, vowel_notes, letters_kept, expec
 from order import order_evidence, order_from_tokens, rival_evidence
 import shva as SH
 from rule import RULE, mark_of, head_median, no_speech_in, clean_of, marks_of, strict_of, summarize, score_parts, score_of, rate_notes   # the word rule (rule.py)
-from words import rate_words   # (v6.1) was each word said: one number per word, from every ear (words.py)
+from words import rate_words   # (v6.1) was each word said: two numbers per word, 'said' and 'gone', from every ear (words.py)
 FULL = None; FULL_SYM = []; FULL_LAYER = 12
 try:
     ck = torch.load(os.environ.get('DK_FULL_HEAD') or os.path.join(os.path.dirname(os.path.abspath(__file__)), 'full_head.pt'), map_location='cpu')   # DK_FULL_HEAD: another vowel head (experiments)
@@ -1382,8 +1382,9 @@ def run_check(x, W, ref, t0, t1, emb, drill, nikud, progress=lambda s: None, alt
     try: rate_notes(out)
     except Exception as e:
         out['opinion_err'] = str(e)[:200]
-    # (v6.1) every word gets 'said' (0..1): a tick, "missing" or "couldn't hear" on the page by two bars (rule.mark_of).
-    # After the hazzan's fit is in the answer (it is one of the facts), before the score reads the marks
+    # (v6.1) every word gets 'said' and 'gone' (0..1: how sure that it was there, how sure that it was not): a tick,
+    # "missing" or "couldn't hear" on the page by two bars (rule.rated_mark). After the hazzan's fit and the vowel notes
+    # are in the answer (they are among the facts), before the score reads the marks
     try: rate_words(out)
     except Exception as e:
         out['said_err'] = str(e)[:200]
