@@ -2459,16 +2459,17 @@ is the bar that lets 2% of another line's words through. Three rules around it (
   called missing on the sung exam 17 are under .35; of the 9 said words called missing, 3 are at .45 or more.
 A line with nikud is not asked any of this: read lines keep the rule they were measured with.
 
-The page, counted by `wordmarks.py` on the 151 / 150 / 138 / 149 takes; v6.3 out of fold — every take rated by the
+The page, counted by `wordmarks.py` on the 151 / 150 / 138 / 149 takes — all four exams through the server of this
+branch (`pz3_right`, `pz3_wline`, `pz3_skip`, `pz3_repl`; the fit is from these answers); v6.3 out of fold — every take rated by the
 sung logistic that was fitted without its pizmon, its bar set on the others (`wordfit.py sung FOLDS=`,
 `wordmarks.py RATE_FOLDS=`):
 
 | sung lines | v6.0 | v6.1 | v6.2 | **v6.3** |
 |---|---|---|---|---|
-| the right line: said words ticked | 43.9% | 59.4% | 64.0% | **70.9%** |
+| the right line: said words ticked | 43.9% | 59.4% | 64.0% | **70.6%** |
 | ... called missing (of 677) | 14 | 5 | 5 | 3 (the shipped weights, in sample: 5) |
-| ... takes with every word ticked (of 151) | 16 | 46 | 55 | 60 |
-| another line of the pizmon: "not this line" / its words ticked where that is not said (of 568) | 27 / 8.1% | 27 / 8.6% | 27 / 8.6% | 27 / 10.6% |
+| ... takes with every word ticked (of 151) | 16 | 46 | 55 | 59 |
+| another line of the pizmon: "not this line" / its words ticked where that is not said (of 568) | 27 / 8.1% | 27 / 8.6% | 27 / 8.6% | 27 / 10.4% |
 | a word cut out (109): missing / ticked | 18.3% / 0.9% | 17.4% / 3.7% | 16.5% / 5.5% | 16.5% / 4.6% |
 | ... the 62 certain cuts: missing / ticked | 11 / 0 | 12 / 1 | 12 / 1 | 13 / 1 |
 | another word in its place (149): missing / ticked | 15.4% / 3.4% | 8.1% / 8.1% | 8.1% / 9.4% | 8.1% / 10.1% |
@@ -2482,7 +2483,13 @@ six to twelve, and is otherwise "couldn't hear".
 Other settings, out of fold (said words ticked / certain cuts ticked of 62 / certain replaced ticked of 92): the
 planted words three times each instead of eight, 74.4% / 4 / 10; five times, 73.0% / 3 / 9; the bar at 1%, 70.5% /
 2 / 10 (no hole rule); the sung logistic as the tick's ONLY number on a sung line, 65.9% / 1 / 5; no hole rule,
-72.8% / 2 / 10; the planted words of doubtful placement in the fit too, 69.4% / 1 / 7.
+72.8% / 2 / 10; the planted words of doubtful placement in the fit too, 69.4% / 1 / 7. (These from the kept answers
+of v6.1's server with the lab's likeness put in; the table above from the server's own — the two fits' weights
+differ by .1 at most, the counts by a word or two.)
+
+The sung exams' words are a committed row file now (`tools/exam_sung_rows.json`, `bench/rows_out.py`: 2,742 words of
+588 takes, each with its likeness), so `rule_baseline.py` — the push check — fails when a change to the rules moves a
+sung tally, as it does for the read ones.
 
 **The same sung takes through a phone, and in another voice** (three lines of each pizmon, 82 right takes; `DEGRADE`
 on the take only — the hazzan stays as he is; the pitch shift moves the formants with it: a crude other voice):

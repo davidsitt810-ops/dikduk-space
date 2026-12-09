@@ -326,8 +326,8 @@ from a word of another line better than any ear (AUC .84; the ears .77–.79, th
 (`words.MODEL['sung']`, fitted by `bench/wordfit.py sung` on the right line, another line of the pizmon, a word cut
 out, another word sung in its place): it adds to the reading logistic's number, judges alone a word that is unlike
 the hazzan's in a take that is like him, and a word that IS like the hazzan's is not called missing. 151 sung lines
-of 32 pizmonim, each rated by weights fitted without its pizmon: said words ticked 64.0% (v6.2) → 70.9%, called
-missing 5 → 3, lines with every word ticked 55 → 60; another line's words ticked 8.6% → 10.6%; a word cut out or
+of 32 pizmonim, each rated by weights fitted without its pizmon: said words ticked 64.0% (v6.2) → 70.6%, called
+missing 5 → 3, lines with every word ticked 55 → 59; another line's words ticked 8.6% → 10.4%; a word cut out or
 replaced, ticked 10 → 8 of 154 certain plants. Read lines (nikud) are not asked: Tehillim as in v6.2. Also: the sung
 exam plants replaced words and knows which of its plants are certain; three more sung takes found filed under the
 wrong line — by sound — and left out; and some of the site's line times are off by a line in main recordings too
