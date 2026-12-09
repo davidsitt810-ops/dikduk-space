@@ -2524,3 +2524,39 @@ approve), so that the frames are chosen once, among all three.
 (2) The likeness on READ lines: the server sends it for Tehillim too (a reader against Rabbi Alouf's pasuk) and no
 rule reads it yet. (3) A scan of the archive's line times with it (above). (4) David's own sung takes: a second
 hazzan's old tape is not a student's phone.
+
+## 47. A third reader: Abraham Shmuelof's Tehillim (Dec 9)
+
+David's pick of Nov 26, and his yes of Dec 9 for the recordings (archive.org `HebBible_AShmuelof`, CC BY-NC-ND 4.0:
+testing only). The first bench had him (§31, §38); it was lost with its machine. Now: 50 perakim lined up (every
+third one, 100 minutes; `align.sh`: 96.2% of the units placed, mean p .86), and five exams through the server of
+v6.3 (`chain.sh ... shm`): his correct reading as recorded and as a phone in a room sends it (200 pesukim each), a
+word cut out, another word of his spliced in its place (150 each, on the phone, by the server's own spans), another
+pasuk of the perek (94). No fit has seen him: the weights of v6.1 are from Faraj's perakim 1–55 and the older rows.
+
+| Shmuelof | v6.0 | v6.1 | v6.2 = v6.3 (a line with nikud) |
+|---|---|---|---|
+| correct, as recorded (200 takes): said words not ticked / takes with one / called missing | 0.6% / 4.5% / 0 | **0.2% / 1.5% / 0** | the same |
+| correct, on a phone (200): the same three | 5.4% / 33.0% / 6 | **1.5% / 9.0% / 0** | the same |
+| a word cut out (150): told missing / "couldn't hear" / ticked | 63.3% / 36.0% / 0.7% | **83.3%** / 16.0% / 0.7% | the same |
+| another word in its place (150): told missing / "couldn't hear" / ticked | 38.0% / 57.3% / 4.7% | **51.3%** / 42.7% / 6.0% | the same |
+| another pasuk (94 takes): "not this line" | 94 | 94 | 94 |
+
+What v6.1 did for Faraj and for the haftarot reader it does for a third voice: a said word left unticked on a phone
+take one time in eleven instead of one in three, no said word called missing (6 before), a skipped word told more
+often, not less, and the replaced word ticked as rarely as it was (9 of 150 against 7).
+
+**The likeness on read lines** (the server of v6.3 sends it for Tehillim too: Shmuelof against Rabbi Alouf's pasuk;
+no rule reads it yet). A said word: median .57, 91% at .4 or more; a cut word .23 (2% at .4 or more), a replaced
+word .27 (8%), a word of another pasuk .24 (5%). Alone it tells a said word from a cut one at AUC .964, from a
+replaced one .951, from another pasuk's .950 — the best of the ears: .992, .973, .948. On reading the ears lead,
+and the likeness is a fourth opinion of nearly their strength that goes through no letters: the place to try it is
+the replaced word (told half the time) — a fit for "missing" with it, once Faraj's exams have been through this
+server too. Two simple uses were counted and are not worth it: "not missing at .4 or more" spares no said word (none
+is called missing) and 7 words that were not said; "a tick at .5 or more" gives 13 of the 38 unticked said words
+their tick, and 2 planted ones.
+
+**A read line that arrives without nikud** is taken for a sung one by v6.3 (no nikud, a hazzan: `words.rate`) and
+gets the sung logistic. Safe: his phone takes replayed with their nikud evidence taken away — said words ticked
+98.9% (with nikud 98.5%; without it under v6.2 97.6%); the cut word ticked 5 of 150 (1) and told missing 122 (124);
+the replaced word ticked 11 (12 without nikud under v6.2; 9 with nikud), told missing 74 (78).

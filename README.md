@@ -333,6 +333,11 @@ exam plants replaced words and knows which of its plants are certain; three more
 wrong line — by sound — and left out; and some of the site's line times are off by a line in main recordings too
 (§46). Server only: `embed.js` as it was; the lab page's details show each word's likeness.
 
+A third reader the weights never saw (Dec 9, LAB_NOTES §47: Abraham Shmuelof's Tehillim, 50 perakim, five exams),
+v6.0 → v6.1 (v6.2 and v6.3 leave a line with nikud as it was): his correct reading on a phone — said words not
+ticked 5.4% → 1.5%, takes with one 33.0% → 9.0%, called missing 6 → 0; a word cut out told 63.3% → 83.3%; another
+word in its place told 38.0% → 51.3% (ticked 7 → 9 of 150); another pasuk told 94 of 94.
+
 
 - `GET /` — the lab page (record on the phone, see the word-by-word result, keep a scorecard).
 - `GET /letters` — the letter checker; `POST /letter?c=<letter>[&want=…][&strict=1]` with a short take as the body; `GET /letters.json`, `GET /letters/audio/<name>.mp3` — Rabbi Alouf's example words.
