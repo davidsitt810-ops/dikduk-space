@@ -2271,3 +2271,10 @@ any word): no `said_err` anywhere.
   facts and the bars were chosen: they are unseen by the weights, not by me. Fresh at the end: the replaced words on
   56–150, the wrong-line takes, the second reader's planted words (the table above).
 - A pizmon's vowels against its hazzan are not used for the tick (never counted on sung lines).
+
+**David, Dec 9** (three taps): **merge** — v6.1 is `main` from this commit on (his part: `update.sh` on the Mac; the
+site chat copies `embed.js`, the site shows the old marks until then). **Both downloads, for testing only**: the 64
+recordings of pizmonim.org's archive for the sung test (`bench/exam_pizmon.py`), and Abraham Shmuelof's Tehillim from
+archive.org as a third reader. And the throat-letter rows (ע, ח) **keep "not sure"** — asked, answered, not to be
+changed with the words' wording. Next: the sung test on these ears (§45), then the three things he chose on Nov 26
+(missed vowels, pizmon lines, a third reader).

@@ -194,7 +194,7 @@ Base: `https://davidsitt-pizmonim-dikduk.hf.space`. All JSON, CORS `*`. No keys.
   site's copy of `embed.js` needs copying again** (one number in its rule); if the site loads it from jsDelivr
   `@main`, it updates by itself once v5.6 is merged.
 
-## v6.1 (Nov 29; on branch `v61` until David says merge)
+## v6.1 (merged Dec 9: David said merge)
 
 David, Nov 26: *"only tell me i didnt say a word if u know i didnt say it your wrong with that alot"*.
 
