@@ -2420,3 +2420,18 @@ training anywhere in this — the features are the model's as it came):
 A logistic over the server's facts, 8 folds by pizmon: AUC .876; with the likeness .895. It is one more ear, a
 better one than the others on singing, and it does not go through a transcription of anybody — not a cure: a second
 hazzan's sung word is like the first hazzan's at a median of .52, a word of another line at .25.
+
+**The bench checked its labels again, by sound.** 36 of the 154 "right" takes are unlike the hazzan's line as filed
+(the words' median likeness under .4). Each was laid against EVERY timed line of the hazzan's recording (the whole
+line's likeness along the path): 11 are most like their own line, 5 are like another line of his at .45 or more and
+.12 over the filed one, the rest like none (another rendition, a poor tape). Those five were then checked as the
+page against the other line's words: **pizmon 153 line 4 is its line 5** (0 of 3 words ticked as filed, 3 of 4 as
+line 5; its line 3 the same way), **pizmon 389 line 0 is its line 1** (1 of 4; 2 of 2) — three more takes whose
+second recording's line times are off, left out from here on (`replay.PZ_BAD`: eight in all; 151 right takes). The
+other two (45:2, 285:45) have the filed line's WORDS (4 of 4 and 2 of 2 ticked) and another line's SOUND: there it is
+the main recording's clip that is off — the hazzan's own line is heard at .33 where the take is heard at .87. By how
+well the ears hear the hazzan's own clip: at .7 or more (106 takes) the take is like him at .55 and v6.2 ticks 69% of
+its words; at .5 to .7 (26 takes) .51 and 50%; under .5 (19 takes) .33 and 49% — pizmon 220 line 3 (.05), 260:1,
+69:17, 45:2, 20:4, 260:5. **Some of the site's line times are off by a line, in main recordings too**; a student on
+such a line is measured against — and hears — the wrong clip. (A scan of the whole archive for this is a job of its
+own: every line of every main recording against its own text and its neighbours'.)

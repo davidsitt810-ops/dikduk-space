@@ -25,7 +25,15 @@ def words_suite(R, rated=False):
     for TW in lines_of(R):
         F = [{'fit': t.get('fit')} for t in TW] if any(t.get('fit') is not None for t in TW) else None
         rival = {'gain': TW[0]['rival'], 'head': TW[0].get('rival_head')} if TW and TW[0].get('rival') is not None else None
-        if rated: TW = WD.rate_words({'take': {'words': [dict(t) for t in TW], 'rival': rival}, 'fit': F})['take']['words']   # (copies: the rows stay as they are; v6.2: the rival-line evidence opens the tick's second guard)
+        if rated:
+            # (copies: the rows stay as they are; v6.2: the rival-line evidence opens the tick's second guard; v6.3: a row file of a
+            #  server that sends the likeness to the hazzan — 'lk', 'lkc', 'lkst' — and the phone ear's writing, as the answer had them)
+            W2 = [dict(t) for t in TW]
+            for t in W2:
+                if isinstance(t.get('cons'), str): t['cons'] = [{'c': c} for c in t['cons']]
+                if isinstance(t.get('phones'), str): t['phones'] = t['phones'].split(' ') if t['phones'] else []
+            like = [{'like': t.get('lk'), 'c': t.get('lkc'), 'st': t.get('lkst')} for t in TW] if any(t.get('lk') is not None for t in TW) else None
+            TW = WD.rate_words({'take': {'words': W2, 'rival': rival}, 'fit': F, 'like': like})['take']['words']
         clean = rule.clean_of(TW); marks, why, lw, cant = rule.marks_of(TW, F, TW[0].get('gap'), clean, rival)
         c = out.setdefault(TW[0]['case'], {'takes': 0, 'clean': 0, 'vclean': 0, 'line_wrong': 0, 'cant_hear': 0, 'right': collections.Counter(), 'wrong': collections.Counter()})
         c['takes'] += 1; c['clean'] += clean; c['vclean'] += rule.vclean_of(TW, TW[0].get('gap'), clean, True) and not cant; c['line_wrong'] += lw; c['cant_hear'] += cant   # vclean: as if the line had nikud (the lower bar's reach)

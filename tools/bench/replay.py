@@ -35,8 +35,11 @@ def pct(k, n):
 
 # Sung takes (exam_pizmon.py) that are not the line they are filed as: the archive's line times are off for that second
 # recording — the bench checked its own labels (exam_pizmon.py rivalpage; LAB_NOTES §45): four are another line of the
-# pizmon, one holds two lines. Left out of every count and every fit (PZ_ALL=1: kept).
-PZ_BAD = {(148, 1), (34, 18), (438, 1), (69, 0), (220, 12)}
+# pizmon, one holds two lines. And three more found by SOUND (§46: every take that is unlike the hazzan's line as
+# filed was laid against every line of his recording, and the one it was like was then checked as the page): pizmon
+# 153 lines 3 and 4 are its lines 4 and 5, pizmon 389 line 0 is its line 1. Left out of every count and every fit
+# (PZ_ALL=1: kept).
+PZ_BAD = {(148, 1), (34, 18), (438, 1), (69, 0), (220, 12), (153, 3), (153, 4), (389, 0)}
 
 def load(name):
     """an exam's takes with the server's whole answer: [{'per', 'ps', 'nikud', 'out', ...}] (a run still going: what it has)"""
