@@ -194,7 +194,7 @@ Base: `https://davidsitt-pizmonim-dikduk.hf.space`. All JSON, CORS `*`. No keys.
   site's copy of `embed.js` needs copying again** (one number in its rule); if the site loads it from jsDelivr
   `@main`, it updates by itself once v5.6 is merged.
 
-## v6.3 (on branch `v63`, NOT merged: it waits for David's word)
+## v6.3 (merged Dec 9: David said merge)
 
 Server only — **nothing for the site to do**, `embed.js` is the file of v6.1. On a sung pizmon line the checker now
 also compares the visitor's sound with the hazzan's own sound, moment by moment, and uses it for the tick: of the
@@ -213,7 +213,7 @@ when it comes with a hazzan and WITHOUT nikud; a line sent with `nikud` is judge
   1). On such a line a visitor hears, and is measured against, the wrong clip. Only 32 pizmonim were looked at; a
   scan of the whole archive is possible (a job of some hours on the checker's machine).
 
-## v6.2 (on branch `v62`, NOT merged: it waits for David's word)
+## v6.2 (merged Dec 9 with v6.3)
 
 Server only — **nothing for the site to do**, `embed.js` is the file of v6.1. On a sung pizmon line a few more of the
 words that were sung get their tick (154 sung lines of the archive, a second hazzan against the main recording:

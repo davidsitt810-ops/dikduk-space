@@ -2560,3 +2560,9 @@ their tick, and 2 planted ones.
 gets the sung logistic. Safe: his phone takes replayed with their nikud evidence taken away — said words ticked
 98.9% (with nikud 98.5%; without it under v6.2 97.6%); the cut word ticked 5 of 150 (1) and told missing 122 (124);
 the replaced word ticked 11 (12 without nikud under v6.2; 9 with nikud), told missing 74 (78).
+
+**David, Dec 9, evening** (four taps): **merge** — v6.3, with v6.2 in it, is `main` from this commit on (his part is
+still `update.sh` on the Mac, which runs 5.7). **Whisper: yes, download** (OpenAI's `whisper-base` and
+`whisper-small` from Hugging Face, into the bench only) — to be tried as the frames of the likeness, and as an ear.
+**His own sung takes: not now.** **Scan the archive for line times that are off: yes** (the synced recordings from
+pizmonim.org into the bench — 1,121 files of 445 pizmonim; nothing published). Next: §48.

@@ -304,7 +304,7 @@ another line shows as in v6.0 (the first weights ticked half its words; the guar
 bench came of that). `embed.js` changed (the site chat copies it; its strings in SITE_HANDOFF); a v6.1 page on an
 older server keeps that server's marks under the new words.
 
-v6.2 (Dec 9; on branch `v62` until David says merge): **the sung test, and the pizmon's other lines as the witness**
+v6.2 (Dec 9; merged with v6.3 the same day): **the sung test, and the pizmon's other lines as the witness**
 (LAB_NOTES §45). David approved the recordings; 154 sung lines of 32 pizmonim, a second hazzan's recording checked
 against the main one: words ticked 43.6% (v6.0) → 58.9% (v6.1) → 63.4%, words called red 14 → 5 → 5. Half the sung
 takes are under the tick's line guard (the level of a sung take is far under a read one's); where the rest of the
@@ -315,7 +315,7 @@ the archive's own main recording .64–.66, on Rabbi Alouf's reading .91–.97) 
 raised on the archive's sung lines — and on sung lines the rules are near what these ears allow (a word cut out of a
 sung line is told one time in six, in every version). Server only: `embed.js` as it was.
 
-v6.3 (Dec 9; on branch `v63` until David says merge): **a sung line against the hazzan's own sound** (LAB_NOTES
+v6.3 (Dec 9; merged: David said merge): **a sung line against the hazzan's own sound** (LAB_NOTES
 §46). The ears hear singing poorly — the hazzan's too — and until now he entered a word's verdict as phones the
 phone ear wrote, looked for in the take: on a sung line, a garbled string. The server now also lays the take's audio
 against the hazzan's line frame by frame, with nothing written down (`like.py`: the phone model's hidden layer 12,
