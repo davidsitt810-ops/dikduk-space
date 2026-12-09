@@ -75,6 +75,27 @@ read "Elohim", before and after).
     python3 tools/bench/earlook.py pz_right pz_wline   # ear by ear: a said word against a word of another line (median, share at .6, AUC)
     python3 tools/bench/earlook.py pz_right            # the take's words against the hazzan's own line, as the same ears heard it
 
+## Sung lines (v6.3): the take against the hazzan's own sound
+
+    # the sung exams through a server that sends the likeness (v6.3 on): every kept answer has out['like']
+    python3 tools/bench/exam_pizmon.py right lyrics.json pairs.json <second recordings> pz3_right 6
+    python3 tools/bench/exam_pizmon.py wline lyrics.json pairs.json <second recordings> pz3_wline pz3_right   # another line of the pizmon
+    python3 tools/bench/exam_pizmon.py skip  lyrics.json pairs.json <second recordings> pz3_skip pz3_right    # a word cut out
+    python3 tools/bench/exam_pizmon.py repl  lyrics.json pairs.json <second recordings> pz3_repl pz3_right    # another word sung in its place
+    DEGRADE=phone python3 tools/bench/exam_pizmon.py right ... pz3p_right 6      # the same takes as a phone in a room sends them
+    python3 tools/bench/wordfit.py table t_sung.json pz3_right pz3_wline pz3_skip pz3_repl
+    CUTW=8 MISS=.02 OUT=sung.json python3 tools/bench/wordfit.py sung t_sung.json   # the sung line's own tick logistic: 8 folds by pizmon, then every pizmon
+    python3 tools/bench/wordfit.py model said.json gone.json model.json hear=.4 line=.6 rival=-.05 floor=.4 sung=sung.json lkgone=.4
+    python3 tools/bench/wordfit.py ship model.json
+    # how the likeness was found and chosen (needs torch; 3 MB of features a clip):
+    python3 tools/bench/like_lab.py feat <second recordings> <the server's cache dir> <feat dir>
+    python3 tools/bench/like_lab.py rows <feat dir> rows.json && python3 tools/bench/like_lab.py eval rows.json
+
+The five sung takes whose archive line is another line (LAB_NOTES §45) are left out wherever an exam named `pz…` is
+read (`replay.PZ_BAD`; `PZ_ALL=1` keeps them). The sung fit's said and not-said words: the right line's words and
+the said words of a take with a planted word; every word of a take of another line, and the planted words `CUTW`
+times each. `DEGRADE` also takes `tempo=1.25`, `pitch=-3`, `hp=200` (trials on sung takes that did not help: §46).
+
 What the bench had to learn about its own plants (LAB_NOTES §44): the cut of a one-consonant word often misses it
 (such a planted word is not counted, and so short a word is never called missing); the two words next to a cut are
 clipped by it (not counted as said words); and the alignment's word spans are the word's core, two thirds of what the

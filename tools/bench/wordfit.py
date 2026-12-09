@@ -29,7 +29,7 @@ usage: wordfit.py table <out.json> <spec>...     spec = exam name (kept answers)
            said: every word of a take of another line, and the planted words (cut out, replaced) CUTW times each. Its
            bias is moved so that .5 is the bar that lets MISS of another line's words through. The tables are of
            sung exams from a server that sends the likeness to the hazzan (v6.3: exam_pizmon.py right / wline / skip / repl)
-       wordfit.py model <the tick's fit.json> <the missing fit.json> <out model.json> [hear=.5] [line=.6] [rival=-.05 floor=.4] [sung=<sung.json>]
+       wordfit.py model <the tick's fit.json> <the missing fit.json> <out model.json> [hear=.5] [line=.6] [rival=-.05 floor=.4] [sung=<sung.json>] [lkgone=.4]
            the fits and the guards together, as words.MODEL holds them
        wordfit.py eval <model.json> <table.json>...      SAID=<bar> GONE=<bar> (default: rule.RULE's)
        wordfit.py ship <model.json>                      the model written into words.py (MODEL)
@@ -94,8 +94,8 @@ def word_rows(spec):
 def vec(x, names): return [FEATS[k](x) for k in names]
 # (v6.3) the facts of the sung-line logistic: the tick's own without the vowels (a pizmon has no nikud), the rival-line
 # number, and the word against the hazzan's own sound (like.py)
-SUNG_FEATS = ['bias', 'best', 'm_best', 'skel', 'hskel', 'vskel', 'kept', 'm_skel', 'm_hskel', 'm_vskel', 'fit', 'nofit', 'm_fit', 'drop', 'm_drop', 'drop_ph', 'm_drop_ph', 'n', 'pace', 'xtra', 'xn', 'ph', 'hd',
-              'gain', 'nogain', 'lk', 'm_lk', 'lkc', 'lkst', 'lk_u']
+# — fifteen of them: out of fold they tick what the tick's whole list with these added ticks (LAB_NOTES §46)
+SUNG_FEATS = ['bias', 'best', 'vskel', 'fit', 'ph', 'hd', 'drop', 'drop_ph', 'n', 'xtra', 'gain', 'lk', 'm_lk', 'lkc', 'lkst']
 
 def fit_logistic(X, y, w8, l2=1.0, iters=400):
     """weighted logistic regression by Newton steps (the bias is not penalised) -> weights"""
@@ -166,7 +166,7 @@ if __name__ == '__main__':
         kv = dict(a.split('=') for a in sys.argv[5:]); sd, gn = json.load(open(sys.argv[2])), json.load(open(sys.argv[3]))
         M = {'said': {'names': sd['names'], 'w': sd['w']}, 'gone': {'names': gn['names'], 'w': gn['w']}, 'hear': float(kv.get('hear', .5)), 'line': float(kv.get('line', .6)),
              'fit': {'said': {k: sd.get(k) for k in ('prior', 'l2', 'n')}, 'gone': {k: gn.get(k) for k in ('prior', 'l2', 'n')}}}
-        for k in ('rival', 'floor'):   # (v6.2) the tick's second guard: the rival-line margin and the level floor under it (words.line_fits)
+        for k in ('rival', 'floor', 'lkgone'):   # (v6.2) the tick's second guard: the rival-line margin and the level floor under it (words.line_fits); (v6.3) lkgone: on a sung line a word this like the hazzan's is not called missing
             if k in kv: M[k] = float(kv[k])
         if kv.get('sung'):   # (v6.3) the tick's own logistic for a sung line with its hazzan
             sg = json.load(open(kv.pop('sung'))); M['sung'] = {'names': sg['names'], 'w': sg['w']}; M['fit']['sung'] = {k: sg.get(k) for k in ('miss', 'cutw', 'l2', 'n')}
@@ -176,7 +176,7 @@ if __name__ == '__main__':
         M = json.load(open(sys.argv[2])); P = os.path.join(os.path.dirname(TOOLS), 'words.py'); src = open(P, encoding='utf-8').read()
         i0 = src.index('# >>> MODEL'); i0 = src.index('\n', i0) + 1; i1 = src.index('# <<< MODEL')
         def lit(m): return "{'names': " + repr(m['names']) + ",\n              'w': " + repr([round(float(v), 4) for v in m['w']]) + '}'
-        more = ''.join(f", '{k}': {M[k]}" for k in ('rival', 'floor') if M and M.get(k) is not None)
+        more = ''.join(f", '{k}': {M[k]}" for k in ('rival', 'floor', 'lkgone') if M and M.get(k) is not None)
         sung = (",\n         'sung': " + lit(M['sung'])) if M and M.get('sung') else ''
         block = ("MODEL = {'said': " + lit(M['said']) + ",\n         'gone': " + lit(M['gone']) + sung + f",\n         'hear': {M['hear']}, 'line': {M['line']}{more}}}\n") if M else 'MODEL = None\n'
         open(P, 'w', encoding='utf-8').write(src[:i0] + block + src[i1:]); print('words.py: MODEL written')

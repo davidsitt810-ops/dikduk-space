@@ -160,6 +160,14 @@ need(all(t['gone'] == 0 for t in hi + lo + hole), '... and it never calls a word
 clear_like = answer(clear); clear_like['like'] = [{'like': .1, 'c': .0, 'st': .3}] * 5; cl = WD.rate_words(clear_like)['take']['words']; c0 = WD.rate_words(answer(clear))['take']['words']
 need(all(a['said'] >= b['said'] for a, b in zip(cl, c0)), 'it can only add a tick: a word the tick\'s own logistic is sure of keeps its number whatever the likeness says', [a['said'] for a in cl], [b['said'] for b in c0])
 
+# ... and a word that is like the hazzan's own word is not called missing on a sung line (MODEL['lkgone'])
+LG = WD.MODEL['lkgone']
+def gone_of(like, notes=None):
+    a = answer(clear, notes=notes, vow=[2] * 5 if notes is not None else None); a['like'] = [{'like': .7, 'c': .6, 'st': 1.0}] * 2 + [{'like': like, 'c': like - .05, 'st': .3}] + [{'like': .7, 'c': .6, 'st': 1.0}] * 2
+    return WD.rate_words(a)['take']['words'][2]['gone']
+need(gone_of(LG - .1) >= rule.RULE['gone'] and gone_of(LG + .05) == 0, 'the hole of the clear line: missing while it is unlike the hazzan\'s word, not missing when it is like it (a sung line)', gone_of(LG - .1), gone_of(LG + .05))
+need(gone_of(LG + .05, notes={}) >= rule.RULE['gone'], '... on a line with nikud the likeness is not asked: missing as before', gone_of(LG + .05, notes={}))
+
 print('the rule for a rated word (rule.rated_mark): the two bars, and the tick of v6.0 kept:')
 S, G = rule.RULE['said'], rule.RULE['gone']
 for y, old, want in (({'n': 3, 'said': S, 'gone': 1.0}, 'off', 'ok'), ({'n': 3, 'said': S - .0001, 'gone': G}, 'ok', 'off'), ({'n': 3, 'said': S - .0001, 'gone': G - .0001}, 'unsure', 'unsure'),

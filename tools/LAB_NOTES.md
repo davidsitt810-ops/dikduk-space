@@ -2371,3 +2371,52 @@ second archive recording (old tapes, some with a room or instruments behind the 
 Bench: `exam_pizmon.py wline` / `rivalpage`; `wordfit.py model ... rival= floor=` (written into `words.py` by
 `ship`); `rule_baseline.py` now gives the rated tallies the rival evidence of the rows; `t_words.py` checks the new
 guard (opens only above the floor and only with the witness; never opens "missing").
+
+## 46. Sung lines: not the weights, not the tempo — the take against the hazzan's own sound (Dec 9, v6.3)
+
+§45 ended on "the rules are near what these ears allow". Three checks of that, and then a fourth kind of evidence.
+
+**1. The weights.** Would the tick's logistic do more for sung lines if its fit had seen sung lines? 8 folds by
+pizmon, `said` ≥ .5 under v6.2's guards, on the held-out pizmonim (154 right takes, 153 of another line, 111 cut
+words): v6.2's own weights 54% of the right words (1.1% of another line's, 5.4% of the cut words); read rows + the
+sung rows ×5 / ×20: 53%; the sung rows alone: 57% (1.0%, 5.4%). And a sung-only logistic with no hard guard, fitted
+with another line's words and the cut words among the not-said, the rival-line number among its facts: 47% / 57% /
+70% of the right words at the bar that lets 1% / 2% / 5% of another line's words through. v6.2 is on that curve.
+With what the ears give, the rule is where it can be.
+
+**2. The take itself changed before the check** (`bench/degrade.py`: `tempo=`, `pitch=`; 54 right sung takes, two
+lines of each pizmon): as they were, words ticked 64.0%; 1.25 times faster (the pitch kept) 63.6%; 1.5 times 61.4%;
+three semitones lower (the tempo kept; the formants move with the pitch) 45.5%. Every ear's median within .03 for
+the tempo, .10 to .13 lower for the pitch. Nothing to gain there.
+
+**3. What the hazzan is to the checker.** Until v6.2 he entered a word's verdict through letters: the phone ear wrote
+his line as phones, and those phones were looked for in the take (`fit`, `app.fit_against`). On a sung line that ear
+hears the hazzan himself poorly (§45: .64 where Rabbi Alouf's reading is .91), so the student is measured against a
+garbled string — `fit` is the weakest fact on sung lines (a said word against a word of another line: AUC .74; the
+ears .77–.79).
+
+**4. Nothing written down** (`like.py`, `bench/like_lab.py`). The phone model's hidden layer of the take and of the
+hazzan's line, each frame with the clip's own mean taken off and made of length one; the product of two frames is
+their likeness; a DTW path of most likeness between the two audios — every frame of the hazzan's line, first to
+last; the take free to begin before the line and to go on after it; per hazzan word (his own word times) the mean
+likeness along the path, each hazzan frame weighed by how much of it is sound and not the model's blank (`like`),
+the same against what those hazzan frames are like to the whole take (`c`), and how much of the take the path gives
+the word against its length in the hazzan (`st`). On the sung exams of §45 (words of two consonants or more; no
+training anywhere in this — the features are the model's as it came):
+
+| one number alone | a said word against a word of another line (AUC) | take by take | against a cut word |
+|---|---|---|---|
+| the best of the ears / the phone ear / the letter head / the vowel head | .807 / .769 / .783 / .787 | .87 / .83 / .86 / .85 | .82 / .82 / .78 / .81 |
+| the hazzan's phones in the take (`fit`) | .736 | .77 | .78 |
+| **the likeness, layer 12 of 24** | **.842** | **.90** | .80 |
+| ... layer 18 / layer 24 / layers 12 and 18 together | .831 / .848 / .839 | .88 / .88 / .89 | .79 / .81 / .79 |
+| ... the path held at both ends of the take | .817 | .85 | .76 |
+| ... the clip's mean not taken off | .852 | .90 | .80 |
+| ... the phone posteriors (blank left out) instead of the layer | .812 | .84 | .78 |
+| ... layer 12 projected to 128 / 64 / 32 numbers (random) | .837 / .851 / .845 | .89 / .90 / .90 | .81 / .76 / .77 |
+| ... as the server computes it (`like.py`: 128 numbers, a fixed matrix of signs) | .841 | .90 | .77 |
+| the rival-line test (the take against the pizmon's other lines), take by take | | .956 | |
+
+A logistic over the server's facts, 8 folds by pizmon: AUC .876; with the likeness .895. It is one more ear, a
+better one than the others on singing, and it does not go through a transcription of anybody — not a cure: a second
+hazzan's sung word is like the first hazzan's at a median of .52, a word of another line at .25.

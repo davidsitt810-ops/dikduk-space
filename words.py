@@ -148,9 +148,9 @@ MODEL = {'said': {'names': ['bias', 'best', 'm_best', 'skel', 'hskel', 'vskel', 
               'w': [-1.2993, 1.189, 0.2701, 0.1715, 0.3964, 4.135, 3.1713, -0.6852, -2.2927, -0.8111, 7.2591, 0.0827, -4.4907, -1.6245, 1.5574, -1.8296, 0.7987, 4.6776, 0.4728, 1.7605, -5.4392, -0.0919, -1.1216, -10.9274, 0.0445, -0.8963, -1.201]},
          'gone': {'names': ['bias', 'best', 'm_best', 'skel', 'hskel', 'vskel', 'kept', 'm_skel', 'm_hskel', 'm_vskel', 'fit', 'nofit', 'm_fit', 'drop', 'm_drop', 'drop_ph', 'm_drop_ph', 'n', 'pace', 'xtra', 'xn', 'ph', 'hd', 'vnone', 'vunk'],
               'w': [4.2415, 1.5733, -0.5714, -0.4897, -0.1342, 4.3962, 1.9542, -0.9782, -1.731, -0.8917, 5.0341, 0.2454, -2.3762, -1.9317, 1.6248, -1.6072, 0.9722, 2.1968, 0.3805, 0.83, -4.3984, 0.0342, -1.4443, -0.4946, -0.1821]},
-         'sung': {'names': ['bias', 'best', 'm_best', 'skel', 'hskel', 'vskel', 'kept', 'm_skel', 'm_hskel', 'm_vskel', 'fit', 'nofit', 'm_fit', 'drop', 'm_drop', 'drop_ph', 'm_drop_ph', 'n', 'pace', 'xtra', 'xn', 'ph', 'hd', 'gain', 'nogain', 'lk', 'm_lk', 'lkc', 'lkst', 'lk_u'],
-              'w': [-1.5573, -1.156, -1.2216, -0.6063, -0.6328, 1.6752, -0.2977, -0.1948, -0.9905, 0.8336, 1.0461, 1.1233, -0.1478, -1.0583, 0.1941, -0.4325, 0.6244, 1.0367, 0.1937, -1.1489, -0.8587, 3.2761, 0.9433, -1.7032, 0.0, 2.0904, 1.3709, 2.5744, 0.7414, -0.1197]},
-         'hear': 0.4, 'line': 0.6, 'rival': -0.05, 'floor': 0.4}
+         'sung': {'names': ['bias', 'best', 'vskel', 'fit', 'ph', 'hd', 'drop', 'drop_ph', 'n', 'xtra', 'gain', 'lk', 'm_lk', 'lkc', 'lkst'],
+              'w': [-1.9105, -1.383, 1.5522, 0.3337, 2.6768, 1.1571, -0.7343, -0.1768, 0.6249, -1.5142, -0.5976, 2.3795, -0.5787, 2.6538, 0.6849]},
+         'hear': 0.4, 'line': 0.6, 'rival': -0.05, 'floor': 0.4, 'lkgone': 0.4}
 # <<< MODEL
 
 def logit(x, m):
@@ -182,6 +182,10 @@ def rate(x, model=None, fits=False):
     # (and both whole-line tests must be there: without the phone ear's a word of a poorly heard voice looks missing —
     # the older exams of Israeli readers, which have none: 11 of 3,203 right words)
     gone = (1.0 - logit(x, m['gone'])) if (x['n'] >= 2 and x['m_best'] is not None and x['m_best'] >= m['line'] and x['drop'] is not None and x['drop_ph'] is not None) else 0.0
+    # (v6.3) ... and on a sung line a word that is LIKE the hazzan's own word at that place is not called missing: of
+    # the 18 cut words v6.2 called missing on the sung exam, 17 are under .35 of likeness; of the 9 said words, 3 are
+    # at .45 or more
+    if gone and m.get('lkgone') is not None and x.get('lk') is not None and x.get('vslots') is None and x['lk'] >= m['lkgone']: gone = 0.0
     return said, gone
 
 def line_fits(take, model=None):
