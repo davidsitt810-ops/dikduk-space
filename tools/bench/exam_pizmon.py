@@ -18,6 +18,12 @@ usage: exam_pizmon.py pairs <lyrics.json> <out pairs.json> [min lines=3]
            fitting as well or better (take.rival) is checked against THAT line as the page. Most of its words ticked
            there: the archive's line times are off for that recording, and the take is not the line it was filed as.
            Rows get 'rivalpage' (the line tried) — no planted word: what was sung is the question
+       exam_pizmon.py repl <lyrics.json> <pairs.json> <mp3 dir> <name> <the right exam's name>
+           (v6.3) the same takes with ANOTHER WORD sung in a word's place: the word's span (the server's own placement
+           in the right run) replaced by the audio of another word of the same recording, from another of its takes
+           (0.7 to 1.3 times as long, two consonants or more, other consonants; a 10 ms crossfade at each join) — as
+           exam_voice.py PLANT=REPLACE does for a reader. Rows get 'planted' [the word] and 'repl' (the word sung
+           instead, its take and span)
        exam_pizmon.py wline <lyrics.json> <pairs.json> <mp3 dir> <name> <the right exam's name>
            the same takes against ANOTHER line of the same pizmon (as many words, give or take two; seeded): its words,
            the hazzan's times for it — none of the page's words was sung. Rows get 'planted' (every word) and 'wline'
@@ -52,6 +58,25 @@ def cut_out(pcm, wa, wb):
         r = np.linspace(0, 1, f, dtype=np.float32); y = np.concatenate([head[:-f], head[-f:] * (1 - r) + tail[:f] * r, tail[f:]])
     else: y = np.concatenate([head, tail])
     return np.clip(y, -32768, 32767).astype(np.int16).tobytes()
+
+def put_in(pcm, wa, wb, donor):
+    """the clip with [wa, wb] seconds replaced by the donor's samples (int16 bytes), a 10 ms crossfade at each join"""
+    import numpy as np
+    x = np.frombuffer(pcm, dtype=np.int16).astype(np.float32); d = np.frombuffer(donor, dtype=np.int16).astype(np.float32)
+    i0 = max(0, int(round(wa * 16000))); i1 = min(len(x), max(i0, int(round(wb * 16000)))); f = 160
+    head, tail = x[:i0], x[i1:]
+    if len(head) >= f and len(tail) >= f and len(d) >= 2 * f:
+        r = np.linspace(0, 1, f, dtype=np.float32)
+        y = np.concatenate([head[:-f], head[-f:] * (1 - r) + d[:f] * r, d[f:-f], d[-f:] * (1 - r) + tail[:f] * r, tail[f:]])
+    else: y = np.concatenate([head, d, tail])
+    return np.clip(y, -32768, 32767).astype(np.int16).tobytes()
+FINALS = str.maketrans('ךםןףץ', 'כמנפצ')
+def skel_of(w): return ''.join(c for c in (w or '').translate(FINALS) if c not in 'אעהוי')   # the consonants the ears can hold on to
+def near(a, b):
+    """consonants nearly the same: one's are the other's with a letter more or less, or one letter apart (as exam_voice.py)"""
+    def sub(x, y):
+        it = iter(y); return all(c in it for c in x)
+    return sub(a, b) or sub(b, a) or (len(a) == len(b) and len(a) >= 3 and sum(x != y for x, y in zip(a, b)) <= 1)
 
 if __name__ == '__main__':
     cmd = sys.argv[1]; S = json.load(open(sys.argv[2], encoding='utf-8'))['s']
@@ -106,6 +131,22 @@ if __name__ == '__main__':
             cand = [k for k in sorted(lb) if k != jb['k'] and k < len(s['l']) and norm(s['l'][k]) == norm(rv['line'])]
             if not cand: continue
             jobs.append({**jb, 'words': s['l'][cand[0]], 'tb': lb[cand[0]], 'rivalpage': cand[0]})
+        if cmd == 'repl':
+            # every word of the right run that could be sung in another's place: by recording, (take, word, letters, consonants, span, seconds)
+            DON = {}
+            for r in RIGHT.values():
+                for t in r['out']['take']['words']:
+                    if (t.get('n') or 0) >= 2 and t.get('t0') is not None and t['t1'] - t['t0'] >= .15:
+                        DON.setdefault(r['job']['o'], []).append(((r['per'], r['ps']), r['job']['to'], t['w'], skel_of(t['w']), (t['t0'], t['t1']), t['t1'] - t['t0']))
+            for r in RIGHT.values():
+                TW = r['out']['take']['words']; rnd = random.Random(r['per'] * 1000 + r['ps'] + 7)
+                cand = [j for j, t in enumerate(TW) if (t.get('n') or 0) >= 2 and t.get('t0') is not None and t['t1'] - t['t0'] >= .15]; rnd.shuffle(cand)
+                for j in cand:
+                    d = TW[j]['t1'] - TW[j]['t0']; sk = skel_of(TW[j]['w'])
+                    pool = [v for v in DON.get(r['job']['o'], []) if v[0] != (r['per'], r['ps']) and .7 * d <= v[5] <= 1.3 * d and not near(sk, v[3])]
+                    if not pool: continue
+                    v = rnd.choice(sorted(pool, key=lambda v: (v[0], v[4])))
+                    jobs.append({**r['job'], 'j': j, 'hole': [TW[j]['t0'], TW[j]['t1']], 'nw': len(TW), 'repl': {'w': v[2], 'take': list(v[0]), 'to': list(v[1]), 't': list(v[4])}}); break
         for r in (RIGHT.values() if cmd == 'skip' else []):
             TW = r['out']['take']['words']; cand = [j for j, t in enumerate(TW) if len(t.get('w') or '') >= 2 and t.get('t0') is not None and t['t1'] - t['t0'] >= .08]
             if len(TW) < 3 or not cand: continue
@@ -120,6 +161,10 @@ if __name__ == '__main__':
         if not os.path.exists(path): errs += 1; print('  not at hand:', j['o'], flush=True); continue
         pcm = clip(path, j['to'][0] - .25, j['to'][1] + .25); extra = {}
         if cmd == 'skip': pcm = cut_out(pcm, *j['skip_t']); extra = {'planted': [j['j']], 'skip_t': j['skip_t']}
+        if cmd == 'repl':
+            rp = j['repl']; base = max(0.0, rp['to'][0] - .25)   # (the donor take's clip began .25 s before its line, as this one's)
+            don = clip(path, base + rp['t'][0], base + rp['t'][1])
+            pcm = put_in(pcm, j['hole'][0], j['hole'][1], don); extra = {'planted': [j['j']], 'repl': {**rp, 'hole': j['hole']}}
         if cmd == 'wline': extra = {'planted': list(range(len(j['words'].split()))), 'wline': j['wline']}
         if cmd == 'rivalpage': extra = {'rivalpage': j['rivalpage']}
         wav = wav_of(pcm)
@@ -129,7 +174,7 @@ if __name__ == '__main__':
             if r.status_code != 200: errs += 1; print('  error', j['pid'], j['k'], str(out)[:120], flush=True); continue
         except Exception as e:
             errs += 1; print('  error', j['pid'], j['k'], str(e)[:120], flush=True); continue
-        if cmd == 'skip' and len(out['words']) != j['nw']: continue
+        if cmd in ('skip', 'repl') and len(out['words']) != j['nw']: continue
         job = {k: j[k] for k in ('pid', 'k', 'b', 'o', 'tb', 'to', 'words')}
         fl.write(json.dumps({'per': per, 'ps': ps, 'pid': j['pid'], 'rec': j['o'], 'nikud': None, 'dur': round(j['to'][1] - j['to'][0] + .5, 2), 'job': job, **extra, 'out': out}, ensure_ascii=False) + '\n'); fl.flush()
         if n % 10 == 0: print(f'  {n}/{len(jobs)}  [{int(time.time() - t_start)} s]', flush=True)

@@ -216,6 +216,7 @@ from order import order_evidence, order_from_tokens, rival_evidence
 import shva as SH
 from rule import RULE, mark_of, head_median, no_speech_in, clean_of, marks_of, strict_of, summarize, score_parts, score_of, rate_notes   # the word rule (rule.py)
 from words import rate_words   # (v6.1) was each word said: two numbers per word, 'said' and 'gone', from every ear (words.py)
+import like as LK   # (v6.3) the take against the hazzan's own sound, frame by frame (like.py)
 FULL = None; FULL_SYM = []; FULL_LAYER = 12
 try:
     ck = torch.load(os.environ.get('DK_FULL_HEAD') or os.path.join(os.path.dirname(os.path.abspath(__file__)), 'full_head.pt'), map_location='cpu')   # DK_FULL_HEAD: another vowel head (experiments)
@@ -408,7 +409,7 @@ def run_model(x: np.ndarray, want_emb=False):
     with torch.inference_mode(), LOCK:
         out = MODEL(inp.input_values.to(DEV), output_hidden_states=True)
     lp = torch.log_softmax(out.logits[0].float(), dim=-1).cpu().numpy()
-    H = {l: out.hidden_states[l][0].float().cpu().numpy() for l in CLF_LAYERS}
+    H = {l: out.hidden_states[l][0].float().cpu().numpy() for l in sorted(set(CLF_LAYERS) | {LK.LAYER})}   # (+ the layer the take is compared with the hazzan on: like.py)
     return lp, x.shape[0] / SR / lp.shape[0], H
 
 def arabic_lp(x: np.ndarray):
@@ -701,10 +702,12 @@ def snr_of(x: np.ndarray):
     e = (x[:n * f].reshape(n, f).astype(np.float64) ** 2).mean(1) + 1e-10
     db = 10 * np.log10(e); return round(float(np.percentile(db, 95) - np.percentile(db, 10)), 1)
 
-def analyse(x: np.ndarray, words, want_emb=False, alts=None, full=None, keep=None):
+def analyse(x: np.ndarray, words, want_emb=False, alts=None, full=None, keep=None, aux=None):
     """everything the page needs about one audio: where each word is, the phones heard in it, the throat letters, the vowels"""
     t = time.time()
     lp, spf, H = run_model(x)
+    if aux is not None:   # (v6.3) this audio's frames, as they are compared with another's (like.py): the take's with the hazzan's
+        aux['like'] = LK.feat(H[LK.LAYER]); aux['sound'] = LK.sound(lp, PAD)
     seq = greedy(lp, spf)
     W = place_words(lp, spf, words)
     ar_lp, ar_spf, AH = arabic_lp(x); ar_hits = arabic_place(ar_lp, words)
@@ -1048,7 +1051,7 @@ def lyrics():
     return _LYR['data']
 
 # ---- what this server is: the code, the heads and the models it runs, so every verdict can be traced to them
-VERSION = 6.2
+VERSION = 6.3
 HERE_DIR = os.path.dirname(os.path.abspath(__file__))
 
 def file_sha(path, n=12):
@@ -1092,7 +1095,7 @@ def build_commit():
     except Exception: pass
     return None, None
 
-_FILES = {'app.py': 'app.py', 'rule.py': 'rule.py', 'order.py': 'order.py', 'vowels.py': 'vowels.py', 'nikud.py': 'nikud.py', 'shva.py': 'shva.py', 'letters.py': 'letters.py', 'words.py': 'words.py',
+_FILES = {'app.py': 'app.py', 'rule.py': 'rule.py', 'order.py': 'order.py', 'vowels.py': 'vowels.py', 'nikud.py': 'nikud.py', 'shva.py': 'shva.py', 'letters.py': 'letters.py', 'words.py': 'words.py', 'like.py': 'like.py',
           'letter_head': os.environ.get('DK_LETTER_HEAD') or 'letter_head.pt', 'full_head': os.environ.get('DK_FULL_HEAD') or 'full_head.pt', 'throat_models.json': 'throat_models.json', 'throat_models_v2.json': 'throat_models_v2.json'}
 if FT is not None: _FILES['ft_heads'] = os.path.join(FT_PATH, 'heads.pt')
 FILES = {}
@@ -1106,7 +1109,7 @@ RULE_HASH = FILES['rule.py']
 # The hazzan-line cache key: everything an analysis of his line depends on (the analysis code, the heads, the
 # classifiers, the two models and the device), so a change to any of them re-analyses his lines instead of quietly
 # comparing students with an older reading of the hazzan. It was a hand-typed 'v4.1' until v4.8 and never moved.
-REF_TAG = hashlib.sha256(json.dumps([FILES.get(k) for k in ('app.py', 'order.py', 'vowels.py', 'nikud.py', 'shva.py', 'letter_head', 'full_head', 'throat_models.json', 'throat_models_v2.json', 'ft_heads')]
+REF_TAG = hashlib.sha256(json.dumps([FILES.get(k) for k in ('app.py', 'order.py', 'vowels.py', 'nikud.py', 'shva.py', 'like.py', 'letter_head', 'full_head', 'throat_models.json', 'throat_models_v2.json', 'ft_heads')]
                                     + [PH_ID, AR_ID, MODEL_REV, DEV, FT_PATH if FT is not None else None]).encode()).hexdigest()[:12]
 REF_DIR = os.path.join(CACHE_DIR, 'ref', REF_TAG); os.makedirs(REF_DIR, exist_ok=True)
 STAMP = {'version': VERSION, 'commit': COMMIT, 'rule': RULE_HASH, 'ref_tag': REF_TAG}   # kept with every take and drill item
@@ -1136,17 +1139,39 @@ def shva_heard(lp, nikud, nw):
     res, n = SH.probe(lp, nikud, VOCAB, PAD)
     return {str(i): v for i, v in res.items()} if n == nw else None
 
-def ref_line(f: str, t0: float, t1: float, words, want_emb=False, nikud=None):
+def ref_key(f, t0, t1, words, want_emb=False, nikud=None):
     # (a pointed line adds the hazzan's shvas: its own cache entry, so the plain one stays valid)
-    key = os.path.join(REF_DIR, 'ref_' + hashlib.sha1((f'{f}|{t0}|{t1}|{" ".join(words)}|{int(want_emb)}' + (f'|{nikud}' if nikud else '')).encode()).hexdigest() + '.json')
-    if os.path.exists(key):
-        return json.load(open(key, encoding='utf-8'))
+    return os.path.join(REF_DIR, 'ref_' + hashlib.sha1((f'{f}|{t0}|{t1}|{" ".join(words)}|{int(want_emb)}' + (f'|{nikud}' if nikud else '')).encode()).hexdigest() + '.json')
+
+def ref_seg(f, t0, t1):
     x = decode_audio(fetch_archive(f))
     a = max(0.0, t0); end = min(t1, a + REF_MAX) if t1 > 0 else a + REF_MAX
     seg = x[int(a * SR):int(end * SR)]
     if seg.shape[0] < SR * 0.3:
         raise ValueError('the line is empty at those times')
-    res, lp, spf = analyse(seg, words, want_emb)
+    return seg
+
+def save_like(key, aux):
+    """(v6.3) the hazzan's frames next to his analysis (ref_<hash>.like.npz, about 100 KB a line), for like.against:
+       the whole file or nothing"""
+    p = key[:-5] + '.like.npz'; tmp = f'{p}.{os.getpid()}.part.npz'
+    np.savez(tmp, a=aux['like'], nb=aux['sound']); os.replace(tmp, p)
+
+def ref_like(f, t0, t1, words, want_emb=False, nikud=None):
+    """the hazzan's frames and their sound (like.feat, like.sound) — made now if his line's analysis is there without
+       them (a failed write; an analysis that another server on the same cache made)"""
+    key = ref_key(f, t0, t1, words, want_emb, nikud); p = key[:-5] + '.like.npz'
+    if not os.path.exists(p):
+        lp, _, H = run_model(ref_seg(f, t0, t1))
+        os.makedirs(os.path.dirname(key), exist_ok=True); save_like(key, {'like': LK.feat(H[LK.LAYER]), 'sound': LK.sound(lp, PAD)})
+    with np.load(p) as z: return z['a'], z['nb']
+
+def ref_line(f: str, t0: float, t1: float, words, want_emb=False, nikud=None):
+    key = ref_key(f, t0, t1, words, want_emb, nikud)
+    if os.path.exists(key):
+        return json.load(open(key, encoding='utf-8'))
+    seg = ref_seg(f, t0, t1); aux = {}
+    res, lp, spf = analyse(seg, words, want_emb, aux=aux)
     res['f'] = f; res['t0'] = t0; res['t1'] = t1
     if nikud:
         try: res['shva'] = shva_heard(lp, nikud, len(words))
@@ -1155,6 +1180,8 @@ def ref_line(f: str, t0: float, t1: float, words, want_emb=False, nikud=None):
     self_fit = fit_against(lp, spf, res['words'])
     for w, s in zip(res['words'], self_fit): w['selffit'] = s.get('fit')
     os.makedirs(os.path.dirname(key), exist_ok=True)   # another server on the same cache may have removed it (drop_old_refs)
+    try: save_like(key, aux)
+    except Exception as e: print('the hazzan\'s frames not kept:', e, flush=True)   # (ref_like makes them again)
     write_json(key, res)
     return res
 
@@ -1313,7 +1340,8 @@ def run_check(x, W, ref, t0, t1, emb, drill, nikud, progress=lambda s: None, alt
     # the take's Arabic layer is kept aside, to be saved if the take turns out clear and every word right
     mine = STU.head(student) if (STU and student) else None
     keep = {} if (STU and student and enroll and mine is None) else None
-    take, lp, spf = analyse(x, W, bool(emb) or bool(drill), alts, full=mine, keep=keep)
+    aux = {}
+    take, lp, spf = analyse(x, W, bool(emb) or bool(drill), alts, full=mine, keep=keep, aux=aux)
     out = {'words': W, 'take': take, 'server': STAMP}
     for w in take['words']: w['pw'] = word_pw(w, None)
     if drill in ('throat', 'plain'):
@@ -1336,6 +1364,12 @@ def run_check(x, W, ref, t0, t1, emb, drill, nikud, progress=lambda s: None, alt
             R = ref_line(ref, t0, t1, W, bool(emb), nikud or None)
             out['ref'] = R
             out['fit'] = fit_against(lp, spf, R['words'])
+            try:
+                # (v6.3) ... and against his sound itself, frame by frame: nothing written down in between (like.py)
+                ra, rnb = ref_like(ref, t0, t1, W, bool(emb), nikud or None)
+                out['like'] = LK.against(aux['like'], ra, rnb, spf, R['spf'], R['words'])
+            except Exception as e:
+                out['like_err'] = str(e)[:200]
             if FULL is not None or FT is not None:
                 # (v5.3) the take's vowel slots lined up with the hazzan's by the letter each follows (vowels.vowel_notes)
                 out['vowels'], _ = vowel_notes({i: w.get('vow', []) for i, w in enumerate(take['words'])}, {i: w.get('vow', []) for i, w in enumerate(R['words'])},

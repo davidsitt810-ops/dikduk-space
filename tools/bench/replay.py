@@ -33,15 +33,21 @@ def wilson(k, n, z=1.96):
 def pct(k, n):
     lo, hi = wilson(k, n); return f'{k}/{n} = {100 * k / max(1, n):.1f}% ({lo:.1f}–{hi:.1f})'
 
+# Sung takes (exam_pizmon.py) that are not the line they are filed as: the archive's line times are off for that second
+# recording — the bench checked its own labels (exam_pizmon.py rivalpage; LAB_NOTES §45): four are another line of the
+# pizmon, one holds two lines. Left out of every count and every fit (PZ_ALL=1: kept).
+PZ_BAD = {(148, 1), (34, 18), (438, 1), (69, 0), (220, 12)}
+
 def load(name):
     """an exam's takes with the server's whole answer: [{'per', 'ps', 'nikud', 'out', ...}] (a run still going: what it has)"""
     p = os.path.join(V, f'exam_{name}.full.jsonl'); op = open
     if not os.path.exists(p): p += '.gz'; op = gzip.open
-    rows, seen = [], set()
+    rows, seen = [], set(); sung = name.startswith('pz') and not os.environ.get('PZ_ALL')
     for l in op(p, 'rt', encoding='utf-8'):
         if not l.strip(): continue
         try: r = json.loads(l)
         except ValueError: continue   # the line being written
+        if sung and (r['per'], r['ps']) in PZ_BAD: continue
         if (r['per'], r['ps']) not in seen: seen.add((r['per'], r['ps'])); rows.append(r)
     return rows
 

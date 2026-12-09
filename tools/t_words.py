@@ -7,7 +7,10 @@ made-up takes whose answers follow from the design:
   - in a take of another line no word gets a number (the tick asks that the rest of the line was heard — or, v6.2,
     heard half-well and ahead of every other line of the pizmon or the perek);
   - a line with no hazzan is judged by the other facts; a server with no weights rates nothing, and the page keeps
-    the rule of v6.0 under the new words."""
+    the rule of v6.0 under the new words;
+  - (v6.3) a sung line with its hazzan has a logistic of its own for the tick, with the take's likeness to his own
+    sound among its facts: it can add a tick, never take one, never call a word missing, and a line with nikud is
+    not asked."""
 import os, sys, copy
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), '..'))
 import words as WD, rule
@@ -126,6 +129,36 @@ deep = [W('אבגד', 3, .30, 0.0, .9, drop=-4.0, dph=-3.0), low[1], W('טיכל
 aa = answer(deep); aa['take']['rival'] = {'gain': R - .1}; xd = WD.take_facts(aa['take']['words'], aa['fit'])[1]
 d = WD.rate_words(aa)['take']['words']
 need(xd['m_best'] < FL and d[1]['said'] == 0, 'under the floor the rival lines are not asked: a take of some line that was not among them fits "best" by chance', xd['m_best'], d[1]['said'])
+
+print('(v6.3) a SUNG line with its hazzan: the take against his own sound (like.py), and a logistic of its own for the tick (MODEL["sung"]):')
+# a sung line as the ears hear one: every word half heard, the line under the tick's level guard, the rival lines not sure
+sung = [W('אבגד', 3, .45, 0.0, .9, drop=2.0, dph=-2.0), W('הוזח', 3, .55, .9, .9, drop=-4.0, dph=-4.0), W('טיכל', 3, .42, 1.8, .9, drop=3.0, dph=-1.0), W('מנסע', 3, .5, 2.7, .9, drop=-2.0, dph=-3.0), W('פצקר', 3, .44, 3.6, .9, drop=1.0, dph=-2.0)]
+def sung_words(likes, rival=-.02, notes=None, st=None, rows=None):
+    a = answer(rows or sung, notes=notes, vow=[2] * 5 if notes is not None else None); a['take']['rival'] = {'gain': rival}
+    if likes is not None: a['like'] = [({'like': v, 'c': round(v - .05, 3), 'st': (st or [1.0] * 5)[i]} if v is not None else {'like': None}) for i, v in enumerate(likes)]
+    return WD.rate_words(a)['take']['words']
+SG = WD.MODEL.get('sung')
+need(bool(SG) and SG['names'][0] == 'bias' and all(k in WD.FEATS for k in SG['names']) and {'lk', 'm_lk', 'gain'} <= set(SG['names']), 'the sung logistic is there, over facts the module knows: the likeness to the hazzan and the rival-line number among them')
+F5 = WD.take_facts(answer(sung)['take']['words'], [{'fit': r[12]} for r in sung], None, [{'like': .7, 'c': .6, 'st': 1.1}, {'like': .5}, {'like': None}, {'like': .6, 'c': .5, 'st': .9}, {'like': .4, 'c': .3, 'st': .8}], -.1)
+need(F5[0]['lk'] == .7 and F5[0]['lkc'] == .6 and F5[0]['lkst'] == 1.1 and F5[0]['m_lk'] == .5 and F5[2]['lk'] is None and F5[2]['m_lk'] == .5 and F5[1]['gain'] == -.1,
+     'the facts of a word: its likeness, the take\'s (the median of the other words that have one), the rival number', F5[0]['m_lk'], F5[2]['m_lk'])
+base = sung_words(None)
+need(all(t['said'] == 0 for t in base), '(the made-up sung line: under the level guard, the rival lines not sure — v6.2 gives no word of it a number)', [t['said'] for t in base])
+# (the rival number stays inside v6.2's margin in all of these, so that only the sung logistic can speak)
+hi = sung_words([.75, .8, .7, .78, .72])
+# another line sung: the ears find a consonant here and there, the hazzan's sounds are not found, the path is like nothing
+wrong = [W('אבגד', 3, .22, 0.0, .9, drop=20.0, dph=4.0), W('הוזח', 3, .35, .9, .9, drop=12.0, dph=2.0), W('טיכל', 3, .18, 1.8, .9, drop=25.0, dph=5.0), W('מנסע', 3, .3, 2.7, .9, drop=15.0, dph=3.0), W('פצקר', 3, .2, 3.6, .9, drop=22.0, dph=4.0)]
+lo = sung_words([.2, .25, .15, .22, .18], rival=.15, rows=wrong)
+need(sum(t['said'] >= .5 for t in hi) >= 4, 'every word like the hazzan\'s own: the sung logistic gives the words their tick', [t['said'] for t in hi])
+need(all(t['said'] < .5 for t in lo), 'another line sung (the ears low, nothing like the hazzan, another line ahead): no tick', [t['said'] for t in lo])
+gap = copy.deepcopy(sung); gap[2] = W('טיכל', 3, .12, 1.8, .1, drop=30.0, dph=6.0)   # a word that is not there: nothing heard, squeezed, the line better without it
+hole = sung_words([.75, .8, .12, .78, .72], st=[1.0, 1.0, .2, 1.0, 1.0], rows=gap)
+need(hole[2]['said'] < .5 and sum(t['said'] >= .5 for t in hole) >= 3, 'a hole in a line that is like him (nothing heard there, unlike its hazzan word, squeezed by the path): that word is not ticked, the others are', [t['said'] for t in hole])
+pointed = sung_words([.75, .8, .7, .78, .72], notes={})
+need(all(t['said'] == 0 for t in pointed), 'the same take on a line WITH nikud (Tehillim): the sung logistic is not asked — read lines keep the rule they were measured with', [t['said'] for t in pointed])
+need(all(t['gone'] == 0 for t in hi + lo + hole), '... and it never calls a word missing', [t['gone'] for t in lo])
+clear_like = answer(clear); clear_like['like'] = [{'like': .1, 'c': .0, 'st': .3}] * 5; cl = WD.rate_words(clear_like)['take']['words']; c0 = WD.rate_words(answer(clear))['take']['words']
+need(all(a['said'] >= b['said'] for a, b in zip(cl, c0)), 'it can only add a tick: a word the tick\'s own logistic is sure of keeps its number whatever the likeness says', [a['said'] for a in cl], [b['said'] for b in c0])
 
 print('the rule for a rated word (rule.rated_mark): the two bars, and the tick of v6.0 kept:')
 S, G = rule.RULE['said'], rule.RULE['gone']

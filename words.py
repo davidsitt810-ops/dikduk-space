@@ -59,10 +59,16 @@ def other_sounds(t):
             L[i][j] = max(L[i - 1][j], L[i][j - 1], L[i - 1][j - 1] + (1 if G[j - 1] in E[i - 1] else 0))
     return (len(G) - L[len(E)][len(G)]) / len(G), len(G)
 
-def take_facts(TW, F=None, VN=None):
+def _lk(LK, i, k='like'):
+    d = LK[i] if LK and i < len(LK) else None
+    return d.get(k) if isinstance(d, dict) else None
+
+def take_facts(TW, F=None, VN=None, LK=None, gain=None):
     """TW: the take's words as analyse() gives them (n, skel, hskel, vskel, kept, drop, drop_ph, t0, t1 — or dur);
        F: the hazzan's fit per word, or None; VN: the answer's vowel notes against the nikud ({word: [note]}; None where
-       the line has no nikud) -> the facts of each word: its own, and the take's without it"""
+       the line has no nikud); LK (v6.3): the word against the hazzan's own sound (like.against: like, c, st), or None;
+       gain: the rival-line test's number for the take (take.rival.gain), or None
+       -> the facts of each word: its own, and the take's without it"""
     # the vowels count where the line has nikud. Against a hazzan alone they are not used: on read Tehillim his notes
     # fall like the nikud's (a note on 2.3 said words in 100, on 72 replaced ones), but on a SUNG line, two voices and
     # a melody, nobody has counted yet — a pizmon's words are rated as "vowels not known" (the fit learned that case)
@@ -73,6 +79,7 @@ def take_facts(TW, F=None, VN=None):
     # the hazzan's sounds: a word is there when ANY of them has it, and gone only when none does
     best3 = [max([v for v in (t.get('skel'), t.get('hskel'), t.get('vskel')) if v is not None], default=None) for t in TW]   # (the three that need no hazzan)
     best = [max([v for v in (best3[i], _fit(F, i)) if v is not None], default=None) for i in range(n)]
+    lk = [_lk(LK, i) for i in range(n)]
     out = []
     for i, t in enumerate(TW):
         oth = [j for j in range(n) if j != i and (TW[j].get('n') or 0) >= 2] or [j for j in range(n) if j != i]
@@ -89,6 +96,7 @@ def take_facts(TW, F=None, VN=None):
                     'best3': best3[i], 'm_best3': med([best3[j] for j in oth]),
                     'm_skel': m('skel'), 'm_hskel': m('hskel'), 'm_vskel': m('vskel'), 'm_drop': m('drop'), 'm_drop_ph': m('drop_ph'),
                     'm_per': med([per[j] for j in oth]), 'm_fit': med([_fit(F, j) for j in oth]) if F else None,
+                    'lk': lk[i], 'lkc': _lk(LK, i, 'c'), 'lkst': _lk(LK, i, 'st'), 'm_lk': med([lk[j] for j in oth]), 'gain': gain,
                     'nw': n, 'first': i == 0, 'last': i == n - 1})
     return out
 
@@ -125,6 +133,12 @@ FEATS = {
     # one note, not "all of its vowels"): how many differ, how many agree — up to three of each
     'vk': lambda x: min(3, int(round(nz(x.get('vmis')) * (x.get('vslots') or 0)))) / 3.0,
     'vok': lambda x: min(3, (x.get('vslots') or 0) - int(round(nz(x.get('vmis')) * (x.get('vslots') or 0)))) / 3.0,
+    # (v6.3) the word against the hazzan's own sound, frame by frame (like.py): its likeness along the path, the take's
+    # (the median of the other words), how far the word is under its take, its likeness against what the hazzan's
+    # frames are like to the whole take, how much of the take the path gives it; and the rival-line test's number
+    'lk': lambda x: nz(x.get('lk')), 'm_lk': lambda x: nz(x.get('m_lk'), .4), 'lk_u': lambda x: max(0.0, nz(x.get('m_lk'), .4) - nz(x.get('lk'))),
+    'lkc': lambda x: nz(x.get('lkc')), 'lkst': lambda x: min(2.0, nz(x.get('lkst'), 1.0)), 'nolk': lambda x: 1.0 if x.get('lk') is None else 0.0,
+    'gain': lambda x: clip(nz(x.get('gain')), -.5, .5) * 2, 'nogain': lambda x: 1.0 if x.get('gain') is None else 0.0,
     'sure': lambda x: max(min(nz(x['skel']), clip(-nz(x['drop_ph']) / (3.0 * (x['n'] + 1)), 0.0, 1.0)), min(nz(x['hskel']), clip(-nz(x['drop']) / (6.0 * (x['n'] + 1)), 0.0, 1.0))),
 }
 # the two logistics and the two guards, as tools/bench/wordfit.py fitted them (None: the server rates no word, and the
@@ -134,6 +148,8 @@ MODEL = {'said': {'names': ['bias', 'best', 'm_best', 'skel', 'hskel', 'vskel', 
               'w': [-1.2993, 1.189, 0.2701, 0.1715, 0.3964, 4.135, 3.1713, -0.6852, -2.2927, -0.8111, 7.2591, 0.0827, -4.4907, -1.6245, 1.5574, -1.8296, 0.7987, 4.6776, 0.4728, 1.7605, -5.4392, -0.0919, -1.1216, -10.9274, 0.0445, -0.8963, -1.201]},
          'gone': {'names': ['bias', 'best', 'm_best', 'skel', 'hskel', 'vskel', 'kept', 'm_skel', 'm_hskel', 'm_vskel', 'fit', 'nofit', 'm_fit', 'drop', 'm_drop', 'drop_ph', 'm_drop_ph', 'n', 'pace', 'xtra', 'xn', 'ph', 'hd', 'vnone', 'vunk'],
               'w': [4.2415, 1.5733, -0.5714, -0.4897, -0.1342, 4.3962, 1.9542, -0.9782, -1.731, -0.8917, 5.0341, 0.2454, -2.3762, -1.9317, 1.6248, -1.6072, 0.9722, 2.1968, 0.3805, 0.83, -4.3984, 0.0342, -1.4443, -0.4946, -0.1821]},
+         'sung': {'names': ['bias', 'best', 'm_best', 'skel', 'hskel', 'vskel', 'kept', 'm_skel', 'm_hskel', 'm_vskel', 'fit', 'nofit', 'm_fit', 'drop', 'm_drop', 'drop_ph', 'm_drop_ph', 'n', 'pace', 'xtra', 'xn', 'ph', 'hd', 'gain', 'nogain', 'lk', 'm_lk', 'lkc', 'lkst', 'lk_u'],
+              'w': [-1.5573, -1.156, -1.2216, -0.6063, -0.6328, 1.6752, -0.2977, -0.1948, -0.9905, 0.8336, 1.0461, 1.1233, -0.1478, -1.0583, 0.1941, -0.4325, 0.6244, 1.0367, 0.1937, -1.1489, -0.8587, 3.2761, 0.9433, -1.7032, 0.0, 2.0904, 1.3709, 2.5744, 0.7414, -0.1197]},
          'hear': 0.4, 'line': 0.6, 'rival': -0.05, 'floor': 0.4}
 # <<< MODEL
 
@@ -155,6 +171,14 @@ def rate(x, model=None, fits=False):
     # hazzan's sung lines are under the level above — and the other lines of the pizmon are the better witness there
     heard = heard or (fits and x['m_best'] >= m.get('floor', 1.0))
     said = logit(x, m['said']) if (x['best'] is not None and x['best'] >= m['hear'] and heard) else 0.0
+    # (v6.3) a SUNG line with its hazzan — no nikud, and the take was compared with his sound (like.py): the ears hear
+    # singing poorly (LAB_NOTES §45) and the two guards above keep half of a right take's words from their tick. Such
+    # a word has a logistic of its own, fitted on sung lines — the right line, another line of the pizmon, a word cut
+    # out — over the tick's facts, the rival-line number and the likeness to the hazzan (§46); its bias is set so
+    # that .5 is the bar the fit chose. It can only add a tick
+    sg = m.get('sung')
+    if sg and x.get('lk') is not None and x.get('vslots') is None and x['best'] is not None:
+        said = max(said, logit(x, sg))
     # (and both whole-line tests must be there: without the phone ear's a word of a poorly heard voice looks missing —
     # the older exams of Israeli readers, which have none: 11 of 3,203 right words)
     gone = (1.0 - logit(x, m['gone'])) if (x['n'] >= 2 and x['m_best'] is not None and x['m_best'] >= m['line'] and x['drop'] is not None and x['drop_ph'] is not None) else 0.0
@@ -173,8 +197,9 @@ def rate_words(out, model=None):
        'said' and 'gone' on every word that has letters to hear"""
     TW = out['take']['words']; m = MODEL if model is None else model
     if m is None or not TW: return out
-    fits = line_fits(out['take'], m)
-    for t, x in zip(TW, take_facts(TW, out.get('fit') or None, out.get('vowels_nikud'))):
+    fits = line_fits(out['take'], m); rv = out['take'].get('rival')
+    gain = rv.get('gain') if isinstance(rv, dict) else rv
+    for t, x in zip(TW, take_facts(TW, out.get('fit') or None, out.get('vowels_nikud'), out.get('like') or None, gain)):
         if (t.get('n') or 0) >= 1 and t.get('skel') is not None:
             sd, gn = rate(x, m, fits); t['said'] = round(sd, 4); t['gone'] = round(gn, 4)
     out['words_said'] = True

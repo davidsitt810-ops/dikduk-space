@@ -10,22 +10,17 @@
 
 LAB_NOTES §45: on read Tehillim one ear tells a said word at AUC .93–.95, on sung pizmonim at .77–.79; the archive's
 main recording singing its own line is heard at a median of .64–.66, Rabbi Alouf reading his pasuk at .91–.97.
-env: DK_LAB_V = where the exams are; BAD='pid:line,...' takes to leave out (default: the five sung takes whose
-archive line is another line — §45)."""
+env: DK_LAB_V = where the exams are (the five sung takes whose archive line is another line — §45 — are left out by
+replay.load)."""
 import sys, os, json
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import replay as RP
 import words as WD
 V = os.environ.get('DK_LAB_V', '.')
-BAD = {tuple(x.split(':')) for x in os.environ.get('BAD', '148:1,34:18,438:1,69:0,220:12').split(',') if x}
+BAD = {(str(a), str(b)) for a, b in RP.PZ_BAD}
 EARS = ('skel', 'hskel', 'vskel')
 
-def takes(name):
-    for l in open(os.path.join(V, f'exam_{name}.full.jsonl'), encoding='utf-8'):
-        try: r = json.loads(l)
-        except ValueError: continue
-        if name.startswith('pz') and (str(r.get('per')), str(r.get('ps'))) in BAD: continue
-        yield r
+def takes(name): return RP.load(name)
 
 def facts(name, every_word=False):
     rows = []

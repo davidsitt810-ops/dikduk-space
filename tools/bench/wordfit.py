@@ -23,8 +23,14 @@ usage: wordfit.py table <out.json> <spec>...     spec = exam name (kept answers)
        wordfit.py fit <table.json>... [OUT=w.json] [FEATS=a,b,..] [L2=1] [PRIOR=.02] [CV=1]
            one logistic for "was it said"; PRIOR = the share of words taken as not said (small: the said words weigh
            most — the fit for calling a word missing; large: the others weigh most — the fit for the tick)
-       wordfit.py model <the tick's fit.json> <the missing fit.json> <out model.json> [hear=.5] [line=.6] [rival=-.05 floor=.4]
-           the two fits and the two guards together, as words.MODEL holds them
+       wordfit.py sung <table.json>... [OUT=sung.json] [CUTW=8] [MISS=.02] [L2=1] [FEATS=..]
+           (v6.3) the tick's logistic for SUNG lines (a pizmon line with its hazzan: words.rate), 8 folds by pizmon and
+           then on every pizmon. Said: the right line's words and the said words of a take with a planted word; not
+           said: every word of a take of another line, and the planted words (cut out, replaced) CUTW times each. Its
+           bias is moved so that .5 is the bar that lets MISS of another line's words through. The tables are of
+           sung exams from a server that sends the likeness to the hazzan (v6.3: exam_pizmon.py right / wline / skip / repl)
+       wordfit.py model <the tick's fit.json> <the missing fit.json> <out model.json> [hear=.5] [line=.6] [rival=-.05 floor=.4] [sung=<sung.json>]
+           the fits and the guards together, as words.MODEL holds them
        wordfit.py eval <model.json> <table.json>...      SAID=<bar> GONE=<bar> (default: rule.RULE's)
        wordfit.py ship <model.json>                      the model written into words.py (MODEL)
 env:   DK_LAB_V = where the exams are"""
@@ -76,7 +82,8 @@ def word_rows(spec):
         kind = 'skip' if 'skip_t' in r else 'replace' if 'repl' in r else 'wrongline' if 'wline' in r else 'gone' if r.get('gone') else 'other' if r.get('other') else 'right'
         if kind == 'wrongline': P = set(range(len(TW)))   # another line was read: none of the page's words was said
         rw = (r.get('repl') or {}).get('w')   # the word said instead (a replaced word): its consonants against the page's word's
-        for i, (t, fc) in enumerate(zip(TW, take_facts(TW, F, out.get('vowels_nikud')))):
+        rv = out['take'].get('rival'); gain = rv.get('gain') if isinstance(rv, dict) else rv
+        for i, (t, fc) in enumerate(zip(TW, take_facts(TW, F, out.get('vowels_nikud'), out.get('like') or None, gain))):
             T.append({'src': spec, 'take': f"{r['per']}:{r['ps']}", 'i': i, 'w': t.get('w'), **({'repl_w': rw, 'near': near(he_read_w(t), rw)} if (rw and i in P) else {}), 'bad': int(i in P) if kind != 'right' else 0,
                       'kind': kind, 'mark': sm['marks'][i], 'why': sm['why'][i],
                       'clean': sm['clean'], 'cant': sm['cant_hear'], 'wrong': sm['line_wrong'], 'nosp': sm['no_speech'], 'head': sm['head'], 'gap': sm['gap'], 'snr': sm['snr'],
@@ -85,6 +92,10 @@ def word_rows(spec):
 
 # ---------------------------------------------------------------- the features and the fit
 def vec(x, names): return [FEATS[k](x) for k in names]
+# (v6.3) the facts of the sung-line logistic: the tick's own without the vowels (a pizmon has no nikud), the rival-line
+# number, and the word against the hazzan's own sound (like.py)
+SUNG_FEATS = ['bias', 'best', 'm_best', 'skel', 'hskel', 'vskel', 'kept', 'm_skel', 'm_hskel', 'm_vskel', 'fit', 'nofit', 'm_fit', 'drop', 'm_drop', 'drop_ph', 'm_drop_ph', 'n', 'pace', 'xtra', 'xn', 'ph', 'hd',
+              'gain', 'nogain', 'lk', 'm_lk', 'lkc', 'lkst', 'lk_u']
 
 def fit_logistic(X, y, w8, l2=1.0, iters=400):
     """weighted logistic regression by Newton steps (the bias is not penalised) -> weights"""
@@ -157,6 +168,8 @@ if __name__ == '__main__':
              'fit': {'said': {k: sd.get(k) for k in ('prior', 'l2', 'n')}, 'gone': {k: gn.get(k) for k in ('prior', 'l2', 'n')}}}
         for k in ('rival', 'floor'):   # (v6.2) the tick's second guard: the rival-line margin and the level floor under it (words.line_fits)
             if k in kv: M[k] = float(kv[k])
+        if kv.get('sung'):   # (v6.3) the tick's own logistic for a sung line with its hazzan
+            sg = json.load(open(kv.pop('sung'))); M['sung'] = {'names': sg['names'], 'w': sg['w']}; M['fit']['sung'] = {k: sg.get(k) for k in ('miss', 'cutw', 'l2', 'n')}
         json.dump(M, open(sys.argv[4], 'w')); print(json.dumps(M))
     elif cmd == 'ship':
         # the model written into words.py, between its two marker lines
@@ -164,8 +177,33 @@ if __name__ == '__main__':
         i0 = src.index('# >>> MODEL'); i0 = src.index('\n', i0) + 1; i1 = src.index('# <<< MODEL')
         def lit(m): return "{'names': " + repr(m['names']) + ",\n              'w': " + repr([round(float(v), 4) for v in m['w']]) + '}'
         more = ''.join(f", '{k}': {M[k]}" for k in ('rival', 'floor') if M and M.get(k) is not None)
-        block = ("MODEL = {'said': " + lit(M['said']) + ",\n         'gone': " + lit(M['gone']) + f",\n         'hear': {M['hear']}, 'line': {M['line']}{more}}}\n") if M else 'MODEL = None\n'
+        sung = (",\n         'sung': " + lit(M['sung'])) if M and M.get('sung') else ''
+        block = ("MODEL = {'said': " + lit(M['said']) + ",\n         'gone': " + lit(M['gone']) + sung + f",\n         'hear': {M['hear']}, 'line': {M['line']}{more}}}\n") if M else 'MODEL = None\n'
         open(P, 'w', encoding='utf-8').write(src[:i0] + block + src[i1:]); print('words.py: MODEL written')
+    elif cmd == 'sung':
+        names = os.environ['FEATS'].split(',') if os.environ.get('FEATS') else list(SUNG_FEATS); l2 = float(os.environ.get('L2', 1)); cutw = int(os.environ.get('CUTW', 8)); miss = float(os.environ.get('MISS', .02))
+        T = usable([x for f in sys.argv[2:] for x in json.load(open(f, encoding='utf-8')) if x['kind'] in ('right', 'skip', 'replace', 'wrongline')])
+        T = [x for x in T if x.get('lk') is not None]
+        def fit_on(R):
+            pos = [x for x in R if not x['bad'] and x['n'] >= 2]; wl = [x for x in R if x['bad'] and x['kind'] == 'wrongline']; pl = [x for x in R if x['bad'] and x['kind'] != 'wrongline']
+            neg = wl + pl * cutw; y = [1.0] * len(pos) + [0.0] * len(neg); w8 = [.5 / len(pos)] * len(pos) + [.5 / len(neg)] * len(neg); k = len(y) / sum(w8)
+            W = fit_logistic([vec(x, names) for x in pos + neg], y, [a * k for a in w8], l2)
+            z = sorted(float(np.dot(vec(x, names), W)) for x in wl); bar = z[min(len(z) - 1, int(math.ceil((1 - miss) * len(z))) - 1)] + 1e-6
+            W = [float(v) for v in W]; W[0] -= bar   # .5 is the bar
+            return W, (len(pos), len(wl), len(pl))
+        pz = lambda x: x['take'].split(':')[0]; pids = sorted({pz(x) for x in T}); fold = {p: i % 8 for i, p in enumerate(pids)}
+        for x in T: x['sung'] = None
+        for k in range(8):
+            Wk, _ = fit_on([x for x in T if fold[pz(x)] != k])
+            for x in T:
+                if fold[pz(x)] == k: x['sung'] = said_of(x, Wk, names)
+        G = [x for x in T if not x['bad']]; WL = [x for x in T if x['bad'] and x['kind'] == 'wrongline']; share = lambda R: 100 * sum(x['sung'] >= .5 for x in R) / max(1, len(R))
+        W, (npos, nwl, npl) = fit_on(T)
+        print(f'{len(T)} words of {len(pids)} pizmonim: said {npos} (two consonants or more), of another line {nwl}, planted {npl} (x{cutw}); the bar lets {100 * miss:.0f}% of another line\'s words through; L2 {l2}')
+        print(f'   out of fold (8 folds by pizmon), over the bar: said words {share(G):.1f}% of {len(G)}, another line\'s {share(WL):.1f}% of {len(WL)}' +
+              ''.join(f', {kind} {share(B):.1f}% of {len(B)}' for kind in ('skip', 'replace') for B in [[x for x in T if x['bad'] and x['kind'] == kind]] if B))
+        print('   ' + '  '.join(f'{k} {w:+.2f}' for k, w in zip(names, W)))
+        if os.environ.get('OUT'): json.dump({'names': names, 'w': [round(v, 4) for v in W], 'miss': miss, 'cutw': cutw, 'l2': l2, 'n': len(T)}, open(os.environ['OUT'], 'w'))
     elif cmd in ('fit', 'eval'):
         names = os.environ['FEATS'].split(',') if os.environ.get('FEATS') else list(FEATS); l2 = float(os.environ.get('L2', 1)); prior = float(os.environ.get('PRIOR', .02))
         if cmd == 'fit':
