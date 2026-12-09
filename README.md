@@ -315,6 +315,24 @@ the archive's own main recording .64–.66, on Rabbi Alouf's reading .91–.97) 
 raised on the archive's sung lines — and on sung lines the rules are near what these ears allow (a word cut out of a
 sung line is told one time in six, in every version). Server only: `embed.js` as it was.
 
+v6.3 (Dec 9; on branch `v63` until David says merge): **a sung line against the hazzan's own sound** (LAB_NOTES
+§46). The ears hear singing poorly — the hazzan's too — and until now he entered a word's verdict as phones the
+phone ear wrote, looked for in the take: on a sung line, a garbled string. The server now also lays the take's audio
+against the hazzan's line frame by frame, with nothing written down (`like.py`: the phone model's hidden layer 12,
+a DTW path of most likeness, and per hazzan word the likeness along it), and sends it with every check that has a
+hazzan (`like`; his frames are kept beside his analysis, 100 KB a line). Alone it tells a sung word that was said
+from a word of another line better than any ear (AUC .84; the ears .77–.79, the hazzan's phones .74). A pizmon line
+— no nikud, a hazzan — gets a tick logistic of its own over fifteen facts, four of them the likeness
+(`words.MODEL['sung']`, fitted by `bench/wordfit.py sung` on the right line, another line of the pizmon, a word cut
+out, another word sung in its place): it adds to the reading logistic's number, judges alone a word that is unlike
+the hazzan's in a take that is like him, and a word that IS like the hazzan's is not called missing. 151 sung lines
+of 32 pizmonim, each rated by weights fitted without its pizmon: said words ticked 64.0% (v6.2) → 70.9%, called
+missing 5 → 3, lines with every word ticked 55 → 60; another line's words ticked 8.6% → 10.6%; a word cut out or
+replaced, ticked 10 → 8 of 154 certain plants. Read lines (nikud) are not asked: Tehillim as in v6.2. Also: the sung
+exam plants replaced words and knows which of its plants are certain; three more sung takes found filed under the
+wrong line — by sound — and left out; and some of the site's line times are off by a line in main recordings too
+(§46). Server only: `embed.js` as it was; the lab page's details show each word's likeness.
+
 
 - `GET /` — the lab page (record on the phone, see the word-by-word result, keep a scorecard).
 - `GET /letters` — the letter checker; `POST /letter?c=<letter>[&want=…][&strict=1]` with a short take as the body; `GET /letters.json`, `GET /letters/audio/<name>.mp3` — Rabbi Alouf's example words.

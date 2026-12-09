@@ -194,6 +194,22 @@ Base: `https://davidsitt-pizmonim-dikduk.hf.space`. All JSON, CORS `*`. No keys.
   site's copy of `embed.js` needs copying again** (one number in its rule); if the site loads it from jsDelivr
   `@main`, it updates by itself once v5.6 is merged.
 
+## v6.3 (on branch `v63`, NOT merged: it waits for David's word)
+
+Server only — **nothing for the site to do**, `embed.js` is the file of v6.1. On a sung pizmon line the checker now
+also compares the visitor's sound with the hazzan's own sound, moment by moment, and uses it for the tick: of the
+words a second hazzan really sang, 71 in 100 ticked (v6.2: 64, v6.0: 44); a sung word called "missing": 3 to 5 in
+677. What it needs from the site is what it had: the hazzan's recording and the line's times (`ref`, `t0`, `t1`)
+with every check of a pizmon line — the better those times, the better the check (see below). A line counts as sung
+when it comes with a hazzan and WITHOUT nikud; a line sent with `nikud` is judged as read text, as before.
+- New in the result: `like: [{like, c, st, t0, t1}]`, one per word — the word against the hazzan's own sound
+  (0 to 1; `st`: how long the visitor took over the word against the hazzan; `t0`, `t1`: where the word is in the
+  take by that comparison). The embed does not read it; the lab page's details show it.
+- **For the site's data**: the checker found lines whose times are off by a line, in second recordings (pizmon 153
+  lines 3 and 4, 389 line 0, 148 line 1, 34 line 18, 438 line 1, 69 line 0, 220 line 12) and in MAIN recordings
+  (the hazzan's clip is not the line's words: 45 line 2, 260 lines 1 and 5, 220 line 3, 69 line 17, 20 line 4). On
+  such a line a visitor hears, and is measured against, the wrong clip. A scan of the whole archive is possible.
+
 ## v6.2 (on branch `v62`, NOT merged: it waits for David's word)
 
 Server only — **nothing for the site to do**, `embed.js` is the file of v6.1. On a sung pizmon line a few more of the
