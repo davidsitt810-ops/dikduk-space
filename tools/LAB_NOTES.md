@@ -2504,8 +2504,13 @@ v6.1 gave (721 of 721 words), and its `said` and `gone` are the replay's on ever
 words; `replay.py --live`). The page tests on Tehillim (`t_rule.py`, `t_canthear.py`, `t_wrongline.py`) as before.
 
 **Not done, and next.** (1) The same comparison with another model's frames: any network's hidden layer can be laid
-against the hazzan's this way — the Arabic model's (already computed for every take), and above all a model raised
-on songs as well as speech (Whisper's encoder: a download and a second or two a check; David's to approve).
+against the hazzan's this way. The Arabic model's layer 12 (the base under the two heads, already computed for
+every take) was tried after the fit: alone it is the better frame — a said word against another line's at AUC .867
+(the phone model's .843), take by take .92 (.90), against a cut word .82 (.78); layer 18 .83; the two models' likeness
+averaged before the path .85 — but beside the server's facts it gives what the phone model's gives (the logistic
+out of fold .905 against .902). Both as separate facts is a change for the next fit (every sung exam through the
+server again). And above all a model raised on songs as well as speech (Whisper's encoder: a download and a second
+or two a check; David's to approve).
 (2) The likeness on READ lines: the server sends it for Tehillim too (a reader against Rabbi Alouf's pasuk) and no
 rule reads it yet. (3) A scan of the archive's line times with it (above). (4) David's own sung takes: a second
 hazzan's old tape is not a student's phone.
