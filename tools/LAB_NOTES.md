@@ -2514,10 +2514,13 @@ words; `replay.py --live`). The page tests on Tehillim (`t_rule.py`, `t_canthear
 against the hazzan's this way. The Arabic model's layer 12 (the base under the two heads, already computed for
 every take) was tried after the fit: alone it is the better frame — a said word against another line's at AUC .867
 (the phone model's .843), take by take .92 (.90), against a cut word .82 (.78); layer 18 .83; the two models' likeness
-averaged before the path .85 — but beside the server's facts it gives what the phone model's gives (the logistic
-out of fold .905 against .902). Both as separate facts is a change for the next fit (every sung exam through the
-server again). And above all a model raised on songs as well as speech (Whisper's encoder: a download and a second
-or two a check; David's to approve).
+averaged before the path .85. In the sung logistic itself (the same fit, out of fold, the sung logistic's own number
+over its bar): with no likeness at all 54.7% of the right takes' words, and 9.8% of the certain replaced words; the
+phone model's frames (shipped) 61.9% and 3.3%; the Arabic model's 65.1% and 3.3%; both 63.8% and 3.3% — the likeness
+is what tells a replaced word, and the Arabic frames are worth three more words in a hundred. That swap is one
+line in `app.py` and every sung exam through the server again: left for the next round, together with — above all —
+a model raised on songs as well as speech (Whisper's encoder: a download and a second or two a check; David's to
+approve), so that the frames are chosen once, among all three.
 (2) The likeness on READ lines: the server sends it for Tehillim too (a reader against Rabbi Alouf's pasuk) and no
 rule reads it yet. (3) A scan of the archive's line times with it (above). (4) David's own sung takes: a second
 hazzan's old tape is not a student's phone.
