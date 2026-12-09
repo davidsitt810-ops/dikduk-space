@@ -70,6 +70,15 @@ def put_in(pcm, wa, wb, donor):
         y = np.concatenate([head[:-f], head[-f:] * (1 - r) + d[:f] * r, d[f:-f], d[-f:] * (1 - r) + tail[:f] * r, tail[f:]])
     else: y = np.concatenate([head, d, tail])
     return np.clip(y, -32768, 32767).astype(np.int16).tobytes()
+def agree_of(r, j):
+    """a planted word is cut or replaced by the server's own span of it in the right run. Where that run has the take's
+       likeness to the hazzan (v6.3: out.like), the path gives the word a place of its own: the share of the server's span
+       that the path also gives the word. Low: one of the two placements is off, and the plant may have missed the word
+       (rows get 'agree'; the fit and the counts can ask for it) -> 0..1, or None"""
+    TW = r['out']['take']['words']; L = r['out'].get('like') or []
+    if j >= len(L) or L[j].get('t0') is None or TW[j].get('t0') is None: return None
+    a0, a1, b0, b1 = TW[j]['t0'], TW[j]['t1'], L[j]['t0'], L[j]['t1']
+    return round(max(0.0, min(a1, b1) - max(a0, b0)) / max(1e-6, a1 - a0), 2)
 FINALS = str.maketrans('ךםןףץ', 'כמנפצ')
 def skel_of(w): return ''.join(c for c in (w or '').translate(FINALS) if c not in 'אעהוי')   # the consonants the ears can hold on to
 def near(a, b):
@@ -146,12 +155,12 @@ if __name__ == '__main__':
                     pool = [v for v in DON.get(r['job']['o'], []) if v[0] != (r['per'], r['ps']) and .7 * d <= v[5] <= 1.3 * d and not near(sk, v[3])]
                     if not pool: continue
                     v = rnd.choice(sorted(pool, key=lambda v: (v[0], v[4])))
-                    jobs.append({**r['job'], 'j': j, 'hole': [TW[j]['t0'], TW[j]['t1']], 'nw': len(TW), 'repl': {'w': v[2], 'take': list(v[0]), 'to': list(v[1]), 't': list(v[4])}}); break
+                    jobs.append({**r['job'], 'j': j, 'hole': [TW[j]['t0'], TW[j]['t1']], 'nw': len(TW), 'agree': agree_of(r, j), 'repl': {'w': v[2], 'take': list(v[0]), 'to': list(v[1]), 't': list(v[4])}}); break
         for r in (RIGHT.values() if cmd == 'skip' else []):
             TW = r['out']['take']['words']; cand = [j for j, t in enumerate(TW) if len(t.get('w') or '') >= 2 and t.get('t0') is not None and t['t1'] - t['t0'] >= .08]
             if len(TW) < 3 or not cand: continue
             j = random.Random(r['per'] * 1000 + r['ps']).choice(cand)
-            jobs.append({**r['job'], 'j': j, 'skip_t': [TW[j]['t0'], TW[j]['t1']], 'nw': len(TW)})
+            jobs.append({**r['job'], 'j': j, 'skip_t': [TW[j]['t0'], TW[j]['t1']], 'nw': len(TW), 'agree': agree_of(r, j)})
     fl = open(P, 'a', encoding='utf-8'); t_start = time.time(); errs = 0
     print(f'{NAME}: {len(jobs)} takes ({len(have)} already there)', flush=True)
     for n, j in enumerate(jobs, 1):
@@ -160,11 +169,11 @@ if __name__ == '__main__':
         path = os.path.join(MP3, j['o'])
         if not os.path.exists(path): errs += 1; print('  not at hand:', j['o'], flush=True); continue
         pcm = clip(path, j['to'][0] - .25, j['to'][1] + .25); extra = {}
-        if cmd == 'skip': pcm = cut_out(pcm, *j['skip_t']); extra = {'planted': [j['j']], 'skip_t': j['skip_t']}
+        if cmd == 'skip': pcm = cut_out(pcm, *j['skip_t']); extra = {'planted': [j['j']], 'skip_t': j['skip_t'], 'agree': j.get('agree')}
         if cmd == 'repl':
             rp = j['repl']; base = max(0.0, rp['to'][0] - .25)   # (the donor take's clip began .25 s before its line, as this one's)
             don = clip(path, base + rp['t'][0], base + rp['t'][1])
-            pcm = put_in(pcm, j['hole'][0], j['hole'][1], don); extra = {'planted': [j['j']], 'repl': {**rp, 'hole': j['hole']}}
+            pcm = put_in(pcm, j['hole'][0], j['hole'][1], don); extra = {'planted': [j['j']], 'repl': {**rp, 'hole': j['hole']}, 'agree': j.get('agree')}
         if cmd == 'wline': extra = {'planted': list(range(len(j['words'].split()))), 'wline': j['wline']}
         if cmd == 'rivalpage': extra = {'rivalpage': j['rivalpage']}
         wav = wav_of(pcm)

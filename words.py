@@ -149,8 +149,8 @@ MODEL = {'said': {'names': ['bias', 'best', 'm_best', 'skel', 'hskel', 'vskel', 
          'gone': {'names': ['bias', 'best', 'm_best', 'skel', 'hskel', 'vskel', 'kept', 'm_skel', 'm_hskel', 'm_vskel', 'fit', 'nofit', 'm_fit', 'drop', 'm_drop', 'drop_ph', 'm_drop_ph', 'n', 'pace', 'xtra', 'xn', 'ph', 'hd', 'vnone', 'vunk'],
               'w': [4.2415, 1.5733, -0.5714, -0.4897, -0.1342, 4.3962, 1.9542, -0.9782, -1.731, -0.8917, 5.0341, 0.2454, -2.3762, -1.9317, 1.6248, -1.6072, 0.9722, 2.1968, 0.3805, 0.83, -4.3984, 0.0342, -1.4443, -0.4946, -0.1821]},
          'sung': {'names': ['bias', 'best', 'vskel', 'fit', 'ph', 'hd', 'drop', 'drop_ph', 'n', 'xtra', 'gain', 'lk', 'm_lk', 'lkc', 'lkst'],
-              'w': [-1.9105, -1.383, 1.5522, 0.3337, 2.6768, 1.1571, -0.7343, -0.1768, 0.6249, -1.5142, -0.5976, 2.3795, -0.5787, 2.6538, 0.6849]},
-         'hear': 0.4, 'line': 0.6, 'rival': -0.05, 'floor': 0.4, 'lkgone': 0.4}
+              'w': [-1.8662, -0.8618, 1.5631, 0.1835, 2.706, -0.1605, -0.7973, 0.3321, 0.163, -1.7966, -0.6915, 4.8947, -2.9138, 4.325, -0.7922]},
+         'hear': 0.4, 'line': 0.6, 'rival': -0.05, 'floor': 0.4, 'lkgone': 0.4, 'lkhole': [0.4, 0.15]}
 # <<< MODEL
 
 def logit(x, m):
@@ -174,11 +174,16 @@ def rate(x, model=None, fits=False):
     # (v6.3) a SUNG line with its hazzan — no nikud, and the take was compared with his sound (like.py): the ears hear
     # singing poorly (LAB_NOTES §45) and the two guards above keep half of a right take's words from their tick. Such
     # a word has a logistic of its own, fitted on sung lines — the right line, another line of the pizmon, a word cut
-    # out — over the tick's facts, the rival-line number and the likeness to the hazzan (§46); its bias is set so
-    # that .5 is the bar the fit chose. It can only add a tick
+    # out, another word sung in its place — over fifteen facts, the rival-line number and the likeness to the hazzan among
+    # them (§46); its bias is set so that .5 is the bar the fit chose. It adds ticks to the reading logistic's
     sg = m.get('sung')
     if sg and x.get('lk') is not None and x.get('vslots') is None and x['best'] is not None:
-        said = max(said, logit(x, sg))
+        s2 = logit(x, sg); v = m.get('lkhole')
+        # ... but where the take is LIKE the hazzan and this word is not (under its take by the model's gap), the reading
+        # logistic is not asked: a word that is not the hazzan's word in a line that is his line — sung instead of it,
+        # or not sung — is the sung logistic's to judge alone
+        hole = bool(v) and x.get('m_lk') is not None and x['m_lk'] >= v[0] and x['lk'] <= x['m_lk'] - v[1]
+        said = s2 if hole else max(said, s2)
     # (and both whole-line tests must be there: without the phone ear's a word of a poorly heard voice looks missing —
     # the older exams of Israeli readers, which have none: 11 of 3,203 right words)
     gone = (1.0 - logit(x, m['gone'])) if (x['n'] >= 2 and x['m_best'] is not None and x['m_best'] >= m['line'] and x['drop'] is not None and x['drop_ph'] is not None) else 0.0

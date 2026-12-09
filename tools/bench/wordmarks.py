@@ -12,6 +12,7 @@ env:   DK_LAB_V = where the exams are
        RATE=off: the marks of v6.0 (no 'said' on the words); RATE=<model json from wordfit.py>: a model being tried
        RULESETS='said=.8,gone=.9;said=.9,gone=.95': the same exams under other bars, one report each
        BRIEF=1: one line per exam
+       RATE_FOLDS=<folds.json>: each sung take rated by the sung logistic fitted without its pizmon (wordfit.py sung FOLDS=)
        NO_RIVAL=1: the kept answers replayed without the rival-line evidence — a take of another line as a text with
        no other line to tell it by would get it (a line of free words; a pizmon whose other lines were not sent)"""
 import sys, os, json, collections
@@ -21,12 +22,20 @@ import words as WD
 rule = RP.rule
 RATE = os.environ.get('RATE')
 if RATE and RATE != 'off': WD.MODEL = json.load(open(RATE))
-def rated(out):
+# RATE_FOLDS=<folds.json from `wordfit.py sung ... FOLDS=`>: a sung take is rated by the sung logistic that was fitted
+# WITHOUT its pizmon (and with the bar set on the others) — the honest count of a model on the takes it was fitted on
+FOLDS = json.load(open(os.environ['RATE_FOLDS'])) if os.environ.get('RATE_FOLDS') else None
+if os.environ.get('LKHOLE') and WD.MODEL: WD.MODEL = {**WD.MODEL, 'lkhole': [float(v) for v in os.environ['LKHOLE'].split(',')] if os.environ['LKHOLE'] != 'off' else None}   # (a trial of the hole rule's two numbers; off: without the rule)
+def model_for(per):
+    if not FOLDS or WD.MODEL is None: return None
+    k = FOLDS['fold'].get(str(per))
+    return {**WD.MODEL, 'sung': FOLDS['models'][k]} if k is not None else None
+def rated(out, per=None):
     """the answer with every word's 'said' as this checkout gives it (kept answers were made before the server did)"""
     for t in out['take']['words']: t.pop('said', None); t.pop('gone', None)
     out.pop('words_said', None)
     if os.environ.get('NO_RIVAL'): out['take'].pop('rival', None)   # as if the text had no other line to tell a wrong line by
-    return out if RATE == 'off' else WD.rate_words(out)
+    return out if RATE == 'off' else WD.rate_words(out, model_for(per))
 
 def why_unsure(y, f, clean):
     """which line of rule.mark_of gave this word its mark (for the count; the mark itself comes from rule.marks_of)"""
@@ -50,11 +59,11 @@ def word_rows(rows):
     """one row per word of the exam's takes: the page's mark and the facts a rule could read"""
     T = []
     for r in rows:
-        out = rated(r['out']); sm = rule.summarize(out); TW = out['take']['words']; F = out.get('fit') or None; P = set(r.get('planted') or []) if ('skip_t' in r or 'repl' in r or r.get('gone') or r.get('other')) else set()
+        out = rated(r['out'], r.get('per')); sm = rule.summarize(out); TW = out['take']['words']; F = out.get('fit') or None; P = set(r.get('planted') or []) if ('skip_t' in r or 'repl' in r or r.get('gone') or r.get('other')) else set()
         if 'wline' in r: P = set(range(len(TW)))   # the take of another line: none of the page's words was said
         for i, t in enumerate(TW):
             f = F[i] if F and i < len(F) else None
-            T.append({'per': r['per'], 'ps': r['ps'], 'i': i, 'w': t.get('w'), 'nw': len(TW), 'bad': int(i in P), 'said': t.get('said'), 'gone': t.get('gone'), 'mark': sm['marks'][i], 'why': sm['why'][i], 'clean': sm['clean'], 'cant': sm['cant_hear'],
+            T.append({'per': r['per'], 'ps': r['ps'], 'i': i, 'w': t.get('w'), 'nw': len(TW), 'bad': int(i in P), 'agree': r.get('agree') if i in P else None, 'said': t.get('said'), 'gone': t.get('gone'), 'mark': sm['marks'][i], 'why': sm['why'][i], 'clean': sm['clean'], 'cant': sm['cant_hear'],
                       'wrong': sm['line_wrong'], 'nosp': sm['no_speech'], 'head': sm['head'], 'gap': sm['gap'], 'snr': sm['snr'], 'line': why_unsure(t, f, sm['clean']),
                       'n': t.get('n'), 'skel': t.get('skel'), 'hskel': t.get('hskel'), 'vskel': t.get('vskel'), 'kept': t.get('kept'), 'pw': t.get('pw'), 'drop': t.get('drop'), 'swap': t.get('swap'),
                       'drop_ph': t.get('drop_ph'), 'swap_ph': t.get('swap_ph'), 'fit': f.get('fit') if f else None, 't0': t.get('t0'), 't1': t.get('t1'),
@@ -91,6 +100,9 @@ def report(exam, rows, brief=False):
     grey = sum(x['mark'] == 'unsure' for x in W); red = sum(x['mark'] == 'off' for x in W); said = lambda t: [x for x in t if not x['bad']]
     tg = sum(any(x['mark'] in ('unsure', 'off') for x in said(t)) for t in tk); tr = sum(any(x['mark'] == 'off' for x in said(t)) for t in tk)
     gone = (f' | the planted word: missing {pct(sum(x["mark"] == "off" for x in B), len(B))}, could not hear {100 * sum(x["mark"] == "unsure" for x in B) / max(1, len(B)):.1f}%, ticked {100 * sum(x["mark"] == "ok" for x in B) / max(1, len(B)):.1f}%') if B else ''
+    # a sung plant (exam_pizmon.py): where the server's span of the word and the path's agree, the plant surely hit the word
+    A = [x for x in B if x.get('agree') is not None and x['agree'] >= float(os.environ.get('AGREE', .6))]
+    if A: gone += f' — of the {len(A)} whose two placements agree: missing {sum(x["mark"] == "off" for x in A)}, ticked {sum(x["mark"] == "ok" for x in A)}'
     if brief:
         print(f'{exam:18s} {len(tk):4d} takes | said words: not ticked {100 * (grey + red) / max(1, n):5.1f}% (red {red:3d} = {100 * red / max(1, n):.2f}%) | takes with one not ticked {100 * tg / len(tk):5.1f}%, with a red {100 * tr / len(tk):4.1f}%{gone}'); return T
     print(f'== {exam}: {len(takes)} takes, {n} words that were said' + (f', {len(B)} skipped' if B else ''))

@@ -9,8 +9,9 @@ made-up takes whose answers follow from the design:
   - a line with no hazzan is judged by the other facts; a server with no weights rates nothing, and the page keeps
     the rule of v6.0 under the new words;
   - (v6.3) a sung line with its hazzan has a logistic of its own for the tick, with the take's likeness to his own
-    sound among its facts: it can add a tick, never take one, never call a word missing, and a line with nikud is
-    not asked."""
+    sound among its facts: it adds ticks to the reading logistic's, judges alone a word that is unlike the hazzan's
+    in a take that is like him, never calls a word missing (a word like the hazzan's is not missing), and a line
+    with nikud is not asked."""
 import os, sys, copy
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), '..'))
 import words as WD, rule
@@ -158,7 +159,17 @@ pointed = sung_words([.75, .8, .7, .78, .72], notes={})
 need(all(t['said'] == 0 for t in pointed), 'the same take on a line WITH nikud (Tehillim): the sung logistic is not asked — read lines keep the rule they were measured with', [t['said'] for t in pointed])
 need(all(t['gone'] == 0 for t in hi + lo + hole), '... and it never calls a word missing', [t['gone'] for t in lo])
 clear_like = answer(clear); clear_like['like'] = [{'like': .1, 'c': .0, 'st': .3}] * 5; cl = WD.rate_words(clear_like)['take']['words']; c0 = WD.rate_words(answer(clear))['take']['words']
-need(all(a['said'] >= b['said'] for a, b in zip(cl, c0)), 'it can only add a tick: a word the tick\'s own logistic is sure of keeps its number whatever the likeness says', [a['said'] for a in cl], [b['said'] for b in c0])
+need(all(a['said'] >= b['said'] for a, b in zip(cl, c0)), 'a word the reading logistic is sure of keeps its number where the whole take is unlike the hazzan (his clip may be off): the sung logistic adds, it does not take', [a['said'] for a in cl], [b['said'] for b in c0])
+
+# ... a hole in a take that is like the hazzan (MODEL['lkhole']): the reading logistic is not asked about that word
+HT, HG = WD.MODEL['lkhole']
+x0 = WD.take_facts(answer(clear)['take']['words'], [{'fit': r[12]} for r in clear], None, [{'like': HT + .2, 'c': .5, 'st': 1.0}] * 5, -.2)[0]   # a word every ear has (the reading logistic: sure)
+x_in = {**x0, 'lk': HT + .2, 'm_lk': HT + .2}; x_hole = {**x0, 'lk': HT + .2 - HG - .05, 'lkc': .1, 'lkst': .4, 'm_lk': HT + .2}; x_low = {**x_hole, 'm_lk': HT - .05}
+sg_only = lambda x: WD.logit(x, WD.MODEL['sung'])
+need(WD.rate(x_in)[0] == max(WD.logit(x_in, WD.MODEL['said']), sg_only(x_in)), 'a word like its take: the better of the two logistics, as before', WD.rate(x_in)[0])
+need(WD.rate(x_hole)[0] == sg_only(x_hole) < WD.logit(x_hole, WD.MODEL['said']), 'a word under a take that is like the hazzan, by the gap: the sung logistic alone (the reading one would have said more)', WD.rate(x_hole)[0], WD.logit(x_hole, WD.MODEL['said']))
+need(WD.rate(x_low)[0] == max(WD.logit(x_low, WD.MODEL['said']), sg_only(x_low)), '... in a take that is NOT like the hazzan (his clip may be off) the reading logistic still speaks', WD.rate(x_low)[0])
+need(WD.rate({**x_hole, 'vslots': 2, 'vmis': 0.0})[0] == WD.logit({**x_hole, 'vslots': 2, 'vmis': 0.0}, WD.MODEL['said']), '... and never on a line with nikud')
 
 # ... and a word that is like the hazzan's own word is not called missing on a sung line (MODEL['lkgone'])
 LG = WD.MODEL['lkgone']
