@@ -2566,3 +2566,73 @@ still `update.sh` on the Mac, which runs 5.7). **Whisper: yes, download** (OpenA
 `whisper-small` from Hugging Face, into the bench only) — to be tried as the frames of the likeness, and as an ear.
 **His own sung takes: not now.** **Scan the archive for line times that are off: yes** (the synced recordings from
 pizmonim.org into the bench — 1,121 files of 445 pizmonim; nothing published). Next: §48.
+
+## 48. Whisper as an ear for sung words (Dec 9, evening — the bench only)
+
+David's yes brought OpenAI's Whisper into the bench in two sizes: `whisper-base` (74 M weights, 295 MB) and
+`whisper-small` (244 M, 971 MB) — from Hugging Face, the weights once (safetensors) with the config and tokenizer
+files; Apache-2.0. Nothing of it is in the checker. It was asked two things, on the sung exams of §46 (151 right
+takes, 150 of another line, 138 with a word cut, 149 with another word in its place — the answers of the v6.3
+server; second recordings from the archive against the main one):
+
+1. **Its frames in the likeness.** The encoder's hidden layers, projected and compared with the hazzan's along
+   `like.py`'s path, exactly as the phone model's layer 12 is (`wl<layer>`).
+2. **Its opinion of the words** — which the other ears cannot give, because Whisper reads Hebrew. Teacher forcing:
+   the decoder is handed the line's own words (Hebrew, no timestamps) and asked, word by word, how likely each is
+   GIVEN THE SOUND; the same question with no sound (two seconds of silence) says what the words alone make likely.
+   The difference is what the sound adds to the word: `wg` (mean over the word's tokens of log p(token | sound, the
+   words before) − log p(token | no sound, the words before)). No alignment, no table of letters to sounds, no nikud:
+   the unpointed line as the archive has it.
+
+**Each fact alone** (AUC of a said word, 552 of them with two consonants or more, against: a word of another line,
+566 / a cut word, 62 certain plants / a replaced word, 92 certain plants):
+
+| | another line's | cut | replaced |
+|---|---|---|---|
+| the best of the three ears | .810 | .868 | .792 |
+| fit (the hazzan's phones looked for in the take) | .738 | .822 | .716 |
+| the likeness on the phone model's layer 12 (v6.3, `lk`) | .843 | .823 | .843 |
+| the likeness on the Arabic model's layer 12 (§46) | .867 | | |
+| the likeness on Whisper base, layer 5 of 6 | .872 | .841 | .850 |
+| the likeness on Whisper small, layer 10 of 12 | **.886** | .861 | .864 |
+| Whisper base's word (`wg`) | .859 | .874 | .847 |
+| Whisper small's word (`wg`) | **.904** | **.885** | **.879** |
+
+The layers: Whisper's first layers know where a frame is in the window and not what is said in it (base 2-3 and
+small 2-6: AUC .55 — two clips are alike frame for frame whatever they hold); the layer before the last third is the
+one (base 4-5: .87; small 10: .886, 8: .839), and the last falls back (base 6: .809, small 12: .805). Take by take
+(the median of a take's words): `wg` tells a right take from another line at .941 (base) and .946 (small); the
+phone model's likeness at .895.
+
+**In the sung logistic** — the same fit as `wordfit.py sung` (the certain plants ×8, the bar where 2% of another
+line's words pass, 8 folds by pizmon), the logistic alone, out of fold; of the right takes' 677 said words, how many
+are over the bar, and how many of the planted ones:
+
+| the likeness facts in the fit | said words over the bar | another line's | cut (of 62) | replaced (of 92) |
+|---|---|---|---|---|
+| none | 54.7% | 2.8% | 3.2% | 9.8% |
+| the phone model's frames (**v6.3**) | **61.9%** | 2.3% | 1.6% | 3.3% |
+| the Arabic model's frames (§46) | 65.1% | | | 3.3% |
+| Whisper base: layer 5 frames | 65.3% | 2.8% | 3.2% | 4.3% |
+| Whisper base: word scores | 69.6% | 2.5% | 4.8% | 9.8% |
+| Whisper base alone: frames + word scores | 74.6% | 2.8% | 1.6% | 8.7% |
+| v6.3's + Whisper base: frames + word scores | 74.2% | 2.1% | 3.2% | 7.6% |
+| Whisper small: layer 10 frames | 69.9% | 2.7% | 3.2% | 6.5% |
+| Whisper small: word scores | 75.5% | 2.7% | 9.7% | 10.9% |
+| Whisper small alone: frames + word scores | **78.7%** | 1.9% | 1.6% | 5.4% |
+| v6.3's + Whisper small: frames + word scores | **79.2%** | 2.8% | 4.8% | 4.3% |
+
+(word scores = `wg`, the median `wg` of the take's other words, the hazzan's own `wg` on the word, the raw
+log-probability; frames = the likeness, the other words' median, the contrast, the stretch — as v6.3's four.)
+
+So: of a hundred words that were sung, the sung logistic of v6.3 can tick 62; with Whisper base 74-75; with Whisper
+small 79. The price is in the replaced word: 3 of 92 pass today, 4-5 with small, 7-8 with base (a cut word: 1 of 62
+today, 1-3). The word scores alone let the planted words through (a decoder that is told the line expects its
+words); it is with Whisper's own frames beside them that the cut word stays out. These are the logistic's numbers,
+not the page's (the page adds the reading logistic and the hole rule: 70.6% by `wordmarks.py` for v6.3) — the page's
+come when the facts are in `words.py`.
+
+**The cost** (one thread of this bench, the scan running beside it; an 8.6-second line): base — encoder 0.8 s, a
+decoder pass 0.2 s; small — 2.8 s and 0.5 s. Whisper's window is 30 s whatever the clip; cut to the clip (+1 s of
+the padding's silence, at least 6 s; the encoder's own layers on the shorter input): base 0.22 s + 0.08 s, small
+0.69 s + 0.23 s. Whether the cut window gives the same facts: below.
