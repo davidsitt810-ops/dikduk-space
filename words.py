@@ -134,34 +134,48 @@ MODEL = {'said': {'names': ['bias', 'best', 'm_best', 'skel', 'hskel', 'vskel', 
               'w': [-1.2993, 1.189, 0.2701, 0.1715, 0.3964, 4.135, 3.1713, -0.6852, -2.2927, -0.8111, 7.2591, 0.0827, -4.4907, -1.6245, 1.5574, -1.8296, 0.7987, 4.6776, 0.4728, 1.7605, -5.4392, -0.0919, -1.1216, -10.9274, 0.0445, -0.8963, -1.201]},
          'gone': {'names': ['bias', 'best', 'm_best', 'skel', 'hskel', 'vskel', 'kept', 'm_skel', 'm_hskel', 'm_vskel', 'fit', 'nofit', 'm_fit', 'drop', 'm_drop', 'drop_ph', 'm_drop_ph', 'n', 'pace', 'xtra', 'xn', 'ph', 'hd', 'vnone', 'vunk'],
               'w': [4.2415, 1.5733, -0.5714, -0.4897, -0.1342, 4.3962, 1.9542, -0.9782, -1.731, -0.8917, 5.0341, 0.2454, -2.3762, -1.9317, 1.6248, -1.6072, 0.9722, 2.1968, 0.3805, 0.83, -4.3984, 0.0342, -1.4443, -0.4946, -0.1821]},
-         'hear': 0.4, 'line': 0.6}
+         'hear': 0.4, 'line': 0.6, 'rival': -0.05, 'floor': 0.4}
 # <<< MODEL
 
 def logit(x, m):
     z = sum(a * FEATS[k](x) for a, k in zip(m['w'], m['names']))
     return 1.0 / (1.0 + math.exp(-clip(z, -40, 40)))
 
-def rate(x, model=None):
-    """a word's facts (take_facts) -> (said, gone): how sure that it was there, how sure that it was not"""
+def rate(x, model=None, fits=False):
+    """a word's facts (take_facts) -> (said, gone): how sure that it was there, how sure that it was not.
+       fits: the rival-line test says this line is the one sung (line_fits)"""
     m = MODEL if model is None else model
     # the tick's number is given where some ear heard the word AND the rest of the line was heard as this line. In a
     # take of ANOTHER line (the student read the wrong pasuk; the wrong line of a pizmon) the ears still find a
     # consonant here and there, and against so low a level such a word stands out: without this guard 33 of 72
     # wrong-line takes of the sung archive showed half their words ticked or more (the rule of v6.0: 2; with it: 3)
     heard = x['m_best'] is None or x['m_best'] >= m.get('tline', m['line'])   # (a line of one word has no rest to ask)
+    # (v6.2) ... or heard less well, but as THIS line: no other line of the pizmon or the perek fits the take as well
+    # (line_fits) and the rest of the line is not under the floor. A sung line is heard poorly — half of a second
+    # hazzan's sung lines are under the level above — and the other lines of the pizmon are the better witness there
+    heard = heard or (fits and x['m_best'] >= m.get('floor', 1.0))
     said = logit(x, m['said']) if (x['best'] is not None and x['best'] >= m['hear'] and heard) else 0.0
     # (and both whole-line tests must be there: without the phone ear's a word of a poorly heard voice looks missing —
     # the older exams of Israeli readers, which have none: 11 of 3,203 right words)
     gone = (1.0 - logit(x, m['gone'])) if (x['n'] >= 2 and x['m_best'] is not None and x['m_best'] >= m['line'] and x['drop'] is not None and x['drop_ph'] is not None) else 0.0
     return said, gone
 
+def line_fits(take, model=None):
+    """does the rival-line test say that this line is the one sung: the take fits it better than the best other line
+       the page sent along (the pizmon's lines, the perek's pesukim), by the model's margin. take['rival'] is the
+       server's {'gain': ...} (under zero: this line is ahead); no rival lines sent, or no margin in the model: no"""
+    m = MODEL if model is None else model; rv = take.get('rival')
+    g = rv.get('gain') if isinstance(rv, dict) else rv
+    return bool(m) and m.get('rival') is not None and g is not None and g < m['rival']
+
 def rate_words(out, model=None):
     """the server's last step on a take's words (app.run_check; the bench replays answers through the same lines):
        'said' and 'gone' on every word that has letters to hear"""
     TW = out['take']['words']; m = MODEL if model is None else model
     if m is None or not TW: return out
+    fits = line_fits(out['take'], m)
     for t, x in zip(TW, take_facts(TW, out.get('fit') or None, out.get('vowels_nikud'))):
         if (t.get('n') or 0) >= 1 and t.get('skel') is not None:
-            sd, gn = rate(x, m); t['said'] = round(sd, 4); t['gone'] = round(gn, 4)
+            sd, gn = rate(x, m, fits); t['said'] = round(sd, 4); t['gone'] = round(gn, 4)
     out['words_said'] = True
     return out

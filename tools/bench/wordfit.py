@@ -23,7 +23,7 @@ usage: wordfit.py table <out.json> <spec>...     spec = exam name (kept answers)
        wordfit.py fit <table.json>... [OUT=w.json] [FEATS=a,b,..] [L2=1] [PRIOR=.02] [CV=1]
            one logistic for "was it said"; PRIOR = the share of words taken as not said (small: the said words weigh
            most — the fit for calling a word missing; large: the others weigh most — the fit for the tick)
-       wordfit.py model <the tick's fit.json> <the missing fit.json> <out model.json> [hear=.5] [line=.6]
+       wordfit.py model <the tick's fit.json> <the missing fit.json> <out model.json> [hear=.5] [line=.6] [rival=-.05 floor=.4]
            the two fits and the two guards together, as words.MODEL holds them
        wordfit.py eval <model.json> <table.json>...      SAID=<bar> GONE=<bar> (default: rule.RULE's)
        wordfit.py ship <model.json>                      the model written into words.py (MODEL)
@@ -155,13 +155,16 @@ if __name__ == '__main__':
         kv = dict(a.split('=') for a in sys.argv[5:]); sd, gn = json.load(open(sys.argv[2])), json.load(open(sys.argv[3]))
         M = {'said': {'names': sd['names'], 'w': sd['w']}, 'gone': {'names': gn['names'], 'w': gn['w']}, 'hear': float(kv.get('hear', .5)), 'line': float(kv.get('line', .6)),
              'fit': {'said': {k: sd.get(k) for k in ('prior', 'l2', 'n')}, 'gone': {k: gn.get(k) for k in ('prior', 'l2', 'n')}}}
+        for k in ('rival', 'floor'):   # (v6.2) the tick's second guard: the rival-line margin and the level floor under it (words.line_fits)
+            if k in kv: M[k] = float(kv[k])
         json.dump(M, open(sys.argv[4], 'w')); print(json.dumps(M))
     elif cmd == 'ship':
         # the model written into words.py, between its two marker lines
         M = json.load(open(sys.argv[2])); P = os.path.join(os.path.dirname(TOOLS), 'words.py'); src = open(P, encoding='utf-8').read()
         i0 = src.index('# >>> MODEL'); i0 = src.index('\n', i0) + 1; i1 = src.index('# <<< MODEL')
         def lit(m): return "{'names': " + repr(m['names']) + ",\n              'w': " + repr([round(float(v), 4) for v in m['w']]) + '}'
-        block = ("MODEL = {'said': " + lit(M['said']) + ",\n         'gone': " + lit(M['gone']) + f",\n         'hear': {M['hear']}, 'line': {M['line']}}}\n") if M else 'MODEL = None\n'
+        more = ''.join(f", '{k}': {M[k]}" for k in ('rival', 'floor') if M and M.get(k) is not None)
+        block = ("MODEL = {'said': " + lit(M['said']) + ",\n         'gone': " + lit(M['gone']) + f",\n         'hear': {M['hear']}, 'line': {M['line']}{more}}}\n") if M else 'MODEL = None\n'
         open(P, 'w', encoding='utf-8').write(src[:i0] + block + src[i1:]); print('words.py: MODEL written')
     elif cmd in ('fit', 'eval'):
         names = os.environ['FEATS'].split(',') if os.environ.get('FEATS') else list(FEATS); l2 = float(os.environ.get('L2', 1)); prior = float(os.environ.get('PRIOR', .02))

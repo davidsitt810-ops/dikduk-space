@@ -4,7 +4,8 @@ made-up takes whose answers follow from the design:
   - a word some ear heard is ticked, whatever the weakest ear says of it (his דשא: "not sure it was there" until v6.0);
   - a hole in a line that is otherwise heard is "missing"; the same scores in a line the ears barely hear are not;
   - a word of one consonant is never missing; a word nothing heard is never ticked;
-  - in a take of another line no word gets a number (the tick asks that the rest of the line was heard);
+  - in a take of another line no word gets a number (the tick asks that the rest of the line was heard — or, v6.2,
+    heard half-well and ahead of every other line of the pizmon or the perek);
   - a line with no hazzan is judged by the other facts; a server with no weights rates nothing, and the page keeps
     the rule of v6.0 under the new words."""
 import os, sys, copy
@@ -108,6 +109,23 @@ need(x['m_best'] < WD.MODEL['line'] and all(t['said'] == 0 and t['gone'] == 0 fo
 need(WD.rate({**x, 'm_best': WD.MODEL['line']})[0] > .5 > WD.rate(x)[0], '... the same word in a line that WAS heard gets its number (the guard is the line, not the word)', round(WD.rate({**x, 'm_best': WD.MODEL['line']})[0], 3))
 solo = WD.rate_words(answer([W('אבגד', 3, .9, 0.0, .9)]))['take']['words'][0]
 need(solo['said'] > .5 and solo['gone'] == 0, 'a line of one word has no rest to ask: its tick stands on the word alone, and it is never "missing"', solo['said'], solo['gone'])
+
+print('(v6.2) a line heard less well, but as THIS line — the other lines of the pizmon are the witness (words.line_fits):')
+low = [W('אבגד', 3, .52, 0.0, .9, drop=-4.0, dph=-3.0), W('הוזח', 3, .78, .9, .9, drop=-9.0, dph=-5.0), W('טיכל', 3, .50, 1.8, .9, drop=-3.0, dph=-2.0), W('מנסע', 3, .55, 2.7, .9, drop=-5.0, dph=-3.0), W('פצקר', 3, .48, 3.6, .9, drop=-2.0, dph=-2.0)]
+def rated_with(rival):
+    a = answer(low); a['take']['rival'] = rival
+    return WD.rate_words(a)['take']['words']
+R, FL = WD.MODEL['rival'], WD.MODEL['floor']
+need(WD.line_fits({'rival': {'gain': R - .01}}) and not WD.line_fits({'rival': {'gain': R + .01}}) and not WD.line_fits({'rival': None}) and not WD.line_fits({}), 'the line fits when it is ahead of the best other line by the margin; with no other line sent there is no witness', R)
+A = answer(low); x = WD.take_facts(A['take']['words'], A['fit'])[1]
+need(FL <= x['m_best'] < WD.MODEL['line'], '(the made-up line: its other words between the floor and the level guard)', x['m_best'])
+a, b, c = rated_with(None), rated_with({'gain': R + .1}), rated_with({'gain': R - .1})
+need(a[1]['said'] == 0 and b[1]['said'] == 0 and c[1]['said'] > .5, 'the best-heard word of it gets its tick\'s number only when the rival lines agree that this is the line', a[1]['said'], b[1]['said'], c[1]['said'])
+need(all(t['gone'] == 0 for t in c), '... and "missing" stays shut: a hole needs a line that was HEARD around it, not only named', [t['gone'] for t in c])
+deep = [W('אבגד', 3, .30, 0.0, .9, drop=-4.0, dph=-3.0), low[1], W('טיכל', 3, .28, 1.8, .9, drop=-3.0, dph=-2.0), W('מנסע', 3, .32, 2.7, .9, drop=-5.0, dph=-3.0), W('פצקר', 3, .25, 3.6, .9, drop=-2.0, dph=-2.0)]
+aa = answer(deep); aa['take']['rival'] = {'gain': R - .1}; xd = WD.take_facts(aa['take']['words'], aa['fit'])[1]
+d = WD.rate_words(aa)['take']['words']
+need(xd['m_best'] < FL and d[1]['said'] == 0, 'under the floor the rival lines are not asked: a take of some line that was not among them fits "best" by chance', xd['m_best'], d[1]['said'])
 
 print('the rule for a rated word (rule.rated_mark): the two bars, and the tick of v6.0 kept:')
 S, G = rule.RULE['said'], rule.RULE['gone']

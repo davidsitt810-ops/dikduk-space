@@ -24,8 +24,8 @@ def words_suite(R, rated=False):
     out = {}
     for TW in lines_of(R):
         F = [{'fit': t.get('fit')} for t in TW] if any(t.get('fit') is not None for t in TW) else None
-        if rated: TW = WD.rate_words({'take': {'words': [dict(t) for t in TW]}, 'fit': F})['take']['words']   # (copies: the rows stay as they are)
         rival = {'gain': TW[0]['rival'], 'head': TW[0].get('rival_head')} if TW and TW[0].get('rival') is not None else None
+        if rated: TW = WD.rate_words({'take': {'words': [dict(t) for t in TW], 'rival': rival}, 'fit': F})['take']['words']   # (copies: the rows stay as they are; v6.2: the rival-line evidence opens the tick's second guard)
         clean = rule.clean_of(TW); marks, why, lw, cant = rule.marks_of(TW, F, TW[0].get('gap'), clean, rival)
         c = out.setdefault(TW[0]['case'], {'takes': 0, 'clean': 0, 'vclean': 0, 'line_wrong': 0, 'cant_hear': 0, 'right': collections.Counter(), 'wrong': collections.Counter()})
         c['takes'] += 1; c['clean'] += clean; c['vclean'] += rule.vclean_of(TW, TW[0].get('gap'), clean, True) and not cant; c['line_wrong'] += lw; c['cant_hear'] += cant   # vclean: as if the line had nikud (the lower bar's reach)

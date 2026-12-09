@@ -2278,3 +2278,77 @@ recordings of pizmonim.org's archive for the sung test (`bench/exam_pizmon.py`),
 archive.org as a third reader. And the throat-letter rows (ע, ח) **keep "not sure"** — asked, answered, not to be
 changed with the words' wording. Next: the sung test on these ears (§45), then the three things he chose on Nov 26
 (missed vowels, pizmon lines, a third reader).
+
+## 45. The sung test, and v6.2: the pizmon's other lines as the witness (Dec 9)
+
+**The recordings** (David's yes of Dec 9; for testing only, in the bench's scratch folder, nowhere else): the 32
+second recordings of the sung pairs from `https://www.pizmonim.org/MP3/` (37.3 MB, 78 minutes; the main recordings
+the server fetches itself, as it does for any student), and Abraham Shmuelof's Tehillim from archive.org
+(`HebBible_AShmuelof`, the 150 `hbofPsa_NNN.mp3`, 56 MB, 5.5 hours, CC BY-NC-ND 4.0).
+
+**The sung exam** (`bench/exam_pizmon.py`): 32 pizmonim with a solo main recording and a second solo recording that
+share timed lines; up to six shared lines of each; the second hazzan's line is the take, the main recording the
+hazzan, the pizmon's other lines the rivals — what the site does with a student. 159 takes, every word sung. Run on
+the server of v6.1 itself (`replay.py --live`: its `said` and `gone` are the replay's on 159 takes of 159, 708 words).
+
+**The bench checked its own labels** (`exam_pizmon.py rivalpage`): the 46 "right" takes for which the server found
+another line fitting as well or better were checked against THAT line. 21: neither line heard; 12 unclear; 8 the
+filed line after all; **4 the other line** (pizmon 148 line 1, 34:18, 438:1, 69:0 — the archive's line times are off
+for that recording) and 1 with both lines in the clip. Those five are left out of every count below (154 takes).
+
+| sung lines, every word sung (154 takes, 686 words) | v6.0 | v6.1 | **v6.2** |
+|---|---|---|---|
+| words ticked | 43.6% | 58.9% | **63.4%** |
+| words called red | 14 | 5 | 5 |
+| takes with every word ticked | 16 | 46 | 55 |
+| "could not make out the words" | 40 | 33 | 30 |
+
+**Why a sung word is not ticked in v6.1.** Of 300 such words (all 159 takes), 246 are in takes under the tick's line
+guard (the rest of the line's best ear under .6): 79 takes of 159 — the level of a sung take is .31 / .46 / .60 /
+.78 / .93 at the 10th / 25th / 50th / 75th / 90th percentile, of a read one .69 at the 5th. 26 are words no ear
+heard, 28 rated and under the bar. With the guard simply off the same weights tick 78% — and that was the number I
+gave David as what a better guard could reach. It cannot:
+
+**The other lines of the pizmon as the witness.** The same 159 takes against ANOTHER line of the same pizmon
+(`exam_pizmon.py wline`, 158 takes; 145 share no word with the line sung). What tells the two apart, by take
+(AUC): the rival-line test (`take.rival.gain`: this line against the best other line the page sent) .945; the
+median whole-line test .88; the level the guard uses .87; the gap .85. By what the rival test says:
+
+| the rival test says | right takes (159) | their words ticked: v6.1 → guard off | wrong-line takes (158) | their words ticked: v6.1 → guard off |
+|---|---|---|---|---|
+| this line fits best (gain < −.05) | 79 (22 under the level guard) | 79% → 88% | 1 (pizmon 438: the filed line was wrong) | — |
+| about even | 56 (34) | 44% → 66% | 9 | 7% → 26% |
+| another line fits better (> .05) | 24 (23) | 20% → 45% | 148 | 7% → 27% |
+
+So the test is a safe witness only where it is sure — and it is sure for half of the right takes. A logistic over
+the take's facts (rival, the whole-line tests, gap, level, foreign consonants, the share of words not heard) does no
+better at the strict end (8-fold by pizmon: AUC .91–.94; with 1.3% of wrong lines let through, 52–59% of right ones
+against the rule's 50%).
+
+**v6.2** (`words.line_fits`, `MODEL['rival'] = -.05`, `MODEL['floor'] = .4`): the tick's number is also given where
+the rest of the line was heard at .4 or more AND the take fits this line better than every other line sent, by the
+margin. "Missing" stays behind the level guard alone: a hole needs a line that was heard, not only named. Under the
+floor the rival lines are not asked — a take of a line that is not among them fits "best" by chance (the haftarot
+reader's wrong-line takes: 8 of 120, at a level of .34). End to end, v6.1 → v6.2:
+
+- sung, right: words not ticked 41.1% → 36.6%; takes with one 70% → 64%; red 5 → 5;
+- sung, another line: nothing moves (its words ticked 8.4%; 5 takes of 153 with half or more — one a pair of lines
+  sung together, the others two short words of four);
+- sung, a word cut out (`exam_pizmon.py skip`, 111 counted): told 17% → 16% (v6.0: 18%), ticked 3.6% → 5.4% (4 → 6;
+  v6.0: 1) — **on a sung line a skipped word is told one time in six, in every version**;
+- read: Faraj with noise 6.4% → 5.3% not ticked, on a phone 2.0% → 1.9%; every planted exam and every wrong-line
+  exam as it was (the haftarot reader's wrong lines: its words ticked 14.9% → 15.2%);
+- October's rows: the sung archive's right words ticked 60.0% → 61.8%, its wrong lines as they were.
+
+Tried and left: the margin at +.05 (the "about even" takes too): sung right words not ticked 32.5%, but October's
+wrong-line takes with half their words ticked 3 → 6 of 72. No floor: 36.3% (nothing gained) and 7 cut words ticked.
+
+**What this says.** On sung lines the rules are near what these ears allow: 63 words in 100 ticked on a second
+hazzan's singing, a skipped word mostly "couldn't hear". The heads were taught on reading; a word carried over five
+notes is another sound. The next step for pizmonim is the ears, not the rule: teach the letter head on sung lines
+(the archive has line times for hundreds of recordings; David's standing word allows pizmonim.org's recordings for
+training and tuning — the download itself is still his to approve).
+
+Bench: `exam_pizmon.py wline` / `rivalpage`; `wordfit.py model ... rival= floor=` (written into `words.py` by
+`ship`); `rule_baseline.py` now gives the rated tallies the rival evidence of the rows; `t_words.py` checks the new
+guard (opens only above the floor and only with the witness; never opens "missing").

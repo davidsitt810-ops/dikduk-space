@@ -13,6 +13,11 @@ usage: exam_pizmon.py pairs <lyrics.json> <out pairs.json> [min lines=3]
        exam_pizmon.py skip <lyrics.json> <pairs.json> <mp3 dir> <name> <the right exam's name>
            the same takes with one word cut out (two letters or more, chosen at random, seeded by the take): its span
            from the server's own placement in the right run, a 10 ms crossfade at the join
+       exam_pizmon.py rivalpage <lyrics.json> <pairs.json> <mp3 dir> <name> <the right exam's name> [gain over=-0.05]
+           the bench checking its own labels: a "right" take for which the server found another line of the pizmon
+           fitting as well or better (take.rival) is checked against THAT line as the page. Most of its words ticked
+           there: the archive's line times are off for that recording, and the take is not the line it was filed as.
+           Rows get 'rivalpage' (the line tried) — no planted word: what was sung is the question
        exam_pizmon.py wline <lyrics.json> <pairs.json> <mp3 dir> <name> <the right exam's name>
            the same takes against ANOTHER line of the same pizmon (as many words, give or take two; seeded): its words,
            the hazzan's times for it — none of the page's words was sung. Rows get 'planted' (every word) and 'wline'
@@ -94,6 +99,13 @@ if __name__ == '__main__':
             if not cand: continue
             k2 = random.Random(r['per'] * 1000 + r['ps']).choice(sorted(cand))
             jobs.append({**jb, 'words': s['l'][k2], 'tb': lb[k2], 'wline': k2})
+        norm = lambda x: ' '.join(re.sub(r'[^\u05d0-\u05ea ]', ' ', x).split())
+        for r in (RIGHT.values() if cmd == 'rivalpage' else []):
+            jb = r['job']; s = S[jb['pid']]; lb = sync_lines(s, jb['b']); rv = (r['out'].get('take') or {}).get('rival') or {}
+            if rv.get('gain') is None or rv['gain'] <= float(sys.argv[7] if len(sys.argv) > 7 else -0.05) or not rv.get('line'): continue
+            cand = [k for k in sorted(lb) if k != jb['k'] and k < len(s['l']) and norm(s['l'][k]) == norm(rv['line'])]
+            if not cand: continue
+            jobs.append({**jb, 'words': s['l'][cand[0]], 'tb': lb[cand[0]], 'rivalpage': cand[0]})
         for r in (RIGHT.values() if cmd == 'skip' else []):
             TW = r['out']['take']['words']; cand = [j for j, t in enumerate(TW) if len(t.get('w') or '') >= 2 and t.get('t0') is not None and t['t1'] - t['t0'] >= .08]
             if len(TW) < 3 or not cand: continue
@@ -109,6 +121,7 @@ if __name__ == '__main__':
         pcm = clip(path, j['to'][0] - .25, j['to'][1] + .25); extra = {}
         if cmd == 'skip': pcm = cut_out(pcm, *j['skip_t']); extra = {'planted': [j['j']], 'skip_t': j['skip_t']}
         if cmd == 'wline': extra = {'planted': list(range(len(j['words'].split()))), 'wline': j['wline']}
+        if cmd == 'rivalpage': extra = {'rivalpage': j['rivalpage']}
         wav = wav_of(pcm)
         if DG: wav = DGM.degrade(wav, per * 1000 + ps, DG)
         try:
