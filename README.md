@@ -310,9 +310,10 @@ against the main one: words ticked 43.6% (v6.0) → 58.9% (v6.1) → 63.4%, word
 takes are under the tick's line guard (the level of a sung take is far under a read one's); where the rest of the
 line was heard at .4 or more AND the take fits this line better than every other line the page sent, the tick's
 number is now given all the same (`words.line_fits`) — on 153 sung takes of another line nothing moves. It is a
-small step, and the notes say why: the heads were taught on reading, and on sung lines the rules are near what these
-ears allow (a word cut out of a sung line is told one time in six, in every version). Server only: `embed.js` as it
-was.
+small step, and the notes say why: all three ears hear singing far less well than reading (a word's median score on
+the archive's own main recording .64–.66, on Rabbi Alouf's reading .91–.97) — the letter head too, though it was
+raised on the archive's sung lines — and on sung lines the rules are near what these ears allow (a word cut out of a
+sung line is told one time in six, in every version). Server only: `embed.js` as it was.
 
 
 - `GET /` — the lab page (record on the phone, see the word-by-word result, keep a scorecard).

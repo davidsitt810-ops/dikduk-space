@@ -70,6 +70,10 @@ read "Elohim", before and after).
     PRIOR=.02 OUT=gone.json python3 tools/bench/wordfit.py fit t.json     # the "missing" logistic (the said words weigh most)
     python3 tools/bench/wordfit.py model said.json gone.json model.json hear=.4 line=.6
     BRIEF=1 RATE=model.json RULESETS='said=.5,gone=.9;said=.7,gone=.9' python3 tools/bench/wordmarks.py samra_phone_B replx_phone_B
+    python3 tools/bench/wordfit.py model said.json gone.json model.json hear=.4 line=.6 rival=-.05 floor=.4   # v6.2: the tick's second guard
+    python3 tools/bench/exam_pizmon.py wline ...       # a sung take against ANOTHER line of its pizmon; rivalpage: the bench's own labels checked
+    python3 tools/bench/earlook.py pz_right pz_wline   # ear by ear: a said word against a word of another line (median, share at .6, AUC)
+    python3 tools/bench/earlook.py pz_right            # the take's words against the hazzan's own line, as the same ears heard it
 
 What the bench had to learn about its own plants (LAB_NOTES §44): the cut of a one-consonant word often misses it
 (such a planted word is not counted, and so short a word is never called missing); the two words next to a cut are

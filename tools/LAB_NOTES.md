@@ -2343,11 +2343,30 @@ reader's wrong-line takes: 8 of 120, at a level of .34). End to end, v6.1 → v6
 Tried and left: the margin at +.05 (the "about even" takes too): sung right words not ticked 32.5%, but October's
 wrong-line takes with half their words ticked 3 → 6 of 72. No floor: 36.3% (nothing gained) and 7 cut words ticked.
 
-**What this says.** On sung lines the rules are near what these ears allow: 63 words in 100 ticked on a second
-hazzan's singing, a skipped word mostly "couldn't hear". The heads were taught on reading; a word carried over five
-notes is another sound. The next step for pizmonim is the ears, not the rule: teach the letter head on sung lines
-(the archive has line times for hundreds of recordings; David's standing word allows pizmonim.org's recordings for
-training and tuning — the download itself is still his to approve).
+**What this says** (corrected the same day: the first version of this paragraph, and my message to David, said "the
+heads were taught on reading" — wrong for one of them). On sung lines the rules are near what these ears allow: 63
+words in 100 ticked on a second hazzan's singing, a skipped word mostly "couldn't hear". All three ears hear singing
+far less well than reading, and it is the singing more than the recording (`bench/earlook.py`: the take's words, and
+the hazzan's own line as the same ears heard it — `out.ref.words` of the kept answers):
+
+| a word of two consonants or more: median score (share at .6 or more) | phone ear | letter head | vowel head |
+|---|---|---|---|
+| Rabbi Alouf reading his own pasuk (the hazzan's side of 450 takes) | .91 (94%) | .94 (98%) | .97 (99%) |
+| Faraj Samra reading it, on a phone (the take) | .85 (85%) | .72 (75%) | .92 (93%) |
+| the archive's main recording singing its own line (the hazzan's side of the 154 sung takes) | .64 (54%) | .66 (60%) | .66 (61%) |
+| the second recording singing it (the take) | .50 (38%) | .44 (30%) | .53 (42%) |
+
+One ear alone tells a said word from a word of another line at AUC .93–.95 on read takes (Faraj on a phone; the
+haftarot reader .90–.94) and .77–.79 on sung ones (the best of the ears: .94 and .81). The phone ear and the base
+under the two heads were taught on read speech, by others. The letter head itself WAS raised on the archive's sung
+lines (§11, §19: 3,510 lines of every synced recording, nine pizmonim in ten held in — so most of these very
+recordings; the sung test flatters it if anything) and hears the main recording's singing no better than the phone
+ear, which never heard a pizmon (.66 against .64). So "teach the letter head more sung lines" is not the next step:
+that is what was done in October, on the frozen features of a model of read Arabic, and this is what it gives. What
+is left for pizmonim: an ear whose BASE knows singing (a model trained on songs as well as on speech; Whisper is the
+candidate — a download and a cost per check, David's to approve), or the base itself taught on sung lines (a GPU
+job, not this bench's). And one thing the sung test cannot say: how a student's own phone take compares with a
+second archive recording (old tapes, some with a room or instruments behind the voice).
 
 Bench: `exam_pizmon.py wline` / `rivalpage`; `wordfit.py model ... rival= floor=` (written into `words.py` by
 `ship`); `rule_baseline.py` now gives the rated tallies the rival evidence of the rows; `t_words.py` checks the new
