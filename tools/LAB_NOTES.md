@@ -2483,3 +2483,29 @@ Other settings, out of fold (said words ticked / certain cuts ticked of 62 / cer
 planted words three times each instead of eight, 74.4% / 4 / 10; five times, 73.0% / 3 / 9; the bar at 1%, 70.5% /
 2 / 10 (no hole rule); the sung logistic as the tick's ONLY number on a sung line, 65.9% / 1 / 5; no hole rule,
 72.8% / 2 / 10; the planted words of doubtful placement in the fit too, 69.4% / 1 / 7.
+
+**The same sung takes through a phone, and in another voice** (three lines of each pizmon, 82 right takes; `DEGRADE`
+on the take only — the hazzan stays as he is; the pitch shift moves the formants with it: a crude other voice):
+
+| the take | said words ticked: v6.2 | **v6.3** (out of fold) | a said word's likeness to the hazzan (median) | its best ear |
+|---|---|---|---|---|
+| as it is | 61.7% | **68.8%** | .50 | .64 |
+| as a phone in a room sends it (echoes, noise 20 dB under, Opus 24 kb/s) | 51.0% | **60.2%** | .48 | .54 |
+| four semitones up | 43.4% | **52.0%** | .42 | .49 |
+| four semitones down | 35.5% | **41.4%** | .39 | .47 |
+
+The phone costs the ears a tenth of their level and the likeness almost nothing; another voice costs both. Takes of
+another line through the phone (81): its words ticked 5.7% (v6.2) and 7.3% (v6.3) where the page does not say "not
+this line" — less than as recorded (7.5% and 9.7%).
+
+**The real server.** The dev server of this branch: the likeness it sends is the lab's to the third decimal (699
+words of 159 takes: median difference 0, the largest .09), every ear's number on those takes is what the server of
+v6.1 gave (721 of 721 words), and its `said` and `gone` are the replay's on every word (26 of 26 sung takes, 130
+words; `replay.py --live`). The page tests on Tehillim (`t_rule.py`, `t_canthear.py`, `t_wrongline.py`) as before.
+
+**Not done, and next.** (1) The same comparison with another model's frames: any network's hidden layer can be laid
+against the hazzan's this way — the Arabic model's (already computed for every take), and above all a model raised
+on songs as well as speech (Whisper's encoder: a download and a second or two a check; David's to approve).
+(2) The likeness on READ lines: the server sends it for Tehillim too (a reader against Rabbi Alouf's pasuk) and no
+rule reads it yet. (3) A scan of the archive's line times with it (above). (4) David's own sung takes: a second
+hazzan's old tape is not a student's phone.
