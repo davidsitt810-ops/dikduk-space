@@ -205,10 +205,13 @@ when it comes with a hazzan and WITHOUT nikud; a line sent with `nikud` is judge
 - New in the result: `like: [{like, c, st, t0, t1}]`, one per word — the word against the hazzan's own sound
   (0 to 1; `st`: how long the visitor took over the word against the hazzan; `t0`, `t1`: where the word is in the
   take by that comparison). The embed does not read it; the lab page's details show it.
-- **For the site's data**: the checker found lines whose times are off by a line, in second recordings (pizmon 153
-  lines 3 and 4, 389 line 0, 148 line 1, 34 line 18, 438 line 1, 69 line 0, 220 line 12) and in MAIN recordings
-  (the hazzan's clip is not the line's words: 45 line 2, 260 lines 1 and 5, 220 line 3, 69 line 17, 20 line 4). On
-  such a line a visitor hears, and is measured against, the wrong clip. A scan of the whole archive is possible.
+- **For the site's data** (line numbers count from 0, as in `lyrics.json`): the checker found lines whose times are
+  off by a line. Checked both ways, in second recordings: pizmon 153 lines 3 and 4 (they hold lines 4 and 5), 389
+  line 0 (line 1), 148 line 1, 34 line 18, 438 line 1, 69 line 0; 220 line 12 holds two lines. Probable, in MAIN
+  recordings — the ears find almost none of the line's words in the hazzan's own clip: 220 line 3, 260 lines 1 and
+  5, 69 line 17, 20 line 4, and 45 line 2 (a singer who has that line's words sounds like the hazzan's clip of line
+  1). On such a line a visitor hears, and is measured against, the wrong clip. Only 32 pizmonim were looked at; a
+  scan of the whole archive is possible (a job of some hours on the checker's machine).
 
 ## v6.2 (on branch `v62`, NOT merged: it waits for David's word)
 
