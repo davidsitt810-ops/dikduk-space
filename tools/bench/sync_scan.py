@@ -22,7 +22,7 @@ same clip under the label of the line before or after = a time off by one line; 
 import sys, os, json, hashlib, subprocess, time, collections
 HERE = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, HERE); sys.path.insert(0, os.path.dirname(os.path.dirname(HERE)))
 import numpy as np
-SR = 16000; NEAR = 2; MIN_S = 1.5; MAX_S = 30.0
+SR = 16000; NEAR = 2; MIN_S = 1.5; MAX_S = 30.0; WIN_PAD = 1.0; WIN_MIN = 6.0
 
 def events(s, f):
     """a recording's sync events as the page and the server read them -> [{'e', 'k', 't0', 't1', 'first'}]
@@ -55,10 +55,19 @@ class Whisper:
         torch.set_num_threads(threads); self.torch = torch; name = 'openai/whisper-' + size
         self.fe = WhisperFeatureExtractor.from_pretrained(name); self.tok = WhisperTokenizer.from_pretrained(name, language='he', task='transcribe')
         self.m = WhisperForConditionalGeneration.from_pretrained(name).eval(); self.pre = list(self.tok.prefix_tokens); self.eot = self.tok.eos_token_id; self._t = {}
-        self.null = self.encode(np.zeros(SR * 2, dtype=np.float32))
-    def encode(self, x):
-        inp = self.fe(x[:int(MAX_S * SR)], sampling_rate=SR, return_tensors='pt')
-        with self.torch.inference_mode(): return self.m.model.encoder(inp.input_features).last_hidden_state
+        self.full = os.environ.get('WINDOW') == 'full'; self.null = self.encode(np.zeros(SR * 2, dtype=np.float32), True)
+    def encode(self, x, full=None):
+        """the encoder's last layer for a clip. Whisper's window is 30 s (a shorter clip is padded with silence), so a 5-second line costs as
+           much as a 30-second one; here the window is cut to the clip plus WIN_PAD of that silence (at least WIN_MIN) and the encoder's own
+           layers are run on the shorter input: three times faster, and the scan's margins come out the same (r = .96-.98 with the full
+           window's on 120 sung clips, the same sign on 98-100%, the off-by-one AUC .989 against .988: LAB_NOTES §49). WINDOW=full: as made"""
+        torch = self.torch; x = x[:int(MAX_S * SR)]; feat = self.fe(x, sampling_rate=SR, return_tensors='pt').input_features; enc = self.m.model.encoder
+        with torch.inference_mode():
+            if self.full if full is None else full: return enc(feat).last_hidden_state
+            n = int(min(feat.shape[-1], max(WIN_MIN * 100, np.ceil(len(x) / 160) + WIN_PAD * 100))); n += n % 2
+            h = torch.nn.functional.gelu(enc.conv1(feat[:, :, :n])); h = torch.nn.functional.gelu(enc.conv2(h)).permute(0, 2, 1); h = h + enc.embed_positions.weight[:h.shape[1]]
+            for layer in enc.layers: h = layer(h, None, None)[0]
+            return enc.layer_norm(h)
     def toks(self, w):
         if w not in self._t: self._t[w] = self.tok.encode(' ' + w, add_special_tokens=False)
         return self._t[w]
