@@ -194,6 +194,14 @@ Base: `https://davidsitt-pizmonim-dikduk.hf.space`. All JSON, CORS `*`. No keys.
   site's copy of `embed.js` needs copying again** (one number in its rule); if the site loads it from jsDelivr
   `@main`, it updates by itself once v5.6 is merged.
 
+## v6.2 (on branch `v62`, NOT merged: it waits for David's word)
+
+Server only — **nothing for the site to do**, `embed.js` is the file of v6.1. On a sung pizmon line a few more of the
+words that were sung get their tick (154 sung lines of the archive, a second hazzan against the main recording:
+words ticked 59 → 63 in 100; red "missing" 5 of 686 words, as in v6.1). Read Tehillim as in v6.1. What to expect of
+sung lines either way: the checker hears singing much less well than reading, so a sung line shows more grey
+"couldn't hear" tiles than a read one — and almost never a false "missing" (LAB_NOTES §45).
+
 ## v6.1 (merged Dec 9: David said merge)
 
 David, Nov 26: *"only tell me i didnt say a word if u know i didnt say it your wrong with that alot"*.
