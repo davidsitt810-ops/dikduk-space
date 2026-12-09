@@ -13,6 +13,9 @@ usage: exam_pizmon.py pairs <lyrics.json> <out pairs.json> [min lines=3]
        exam_pizmon.py skip <lyrics.json> <pairs.json> <mp3 dir> <name> <the right exam's name>
            the same takes with one word cut out (two letters or more, chosen at random, seeded by the take): its span
            from the server's own placement in the right run, a 10 ms crossfade at the join
+       exam_pizmon.py wline <lyrics.json> <pairs.json> <mp3 dir> <name> <the right exam's name>
+           the same takes against ANOTHER line of the same pizmon (as many words, give or take two; seeded): its words,
+           the hazzan's times for it — none of the page's words was sung. Rows get 'planted' (every word) and 'wline'
 env:   DK_URL (the server), DK_LAB_V (where exams are kept), DEGRADE=phone|noisy|<parts> (the take as a phone sends it)
 The recordings (the second ones; the server fetches the hazzan's itself) are read from <mp3 dir>/<file name>: fetched
 there beforehand, with David's leave — nothing here downloads."""
@@ -84,7 +87,14 @@ if __name__ == '__main__':
         for l in open(os.path.join(OUT, f'exam_{sys.argv[6]}.full.jsonl'), encoding='utf-8'):
             try: r = json.loads(l); RIGHT[(r['per'], r['ps'])] = r
             except ValueError: pass
-        for r in RIGHT.values():
+        BY = {p['pid']: p for p in PAIRS}
+        for r in (RIGHT.values() if cmd == 'wline' else []):
+            jb = r['job']; s = S[jb['pid']]; lb = sync_lines(s, jb['b']); nw = len(jb['words'].split())
+            cand = [k for k in lb if k != jb['k'] and k < len(s['l']) and s['l'][k].strip() and s['l'][k].strip() != jb['words'].strip() and abs(len(s['l'][k].split()) - nw) <= 2]
+            if not cand: continue
+            k2 = random.Random(r['per'] * 1000 + r['ps']).choice(sorted(cand))
+            jobs.append({**jb, 'words': s['l'][k2], 'tb': lb[k2], 'wline': k2})
+        for r in (RIGHT.values() if cmd == 'skip' else []):
             TW = r['out']['take']['words']; cand = [j for j, t in enumerate(TW) if len(t.get('w') or '') >= 2 and t.get('t0') is not None and t['t1'] - t['t0'] >= .08]
             if len(TW) < 3 or not cand: continue
             j = random.Random(r['per'] * 1000 + r['ps']).choice(cand)
@@ -98,6 +108,7 @@ if __name__ == '__main__':
         if not os.path.exists(path): errs += 1; print('  not at hand:', j['o'], flush=True); continue
         pcm = clip(path, j['to'][0] - .25, j['to'][1] + .25); extra = {}
         if cmd == 'skip': pcm = cut_out(pcm, *j['skip_t']); extra = {'planted': [j['j']], 'skip_t': j['skip_t']}
+        if cmd == 'wline': extra = {'planted': list(range(len(j['words'].split()))), 'wline': j['wline']}
         wav = wav_of(pcm)
         if DG: wav = DGM.degrade(wav, per * 1000 + ps, DG)
         try:
