@@ -34,7 +34,8 @@ RW = [{'t0': i * .6, 't1': (i + 1) * .6} for i in range(4)]   # thirty frames a 
 ref = {'feat': LK.feat(voice(line(flat), 0.0)), 'lp': [-1.0, -1.5, -1.2, -0.8], 'lp0': [-4.0, -4.5, -3.9, -5.0]}
 take = {'feat': LK.feat(voice(line(flat), 1.5)), 'lp': [-1.2, -1.4, -1.0, -1.1], 'lp0': [-4.0, -4.5, -3.9, -5.0]}
 F = WH.facts(take, ref, np.ones(120, dtype=np.float16), 0.02, RW)
-check('facts: g, gh, lp and like, one per word', all(len(F[k]) == 4 for k in ('g', 'gh', 'lp', 'like')), {k: len(v) for k, v in F.items()})
+check('facts: g, gh, lp and like, one per word', all(len(F[k]) == 4 for k in ('g', 'gh', 'lp', 'like')), {k: (len(v) if isinstance(v, list) else v) for k, v in F.items()})
+check('facts: the size of the Whisper that heard the take goes along', WH.facts({**take, 'size': 'small'}, ref, np.ones(120, dtype=np.float16), 0.02, RW)['size'] == 'small' and F['size'] is None)
 check('facts: g is the take\'s gain, gh the hazzan\'s own', F['g'] == [2.8, 3.1, 2.9, 3.9] and F['gh'] == [3.0, 3.0, 2.7, 4.2], (F['g'], F['gh']))
 check('facts: the same line in another voice is like the hazzan word by word', all(d['like'] is not None and d['like'] > .6 for d in F['like']), F['like'])
 check('facts: like carries like, c and st only', all(set(d) == {'like', 'c', 'st'} for d in F['like']), F['like'][0])

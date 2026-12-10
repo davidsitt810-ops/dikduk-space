@@ -83,7 +83,7 @@ class Ear:
         """what encode() gave for a clip, and the line's words as Whisper is asked for them (app.whisper_words: the Name
            by its sound) -> {'feat': the layer's frames as like.feat keeps them (n, DIM) float16, 'lp': [...], 'lp0': [...]}"""
         last, mid = enc
-        return {'feat': LK.feat(mid), 'lp': self.words(last, words), 'lp0': self.words0(words)}
+        return {'feat': LK.feat(mid), 'lp': self.words(last, words), 'lp0': self.words0(words), 'size': self.size}
 
     def hear(self, x, words):
         """a clip and its line's words -> heard(); None when the clip is longer than Whisper's window (or has no sound to speak of)"""
@@ -105,10 +105,10 @@ def sound_at(nb, spf_ref, n):
 def facts(take, ref, nb, spf_ref, ref_words):
     """take, ref: what hear() gave for the take and for the hazzan's line; nb, spf_ref: the hazzan's sound per frame of
        the phone model and that model's seconds per frame; ref_words: the hazzan's words with their times in his line
-       -> {'g': what the sound adds to each word in the take, 'gh': the same in the hazzan's own line, 'lp': the
-           take's log-probabilities, 'like': per word {'like', 'c', 'st'} on Whisper's frames}"""
+       -> {'size': which Whisper heard it, 'g': what the sound adds to each word in the take, 'gh': the same in the
+           hazzan's own line, 'lp': the take's log-probabilities, 'like': per word {'like', 'c', 'st'} on Whisper's frames}"""
     lk = LK.against(take['feat'], ref['feat'], sound_at(nb, spf_ref, ref['feat'].shape[0]), SPF, SPF, ref_words)
-    return {'g': gains(take['lp'], take['lp0']), 'gh': gains(ref['lp'], ref['lp0']), 'lp': [None if v is None else round(v, 3) for v in take['lp']],
+    return {'size': take.get('size'), 'g': gains(take['lp'], take['lp0']), 'gh': gains(ref['lp'], ref['lp0']), 'lp': [None if v is None else round(v, 3) for v in take['lp']],
             'like': [{k: d.get(k) for k in ('like', 'c', 'st')} for d in lk]}
 
 

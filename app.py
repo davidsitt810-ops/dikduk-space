@@ -1189,7 +1189,7 @@ def ref_wh(E, f, t0, t1, words, want_emb=False, nikud=None):
        longer than Whisper's window"""
     key = ref_key(f, t0, t1, words, want_emb, nikud); p = f'{key[:-5]}.wh_{E.size}.npz'; num = lambda a: [None if np.isnan(v) else float(v) for v in a]
     if os.path.exists(p):
-        with np.load(p) as z: return {'feat': z['feat'], 'lp': num(z['lp']), 'lp0': num(z['lp0'])}
+        with np.load(p) as z: return {'feat': z['feat'], 'lp': num(z['lp']), 'lp0': num(z['lp0']), 'size': E.size}
     h = E.hear(ref_seg(f, t0, t1), whisper_words(words))
     if h is None: return None
     arr = lambda v: np.array([np.nan if a is None else a for a in v], dtype=np.float32); tmp = f'{p}.{os.getpid()}.part.npz'

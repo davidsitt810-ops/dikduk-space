@@ -189,6 +189,9 @@ F6 = WD.take_facts(answer(sung)['take']['words'], None, None, None, -.1, wh_of([
 need(F6[0]['wg'] == 3.0 and F6[0]['m_wg'] == 1.0 and F6[2]['wg'] is None and F6[0]['wgh'] == 3.0 and F6[0]['wlp'] == -1.0 and F6[0]['wl'] == .7 and F6[0]['m_wl'] == .5 and F6[4]['wlc'] == .15 and F6[1]['wlst'] == 1.0,
      'the facts of a word: what the sound adds to it, the take\'s other words\' (the median), the hazzan\'s own, its frames against his', F6[0])
 need(all(F5[0].get(k) is None for k in ('wg', 'm_wg', 'wgh', 'wlp', 'wl', 'm_wl', 'wlc', 'wlst')), 'an answer without Whisper: none of its facts', {k: F5[0].get(k) for k in ('wg', 'wl')})
+F7 = WD.take_facts(answer(sung)['take']['words'], None, None, None, -.1, {**wh_of([3.0, 2.0, None, 1.0, -0.5], [.7, .5, None, .6, .2]), 'size': 'base'})
+need(F7[0]['wg'] is None and F7[0]['wl'] is None and WD.take_facts(answer(sung)['take']['words'], None, None, None, -.1, {**wh_of([3.0] * 5, [.7] * 5), 'size': WD.WH_SIZE})[0]['wg'] == 3.0,
+     'the facts of another Whisper than the one the weights were fitted on (DK_WHISPER=base) are not read; the fitted size\'s are', F7[0]['wg'])
 def sungw_words(likes, g, wl, rival=-.02, notes=None, rows=None, st=None):
     a = answer(rows or sung, notes=notes, vow=[2] * 5 if notes is not None else None); a['take']['rival'] = {'gain': rival}
     a['like'] = [{'like': v, 'c': round(v - .05, 3), 'st': (st or [1.0] * 5)[i]} for i, v in enumerate(likes)]

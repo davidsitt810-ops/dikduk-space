@@ -202,8 +202,8 @@ it): asked how likely each of the line's words is given the visitor's sound. Of 
 sang, 83 in 100 are ticked (v6.3: 71); a sung word called "missing": 3 in 677, as before. A word that was skipped
 is ticked a little more often than before (4 of 62 against 1). It needs from the site what v6.3 needs: the hazzan's
 recording and the line's times with every check of a pizmon line, and NO `nikud` on a sung line.
-- New in the result, on sung lines: `wh: {g: [...], gh: [...], lp: [...], like: [{like, c, st}]}`, one entry per
-  word — `g`: what the sound adds to the word (nats; a sung word about +2.5, a word that is not there about 0),
+- New in the result, on sung lines: `wh: {size, g: [...], gh: [...], lp: [...], like: [{like, c, st}]}`, one entry
+  per word — `g`: what the sound adds to the word (nats; a sung word about +2.5, a word that is not there about 0),
   `gh`: the same in the hazzan's own line, `like`: the word against the hazzan on Whisper's frames. The embed does
   not read it. `wh_err` when Whisper failed on a take (the check is then v6.3's).
 - `/health` → `ears.whisper`: `{size: "small", ...}` once it is loaded (a minute or more after the server's start,

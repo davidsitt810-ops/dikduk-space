@@ -63,6 +63,8 @@ def _lk(LK, i, k='like'):
     d = LK[i] if LK and i < len(LK) else None
     return d.get(k) if isinstance(d, dict) else None
 
+WH_SIZE = 'small'   # the Whisper whose facts MODEL['sungw'] was fitted on (wh.py: DK_WHISPER); another size's facts are not read
+
 def _wh(WH, k, i):
     v = (WH or {}).get(k)
     return v[i] if isinstance(v, list) and i < len(v) else None
@@ -85,6 +87,7 @@ def take_facts(TW, F=None, VN=None, LK=None, gain=None, WH=None):
     best3 = [max([v for v in (t.get('skel'), t.get('hskel'), t.get('vskel')) if v is not None], default=None) for t in TW]   # (the three that need no hazzan)
     best = [max([v for v in (best3[i], _fit(F, i)) if v is not None], default=None) for i in range(n)]
     lk = [_lk(LK, i) for i in range(n)]
+    if WH and (WH.get('size') or WH_SIZE) != WH_SIZE: WH = None   # (a server run with another Whisper: its numbers are on another scale)
     wg = [_wh(WH, 'g', i) for i in range(n)]; wl = [_lk((WH or {}).get('like'), i) for i in range(n)]
     out = []
     for i, t in enumerate(TW):
