@@ -2712,3 +2712,58 @@ The said words that are still called missing were looked at with Whisper's facts
 nothing either (−0.2 to +0.1 nats, in takes whose other words get +1 to +4) — Whisper does not hear them, the
 ears do not, and they may not have been sung at all (a second recording does not always sing every word the main
 one does; a clip may begin a word late). No veto of "missing" by Whisper was built on them.
+
+## 49. Are the archive's line times right? A scan of every timed line (Dec 9, evening)
+
+The checker cuts the hazzan's line by the site's sync events — the first event of the line, up to the next event
+(`app.sync_lines`). An event that points at the line before or after hands the student ANOTHER line as his hazzan,
+and the sung exams met such clips one at a time, by ear (§45, §46: eight second-recording takes and six probable
+clips of main recordings, in 32 pizmonim). David, Dec 9: scan them all. The synced recordings came from
+pizmonim.org into the bench (1,121 files of 445 pizmonim; **2.7 GB** — I had told him "roughly 1.2 GB": the files
+are the ones asked about, the size was my guess from a sample and it was wrong); nothing of them is published.
+16,649 line events.
+
+**The method** (`bench/sync_scan.py`). Two ears, each asked the same question of an event's clip — do the words
+of the event's own line fit this sound better than the words of the lines around it (two each side; a line with
+the same words is not a rival)?
+1. *Whisper* (base, the bench only) hears every clip: per line the mean over its words of what the sound adds to
+   them (§48's `wg`). The margin is the own line's number less the best neighbour's. Where a neighbour wins, every
+   line of the pizmon is scored once more (a line farther off may be the one). The own line is also kept word by
+   word (a first or last word the sound adds nothing to: a time a little late or early).
+2. *The phone ear* (the server's own; `srvtext.py` reads `app.py`'s consonant skeletons without loading the
+   server) gives the second opinion wherever Whisper's margin is under zero: the best CTC path of the own line
+   against its neighbours', per frame.
+An event is doubted for **another line** when both margins are under their bars (Whisper −0.3, the phone ear
+−0.02), or when a line farther off beats the own one on both; **sure** when both ears name the same line. Two more
+kinds are counted: a clip **too short** to hold a line (under 1.5 s — a fact, not a judgement), and a line **not
+heard** (the sound adds nothing to its words, by Whisper alone: one ear, and it hears a choir or a loud band
+poorly — counted, not listed as a finding).
+
+**What the margins are worth** was measured before the scan, on the sung exam's clips, where every line of the
+pizmon was scored on each clip (151 second-recording takes and their 151 hazzan lines from main recordings — the
+six clips already known as probably mis-timed left out of the "right" side): a clip under its own label is a
+right time; the same clip under the label of the line before or after is a time off by one line.
+
+| | the clip's own line is first among its neighbours | off-by-one against right: AUC | found at 1% / 2% / 5% false |
+|---|---|---|---|
+| the phone ear, main-recording clips | 86.8% | .976 | 47 / 53 / 94% |
+| Whisper base, main-recording clips | 91.4% | **.993** | 82 / 89 / 94% |
+| the phone ear, second recordings | 88.7% | .967 | 23 / 57 / 85% |
+| Whisper base, second recordings | 90.7% | **.988** | 80 / 89 / 95% |
+
+Both ears must say so (Whisper < −0.3 and the phone ear < −0.02): 87% of the off-by-one found on main-recording
+clips and 2.8% of the "right" ones flagged (4 of 145 — and those four are three lines of one pizmon and one more,
+which may well be off themselves); on second recordings 80% found, none of 151 right ones flagged. (Alone, either
+ear prefers a neighbour on one right clip in ten: singing is hard to hear, and no single ear makes a list.)
+The line not heard: the sound adds less than nothing to the own line's words on 2.8% of the right main-recording
+clips and 6.0% of the second recordings' — too many for a finding by one ear.
+
+**The window.** Whisper's encoder is made for 30 seconds, so a 5-second line costs what a 30-second one does:
+1.45 s a clip on one thread. Cut to the clip (+1 s, at least 6 s): 0.49 s, and the same verdicts — the two margins
+on 120 clips r = .98 (main recordings) and .96 (second), the same sign on 100% and 98%, off-by-one AUC .989 and
+.981 against .988 and .988. The scan runs on the cut window, as two processes of one thread (two small models side
+by side use two cores better than one model on two threads).
+
+**Caveat kept:** the scan asked Whisper for the Name as it is written (יי), which it cannot find in the sound
+(§48) — a line that ends in the Name loses a little of its own margin; the bars are far enough for one word in a
+line, but a two-word line with the Name is the weakest case.

@@ -247,7 +247,8 @@ def cmd_report(ly, OUT, out_json=None, out_md=None):
     print(f'  "another line" events are in {len(byrec)} recordings; three or more in {sum(v >= 3 for v in byrec.values())}; the most: ' + ', '.join(f'{k[0]} {k[1]} ({byrec[k]} of {nev[k]})' for k in worst))
     lines_chk = {(rec['pid'], r['k']) for rec, r in ev if chk(rec, r)}; bad_chk = {(x['pid'], x['k']) for x in F if c(x) and x['kind'] in ('other', 'short')}
     print(f'  lines the checker can be asked about with the main recording: {len(lines_chk)}; with a clip that holds another line or is too short: {len(bad_chk)} ({100 * len(bad_chk) / max(1, len(lines_chk)):.1f}%)')
-    if out_json: json.dump({'bars': {'whisper': W_BAR, 'phone': P_BAR, 'far': [FAR_W, FAR_P], 'short_s': MIN_S}, 'recordings': len(R), 'events': len(ev), 'heard': len(heard), 'findings': F}, open(out_json, 'w', encoding='utf-8'), ensure_ascii=False, indent=0)
+    if out_json: json.dump({'bars': {'whisper': W_BAR, 'phone': P_BAR, 'far': [FAR_W, FAR_P], 'short_s': MIN_S}, 'recordings': len(R), 'pizmonim': len({r['pid'] for r in R}), 'events': len(ev), 'heard': len(heard),
+                            'checker_lines': len(lines_chk), 'checker_bad': len(bad_chk), 'findings': F}, open(out_json, 'w', encoding='utf-8'), ensure_ascii=False, indent=0)
     if out_md:
         tm = lambda t: f'{int(t // 60)}:{t % 60:04.1f}'
         with open(out_md, 'w', encoding='utf-8') as fh:
