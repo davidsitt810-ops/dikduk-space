@@ -3044,10 +3044,7 @@ and this section together:
   push checks (compile, `t_static`, `t_parity` 1737/1737, `fuzz3`, `t_trust`, `t_name`, `t_words`, `t_like`, `t_wh`,
   `t_score`, `rule_baseline`): all good.
 
-**Not done.** The fourth pick, vowel notes on Pizmonim lines: a sung line has no nikud, so there is nothing to hold
-the student's vowels against but the hazzan's own, and nobody has counted how the vowel ear does on singing. It
-needs either pointed text for the pizmonim (a source to fetch: David's call) or a count of the hazzan-against-hazzan
-notes on the sung exams' kept answers (nothing to fetch). Per-word doubt of a hazzan clip (a clip that is half a
+**Not done.** The fourth pick, vowel notes on Pizmonim lines: counted in §52, not built. Per-word doubt of a hazzan clip (a clip that is half a
 line, a word he sings differently from the page) was left for later: the guard is one number for the whole clip. The
 swap test on sung lines with no hazzan calls a two-word line "out of order" on 1 right take of 151 (two of the five
 false "missing" there); no sung exam has swapped words to measure a change against.
@@ -3057,3 +3054,36 @@ The lab's scripts behind §50 and §51 (kept with the bench's other files, `lab_
 `wclip_eval.py`, `wclip_plant.py`, `live5.sh`, `live5b.sh`, `live5c.sh`, `live5cmp.py`, `live5d.py`, `vmiss.py`,
 `vph.py`, `vph_fit.py`, `vph_ctx.py`, `vph_hataf.py`; the fitted model `model_v65.json` (`sungn.json`,
 `folds_sungn.json`).
+
+## 52. Vowel notes on a sung line: counted for the first time (Dec 10 — nothing built)
+
+David's fourth pick. A pizmon has no nikud (none of the site's 445 texts has: `lyrics.json` carries `ln` for
+Tehillim alone), so on a sung line the student's vowels are held against the HAZZAN's — the vowel head's slots for
+the take against its slots for his line (`vowels.compare_aligned`), shown when the take passes the gate
+(`rule.note_shown`: a line without nikud has no trust number). Nobody had counted what that says (§43: "there is no
+planted exam for a sung line").
+
+`lab/w/sungv.py`, the 151 right takes of the sung exam (a second hazzan singing the same line: by the text, the same
+vowels — every note is false), and a planted difference made the way the Tehillim plants are, in the reference and
+not in the audio: one clear vowel slot of the hazzan's rewritten as another vowel (e→i, i→e, a→e, o→u, u→o; one a
+take), so the student "sang another vowel than the hazzan" there.
+
+- **On right words the vowel ear makes 236 notes — 35 for every 100 words.** Two voices and a melody: either slot
+  list can be the one that is off. The phone ear "agrees" with 107 of them (it mishears singing the same way), has
+  nothing at 76, contradicts 28.
+- A planted difference gets a note at its slot 90 times in 151 (naming the hazzan's real vowel 77 times).
+- **Today's page** (the take's gate: 20 of the 151 takes pass): 28 false notes on right words — 4 for every 100
+  right words over all takes, about one word in four on the takes where vowel notes show at all — and 9% of the
+  planted differences told.
+- **No fact tells the true ones.** A logistic as `TRUST_W` (the slot, the word's two scores, the phone ear's
+  opinion), and the same with the word's likeness to the hazzan, Whisper's opinion of it and the take's gate, out of
+  fold: planted differences told at 1 false note per 100 right words (the level of read Tehillim): 5%; at 2: 7–11%;
+  at 8: 21–24%.
+
+So a vowel note on a sung line is, today, wrong far more often than right, and nothing at hand can sort them. What
+would: a vowel ear that has heard singing (labelled sung vowels: pizmon recordings with pointed text — neither is
+in the project), or pointed text at least, which would take the hazzan's noisy half out of the comparison and let
+the plants of §39 run on sung takes. Until then the honest page says nothing about vowels on a sung line; the
+server could simply not send `vowels` where a line has no nikud (the pages then show no vowel note and no "not
+checked" line there — no change to the embed). Asked of David, not done.
+
