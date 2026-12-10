@@ -2651,7 +2651,7 @@ the padding's silence, at least 6 s; the encoder's own layers on the shorter inp
   Whisper reads words, and is asked for them with their final letters (לך, not לכ — a test caught the first run of
   the facts being made with `he_letters`).
 
-### v6.4 (on branch `v64`, not merged): Whisper in the server, and the sung logistic fitted with its facts
+### v6.4 (merged Dec 9: David said merge): Whisper in the server, and the sung logistic fitted with its facts
 
 `wh.py` is the ear (the model loaded beside the server's start; `DK_WHISPER=small | base | off`; a check that comes
 before it is there, a clip over 30 s, a server without it: answered as v6.3). On a sung line with a hazzan —
@@ -2842,3 +2842,12 @@ The lab's scripts behind these two sections (not general enough for `tools/bench
 `livecmp4.py` — kept with the bench's other files (`lab_w_scripts_dec9b.tgz`), with the scan's raw answers
 (`scan_dec9.tgz`: one file per recording, both ears) and the fitted models (`model_v64.json`, `sungw.json`,
 `folds_sungw.json`).
+
+**David, Dec 9, night** (three taps): **merge v6.4** — it is `main` from this commit on (his part is still
+`update.sh` on the Mac, which runs 5.7; the Mac fetches Whisper small by itself, 1 GB, beside its start). **The scan's
+list: "not sure what to do, help"** — so the page opens on ten of the sure findings among the checker's clips, one
+a recording, drawn at random (a sample that grades the scan's "sure"; his taps are read back from the page's
+store), and nothing goes to the site chat before that. **Next: all four** — missed vowels, a guard against a
+hazzan clip that is not its line, sung lines with no hazzan, vowel notes on Pizmonim lines. The order taken: the
+sung logistic with no hazzan first (the guard needs it: a line whose hazzan clip is set aside is a line with no
+hazzan), then the guard, then the vowels. Next: §50.

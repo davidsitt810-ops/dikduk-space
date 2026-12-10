@@ -194,7 +194,7 @@ Base: `https://davidsitt-pizmonim-dikduk.hf.space`. All JSON, CORS `*`. No keys.
   site's copy of `embed.js` needs copying again** (one number in its rule); if the site loads it from jsDelivr
   `@main`, it updates by itself once v5.6 is merged.
 
-## The archive's line times: a scan of all of them (Dec 9; on branch `v64` with v6.4)
+## The archive's line times: a scan of all of them (Dec 9; merged with v6.4)
 
 Every timed line of every synced recording was listened to (1,121 recordings, 16,649 line events), by two different
 ears, each asked: do the words of THIS line fit this clip better than the words of the lines around it?
@@ -213,7 +213,7 @@ ears, each asked: do the words of THIS line fit this clip better than the words 
   after it.
 - This replaces the short list under v6.3 below (those 32 pizmonim were the first look).
 
-## v6.4 (on branch `v64`, NOT merged — nothing to do until David says merge)
+## v6.4 (merged Dec 9: David said merge)
 
 Server only — **nothing for the site to do**, `embed.js` is still the file of v6.1. On a sung pizmon line the
 checker gets a fourth ear, OpenAI's Whisper (the "small" model, on the checker's own server — no recording leaves

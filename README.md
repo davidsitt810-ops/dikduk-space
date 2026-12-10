@@ -333,7 +333,7 @@ exam plants replaced words and knows which of its plants are certain; three more
 wrong line — by sound — and left out; and some of the site's line times are off by a line in main recordings too
 (§46). Server only: `embed.js` as it was; the lab page's details show each word's likeness.
 
-v6.4 (Dec 9, on branch `v64` — NOT merged: David decides): **Whisper as a fourth ear on sung lines** (LAB_NOTES
+v6.4 (Dec 9; merged: David said merge): **Whisper as a fourth ear on sung lines** (LAB_NOTES
 §48). OpenAI's Whisper (small; Apache-2.0) reads Hebrew, so it can be asked what none of the three ears can: handed
 the line's own words, how likely is each GIVEN THE SOUND — against how likely the words alone make it. What the
 sound adds to a word (`wg`) tells a sung word that was said from another line's at AUC .90 (the best ear .81, the
@@ -350,7 +350,7 @@ semitones down 41.4% → 65.7%, up 52.0% → 70.8%; a hazzan the fit never heard
 bar. Read lines (nikud) are not asked. Server only: `embed.js` as it was; the lab page's details show Whisper's
 two numbers per word.
 
-The archive's line times, scanned (Dec 9, on branch `v64`; LAB_NOTES §49; `bench/sync_scan.py`). The checker cuts
+The archive's line times, scanned (Dec 9; LAB_NOTES §49; `bench/sync_scan.py`). The checker cuts
 the hazzan's line by the site's sync events, and some events point at another line. Every line event of every
 synced recording (1,121 recordings of 445 pizmonim, 16,649 events; David approved the download into the bench) was
 heard by two ears — Whisper's opinion of the line's words against its neighbours', then the server's own phone ear
