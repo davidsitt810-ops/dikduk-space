@@ -16,7 +16,8 @@ usage: replay.py <exam name> [...]                 the correct reading and the f
        replay.py --live <exam name> [...]      an exam from a server that rates its notes: the same trust here?
 env:   DK_LAB_V = the folder with exam_<name>.full.jsonl[.gz] (default: tools/)
        RULESETS = 'vp=.4;vp=.5'   the same exams under other values of rule.RULE, one report each
-       TRUST = <json of weights from bench/trust.py> to try them, or 'off' for the take's gate alone (v5.9)"""
+       TRUST = <json of weights from bench/trust.py> to try them, or 'off' for the take's gate alone (v5.9)
+       PHNOTES = off: without the phone ear's own notes (v6.5: vowels.phone_notes), as a server before v6.5"""
 import sys, os, json, gzip, math, random, collections
 HERE = os.path.dirname(os.path.abspath(__file__)); ROOT = os.path.dirname(os.path.dirname(HERE))
 sys.path.insert(0, ROOT); sys.path.insert(0, os.path.dirname(HERE))
@@ -41,8 +42,23 @@ def pct(k, n):
 # (PZ_ALL=1: kept).
 PZ_BAD = {(148, 1), (34, 18), (438, 1), (69, 0), (220, 12), (153, 3), (153, 4), (389, 0)}
 
+def no_hazzan(out):
+    """a kept answer as the server would have given it for the same take with NO hazzan (no ref sent): nothing of his
+       line, his phones or his sound in it, and of Whisper's facts only what it made of the take (v6.5:
+       words.no_hazzan, which the server itself uses on a doubted clip). The take's own analysis is the same with a
+       hazzan or without. (A copy: the kept answer stays as it is)"""
+    return WD.no_hazzan(dict(out))
+
+def guarded(out, model=None):
+    """a kept answer of a server before v6.5 as a v6.5 server gives it: a hazzan clip that Whisper does not find the
+       page's words in is set aside (words.hazzan_doubt), and the take is then a line with no hazzan"""
+    d = WD.hazzan_doubt(out, model)
+    return WD.no_hazzan(dict(out), d) if d else out
+
 def load(name):
-    """an exam's takes with the server's whole answer: [{'per', 'ps', 'nikud', 'out', ...}] (a run still going: what it has)"""
+    """an exam's takes with the server's whole answer: [{'per', 'ps', 'nikud', 'out', ...}] (a run still going: what it has).
+       NOHAZ=1: every answer as it would be with no hazzan (no_hazzan). GUARD=off: without v6.5's guard against a
+       hazzan clip that is not its line (as a server before v6.5 answered; otherwise the guard is applied here too)"""
     p = os.path.join(V, f'exam_{name}.full.jsonl'); op = open
     if not os.path.exists(p): p += '.gz'; op = gzip.open
     rows, seen = [], set(); sung = name.startswith('pz') and not os.environ.get('PZ_ALL')
@@ -52,6 +68,10 @@ def load(name):
         except ValueError: continue   # the line being written
         if sung and (r['per'], r['ps']) in PZ_BAD: continue
         if (r['per'], r['ps']) not in seen: seen.add((r['per'], r['ps'])); rows.append(r)
+    if os.environ.get('NOHAZ') == '1':
+        for r in rows: r['out'] = no_hazzan(r['out'])
+    elif os.environ.get('GUARD') != 'off':
+        for r in rows: r['out'] = guarded(r['out'])
     return rows
 
 def planted(row, kind):
@@ -63,8 +83,23 @@ def planted(row, kind):
     if len(pv) == len(out['words']):   # as app.run_check
         ctx = VW.vowel_context(pv); exp = {i: VW.expected_vowels(us, ctx['stress'][i]) for i, (_, _, us) in enumerate(pv)}
         _, vn = VW.vowel_notes({i: w.get('vow', []) for i, w in enumerate(out['take']['words'])}, None, exp, {i: l for i, (_, l, _) in enumerate(pv)}, ctx)
+        if PHNOTES: vn = VW.phone_notes(vn, out['take']['words'], out['take'].get('phones'), exp, {i: l for i, (_, l, _) in enumerate(pv)}, None, ctx)   # (v6.5) as app.run_check
         out['vowels_nikud'] = {str(i): v for i, v in vn.items()}
     return opinion(out), idx, nik
+
+PHNOTES = os.environ.get('PHNOTES') != 'off'   # PHNOTES=off: without the phone ear's own notes (a server before v6.5)
+def with_phone_notes(out, nikud):
+    """a kept answer of a server before v6.5 with the phone ear's own notes added (vowels.phone_notes), as a v6.5
+       server gives them: the nikud's notes it has, and the hazzan's slots for the cross-check. A copy"""
+    if not PHNOTES or not nikud or out.get('vowels_nikud') is None: return out
+    pv = NK.parse_verse(nikud)
+    if len(pv) != len(out['words']): return out
+    ctx = VW.vowel_context(pv); exp = {i: VW.expected_vowels(us, ctx['stress'][i]) for i, (_, _, us) in enumerate(pv)}
+    RW = (out.get('ref') or {}).get('words') or []; haz = {i: w.get('vow', []) for i, w in enumerate(RW)} if RW else None
+    vn = {int(k): [d for d in ds if d.get('src') != 'ph'] for k, ds in out['vowels_nikud'].items()}; vn = {k: ds for k, ds in vn.items() if ds}
+    vn = VW.phone_notes(vn, out['take']['words'], out['take'].get('phones'), exp, {i: l for i, (_, l, _) in enumerate(pv)}, haz, ctx)
+    out = dict(out); out['vowels_nikud'] = {str(k): v for k, v in vn.items()}
+    return out
 
 def opinion(out):
     """the server's last step on the vowel notes, done here: on an answer kept before the server did it, or rewritten for
@@ -75,7 +110,7 @@ def opinion(out):
     for k in ('vowels', 'vowels_nikud'):
         for ds in (out.get(k) or {}).values():
             for d in ds:
-                for f in ('ph', 'phc', 'phd', 'p'): d.pop(f, None)
+                for f in (('p',) if d.get('src') == 'ph' else ('ph', 'phc', 'phd', 'p')): d.pop(f, None)   # (v6.5: a note the phone ear made itself keeps what it heard)
     out.pop('vowels_trust', None); out.pop('vowels_2nd', None)
     # (v6.1) and each word's 'said' (words.rate_words): the marks, and with them the notes a red word loses, are this checkout's
     for t in out['take']['words']: t.pop('said', None); t.pop('gone', None)
@@ -84,7 +119,7 @@ def opinion(out):
 
 def answer(row, kind=None):
     """-> (the server's answer for this kind, the planted words)"""
-    if kind is None: return opinion(row['out']), []
+    if kind is None: return opinion(with_phone_notes(row['out'], row.get('nikud'))), []
     out, idx, _ = planted(row, kind); return out, idx
 
 def tally(rows, kind, summarize=rule.summarize):

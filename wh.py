@@ -16,7 +16,11 @@ On the sung exam's words, alone: a said word against a word of another line at A
 The model is optional: DK_WHISPER = small (the default) | base | off. When it is off, or cannot be loaded, the
 server answers as v6.3 did (words.py rates with the facts it is given). Whisper's window is 30 seconds whatever the
 clip; here the window is cut to the clip (+ WIN_PAD of the padding's own silence, at least WIN_MIN) and the
-encoder's layers are run on the shorter input: a quarter of the time, the same facts (§48)."""
+encoder's layers are run on the shorter input: a quarter of the time, the same facts (§48).
+
+(v6.5, §50) Its opinion of the words needs no hazzan: a line that comes without nikud and without one is heard too
+(facts() with the take alone: 'g' and 'lp'; words.py's 'sungn'). And what it makes of the HAZZAN's clip under the
+page's words ('gh') is the server's guard against a clip that is not the line (words.hazzan_doubt)."""
 import os, threading
 import numpy as np
 import like as LK
@@ -102,14 +106,18 @@ def sound_at(nb, spf_ref, n):
     return nb[np.minimum((np.arange(n) * SPF / spf_ref).astype(int), nb.shape[0] - 1)]
 
 
-def facts(take, ref, nb, spf_ref, ref_words):
-    """take, ref: what hear() gave for the take and for the hazzan's line; nb, spf_ref: the hazzan's sound per frame of
-       the phone model and that model's seconds per frame; ref_words: the hazzan's words with their times in his line
-       -> {'size': which Whisper heard it, 'g': what the sound adds to each word in the take, 'gh': the same in the
-           hazzan's own line, 'lp': the take's log-probabilities, 'like': per word {'like', 'c', 'st'} on Whisper's frames}"""
-    lk = LK.against(take['feat'], ref['feat'], sound_at(nb, spf_ref, ref['feat'].shape[0]), SPF, SPF, ref_words)
-    return {'size': take.get('size'), 'g': gains(take['lp'], take['lp0']), 'gh': gains(ref['lp'], ref['lp0']), 'lp': [None if v is None else round(v, 3) for v in take['lp']],
-            'like': [{k: d.get(k) for k in ('like', 'c', 'st')} for d in lk]}
+def facts(take, ref=None, nb=None, spf_ref=None, ref_words=None):
+    """take, ref: what hear() gave for the take and for the hazzan's line (ref None: a line with no hazzan, or one whose
+       line Whisper could not hear — v6.5); nb, spf_ref: the hazzan's sound per frame of the phone model and that
+       model's seconds per frame; ref_words: the hazzan's words with their times in his line
+       -> {'size': which Whisper heard it, 'g': what the sound adds to each word in the take, 'lp': the take's
+           log-probabilities — and with a hazzan: 'gh': the same as g in the hazzan's own line, 'like': per word
+           {'like', 'c', 'st'} on Whisper's frames}"""
+    out = {'size': take.get('size'), 'g': gains(take['lp'], take['lp0']), 'lp': [None if v is None else round(v, 3) for v in take['lp']]}
+    if ref is not None:
+        lk = LK.against(take['feat'], ref['feat'], sound_at(nb if nb is not None else [], spf_ref or SPF, ref['feat'].shape[0]), SPF, SPF, ref_words)
+        out['gh'] = gains(ref['lp'], ref['lp0']); out['like'] = [{k: d.get(k) for k in ('like', 'c', 'st')} for d in lk]
+    return out
 
 
 _EAR = None; _WHY = None; _LOAD = threading.Lock()

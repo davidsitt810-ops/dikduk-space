@@ -213,6 +213,21 @@ ears, each asked: do the words of THIS line fit this clip better than the words 
   after it.
 - This replaces the short list under v6.3 below (those 32 pizmonim were the first look).
 
+## v6.5 (on branch `v65`; not merged)
+
+Server only — **nothing for the site to do**, `embed.js` is still the file of v6.1, and there is no new string.
+- **A pizmon line with no hazzan** (no timed recording for it): the checker used to tick 63 in 100 of the words that
+  were sung there, now 79 (with a hazzan: 83). What it needs from the site is what it had: the line's words, the
+  pizmon's id, and NO `nikud` on a sung line. In the result such a take has `wh: {size, g, lp}` (no `gh`, no `like`).
+- **A line whose hazzan clip is another line** (the scan's list, above): the checker now notices by itself, sets the
+  clip aside for that check and rates the take as a line with no hazzan. The result then has no `ref`, `fit` or
+  `like` and carries `ref_doubt: {mean, n}` (what Whisper made of the clip under the line's words). The embed shows
+  it like any take with no hazzan; the visitor still HEARS the wrong clip when he taps the hazzan — fixing the
+  line's times in `lyrics.json` is the cure, this is the bandage.
+- **Tehillim (lines with nikud)**: a few more vowel mistakes are told — "eh" said where the page has "ah" or "ee", in
+  a place where the checker's vowel ear had nothing. The notes look like any vowel note (`vowels_nikud`, with
+  `src: "ph"` and no `m`); the embed needs no change.
+
 ## v6.4 (merged Dec 9: David said merge)
 
 Server only — **nothing for the site to do**, `embed.js` is still the file of v6.1. On a sung pizmon line the

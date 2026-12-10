@@ -2851,3 +2851,209 @@ store), and nothing goes to the site chat before that. **Next: all four** — mi
 hazzan clip that is not its line, sung lines with no hazzan, vowel notes on Pizmonim lines. The order taken: the
 sung logistic with no hazzan first (the guard needs it: a line whose hazzan clip is set aside is a line with no
 hazzan), then the guard, then the vowels. Next: §50.
+
+## 50. v6.5: a sung line with no hazzan, and a hazzan clip that is not its line (Dec 9, night)
+
+David's picks, in the order taken (§49's end). Both rest on Whisper's opinion of the take's own words, which needs
+no hazzan (`wh.py`: `g`, what the sound adds to a word; `lp`, its raw log-probability).
+
+**A line with no nikud and no hazzan** — a pizmon without a timed recording, a line of the page whose times are
+missing, words typed into the lab page. Until v6.4 the server asked Whisper only beside a hazzan; such a line was
+rated by the reading logistic and the two guards of v6.1/v6.2, which keep half of a sung take's words from their
+tick. Now Whisper hears every line that comes without nikud (`app.run_check`; with no hazzan the answer's `wh` is
+`{size, g, lp}` alone), and `words.MODEL['sungn']` is a sung logistic over the ears and those two numbers — nothing of
+a hazzan.
+
+- *The bench reads the kept exams as a server with no hazzan would have answered them* (`replay.no_hazzan`, `NOHAZ=1`
+  for `wordfit.py`, `wordmarks.py`): the take's own analysis does not depend on the hazzan, so nothing is run again.
+  Checked against the live server (27 takes sent with no `ref`, `exam_pizmon.py NOHAZ=1`): the take's facts, Whisper's
+  numbers (to .000), every `said` and every mark of the page are the same in 26 of 26.
+- *The facts.* v6.3's fifteen without the hazzan's four, plus `wg`, `m_wg`, `wlp` — and one more, **`m_best`**, the
+  ears' level on the take's OTHER words: without it a word cut out of the take passes 7 times in 62 out of fold, with
+  it 2 (in a take the ears hear well, a word they do not hear needs more from Whisper than in a take they hear
+  poorly). The same fact added to v6.4's logistic with the hazzan does nothing clear (cut 4 → 2, replaced 5 → 7 of
+  92): left as shipped. Tried and dropped: how far the word is under its take in Whisper's opinion (hinges on `wg`),
+  the reading logistic's other take-level facts, and — a run of Whisper over all 588 takes — Whisper's OWN choice
+  against the page's word (the margin of the word's tokens over the best other token, the share of its tokens that
+  are Whisper's first choice, the entropy): alone they tell a said word at AUC .72 to .86 (`wg`: .90), and added to
+  the logistic they move nothing (said 75.1% → 73.5–75.2%, replaced 13% → 11–13%).
+- *The fit*, v6.3's recipe (certain plants ×8, the bar at 2% of another line's words, 8 folds by pizmon), out of fold:
+  said words over the bar 75.1% of 1,295 (the ears alone: 54.4%), another line's 1.9% of 566, cut 3.2% of 62, replaced
+  13.0% of 92. Stricter fits were looked at (plants ×16 with the bar at 1%: said 66%, replaced 7.6%).
+- *A floor on Whisper's own evidence* (`MODEL['whmin']` = 1 nat). The logistic's facts mostly say what is AGAINST a
+  word; a word of a take in which nothing at all is heard — no ear has a consonant, the sound adds nothing — gets
+  .74 from it. So it speaks only where the sound adds a nat or more to the word. Out of fold that costs 3 points
+  of said words over the bar (75.5% → 72.2%) and takes the replaced words from 13% back to 7.6%; on the page less
+  than a point (below), because the reading logistic and the rule of v6.0 tick some of the same words.
+- *The page, out of fold* (`wordmarks.py`, `NOHAZ=1`), the same four exams as §48, read with no hazzan:
+
+  | | v6.4, no hazzan | v6.5 |
+  |---|---|---|
+  | 151 right takes: words ticked | 62.6% of 677 | **79.0%** |
+  | … "couldn't hear" / called missing | 36.6% / 5 | 20.3% / 5 |
+  | 150 takes of another line: "not this line"; its words ticked | 27; 8.6% of 568 | 27; 9.5% |
+  | a word cut out: ticked (the 62 sure plants) | 3.7% of 109 (1) | 7.3% (3) |
+  | another word sung in its place: ticked (the 92 sure) | 7.4% of 149 (7) | 10.7% (10) |
+
+  The five "missing" on right takes are the same five with and without the logistic (it never calls a word
+  missing): three of them Whisper does not hear either (`wg` at 0: the second recording's own line times cut the
+  word off, most likely), two are a two-word line the swap test calls "out of order" (with a hazzan the same words
+  are ticked, and the test is not asked). With the shipped weights, in sample: 79.6% ticked.
+- *On a phone, in another key* (the 82 takes of §48): ticked 61.7% → 78.2% as recorded, 51.8% → 70.1% on a phone,
+  34.5% → 62.9% four semitones down, 42.4% → 66.5% up; another line's words ticked 7.8% → 8.8% (phone 6.3% → 6.6%).
+- *Leave one hazzan out* (`lab/w/loho_n.py`, the floor in): 71.9% of 677 over the bar (the ears alone 53.5%), another
+  line's 1.6%, cut 2 of 62, replaced 7 of 92; all seven hazzanim gain (Menaged, the lowest: 36% → 50%).
+- *A voice and none of the words* (the same 26 takes turned back to front, live): v6.4 ticks 14 of 130 words (the
+  rule of v6.0 and the reading logistic, on short words), the logistic without the floor 15, v6.5 14 — it adds none.
+- *READ lines without nikud* — LearnTefillah's haftarot on a phone, 80 pesukim sent as free words (`exam_items.py
+  NONIKUD=1`), which a v6.5 server rates the same way: right words not ticked 4.3% → 1.5% (with their nikud: 3.2%);
+  a word rewritten as another: ticked 3 of 80 before and after, "missing" 41; a word written in that was not read:
+  ticked 0 of 64, "missing" 51; the pasuk checked against another pasuk's words: 27 of 80 "not this line" both
+  ways, its words ticked 14.4% → 14.7% of 617. Whisper hears read words well (the sound adds a nat or more to 94 of
+  100), and the logistic adds no tick to a planted word there.
+
+**A hazzan clip that is not its line.** The scan (§49) doubts 343 of the 6,063 clips the page plays — 1 line in 18.
+What does the checker do with a student who sings the line right against such a clip? Not what §49 guessed. A new
+exam (`exam_pizmon.py wclip`: the 151 right takes, each against the hazzan's times of the NEXT line), v6.4:
+
+| the 151 right takes | words ticked | called missing | every word ticked |
+|---|---|---|---|
+| against the right clip | 82.6% of 677 | 3 | 93 takes |
+| against another line's clip, v6.4 | 82.0% | 6 | 93 |
+| … v6.5 (the clip set aside: 142 of 151) | 78.4% | 5 | 77 |
+| no hazzan at all, v6.5 | 79.0% | 5 | 78 |
+
+The ticks stay. v6.4's logistic had learned that a word Whisper does not hear in the HAZZAN's line (`wgh` low: his
+instruments, a word he swallows) should lean on the take's own evidence instead — and in a clip of another line that
+is every word. So the wrong clip costs the student nothing; it makes the checker **lenient**. Planted words under a
+wrong clip were not run as an exam; they are put together from two (`lab/w/wclip_plant.py`: the planted take's own
+facts from §46's exams, the hazzan facts of the wrong clip for the same take from this one):
+
+| the sure plants | right clip | another line's clip, v6.4 | … v6.5 |
+|---|---|---|---|
+| a word cut out (62): ticked / told as missing | 4 / 13 | **13 / 3** | 2 / 9 |
+| another word in its place (92): ticked / missing | 6 / 9 | **20 / 5** | 11 / 6 |
+| the said words around them: ticked | 80–83% | 77–80% | 75–76% |
+
+Against a clip that is not its line, a skipped word got a tick one time in five and was told one time in twenty.
+
+*The guard* (`words.hazzan_doubt`, `MODEL['ghmin']` = 0.5): Whisper has heard the hazzan's clip under the page's words
+already (`wh.gh`). In his own line the mean over the words is +2.6 (the middle clip of 227); in a take of another
+line −0.1, and under +0.5 in 96 of 100. A clip under the bar, two words or more heard, is set aside
+(`words.no_hazzan`): the answer is the one a server with no hazzan gives — no `ref`, `fit`, `like`, no vowel notes
+against him — with `ref_doubt: {mean, n}` in it, and the words are rated by the logistic above. No rival lines are
+asked (the scan's two-ear test needs them; the server has the pizmon's other lines only as text, and one number that
+is already there does nearly as well).
+- Of the 151 wrong clips it sets aside 142; of the 227 clips of the sung exams as the archive has them, 19 (8%) —
+  9 of those are in the scan's own list of doubted times (and one more in §46's), the others are lines Whisper hears the hazzan poorly in
+  (two-word lines most of all). A false alarm costs little: the same exams with the guard on, words ticked 82.6% →
+  82.3%, another line's 10.7% → 10.4%, cut and replaced as before.
+- A line with nikud is never asked (Whisper is not run there), nor a line of one word.
+- The lab page's details say when a clip was set aside; the embed shows such a take as any take with no hazzan
+  (no new string).
+
+**What ships** (`words.py`): `MODEL['sungn']` (14 facts), `whmin`, `ghmin`; `wh.facts` without a hazzan;
+`app.run_check` asks Whisper on every line without nikud and runs the guard. Tests: `t_words.py` (the no-hazzan
+logistic, the floor, the guard, the wrong clip's leniency on a made-up line), `rule_baseline.py` (the sung rows a
+third time, as a server with no hazzan rates them; the guard applied where a clip's own numbers call for it: 11
+numbers of the sung rows moved by 1 or 2). On the live dev server, the final code: see §51's end.
+
+## 51. The vowels the page misses, and the phone ear's own notes (Dec 9, night — v6.5)
+
+David's pick, twice (Nov 26, Dec 9): the missed vowels. Where the page stands (the kept exams of §39–§47 replayed
+with today's code, `replay.py`; one planted word a pasuk): Faraj Samra as recorded 88.7% of 1,949 planted mistakes
+told (e for i 78%, e for a 85%, i for e 93%, u for o 96%, o for u 92%), on a phone 86.6%; Shmuelof 92.2% and 87.2%;
+LearnTefillah's haftarot 78.2% and 72.4%. False notes on 1.0%, 0.3% and 1.6% of right words.
+
+**Why a planted mistake is not told** (`lab/w/vmiss.py`; Faraj as recorded, 220 misses of 1,949; Shmuelof, 66 of 851):
+
+| what became of it | Faraj | Shmuelof | the phone ear wrote the reader's vowel there |
+|---|---|---|---|
+| the vowel head's slot holds the PAGE's vowel (it did not hear his) | 64 | 6 | 55% / 83% |
+| a note was made, its trust is under the bar | 65 | 15 | 9% / 0% (it wrote the page's vowel: 74% / 93%) |
+| the vowel head placed NO slot for the vowel | 39 | 33 | **64% / 91%** |
+| a rule dropped the note (the very-sure rules of v5.8, v5.9) | 20 | 10 | 60% / 90% |
+| the slot is unclear, or holds a third vowel | 32 | 2 | |
+
+Three places where the phone ear could add a note were counted on all the kept exams — every such note on the
+readers' correct reading is false (`lab/w/vph.py`): (B) the slot holds the page's vowel and the phone ear wrote
+another: 4.3 false notes per 100 right words for 1.1 points of planted mistakes told — no; with the slot's own mass
+asked too, still more false than true. (C) a note a rule dropped, where the phone ear agrees: on Faraj 7 false for 2
+told, on Shmuelof 0 for 6 — no. **(A) no slot at all, and the phone ear wrote another vowel there**: 0.27 false per
+100 for 1.7 points at a confidence of .5, 0.10 for 1.1 at .7 — and by vowel: its "eh" is a true note 230 times and a
+false one 58, its "ee" 24 and 33. And by syllable (`lab/w/vph_ctx.py`, three readers, ten exams):
+
+| the phone ear's "eh", no slot from the vowel head | on planted words | on right words (false) |
+|---|---|---|
+| a stressed syllable | 106 | 7 |
+| unstressed, open | 103 | 5 |
+| **unstressed, closed** | 18 | **38** |
+
+The closed unstressed syllable is where a reader's "i" and "a" are short and both ears write "e" (v5.8's very-sure
+rule, for the vowel head, is about the same place). Outside it: 209 true, 12 false.
+
+**What was built** (`vowels.phone_vowels`, `phone_notes`; `app.run_check` after `vowel_notes`). The phone ear's writing
+inside the word is lined up with the word's consonants, in order, by the letters' sounds (`words.SOUNDS`); the one
+vowel it wrote after a consonant, before its own next consonant, is its vowel for that letter. Where the nikud
+expects a vowel after that letter, the vowel head found no slot for it (`compare_aligned(..., with_pairs='used')`),
+and the phone ear wrote "eh" where the page has another vowel — a note, `src: 'ph'`, `m: None`. Not in an unstressed
+closed syllable, not on a hataf (David's own take 3, read right: an "eh" after the ה of יְנַהֲלֵנִי at .68), not where
+the hazzan is heard saying "eh" there, not on a letter that has a note. The second-opinion step leaves such a note
+as it is.
+
+**Its trust** (`PH_TRUST_W`, in `note_trust`): a logistic over its confidence and the take's gate, a true note
+weighed as if a reader misread 5 words in 100, like `TRUST_W`. The confidence says little once the syllable rule is
+in (right at that weighing: 61%, 56%, 48%, 86%, 72% from .5 to 1 in steps of .1 — few false notes to count); the
+gate says more: on a clear take 148 true and 5 false, under the gate 61 and 7, all seven from one reader
+(the haftarot, the recording the heads hear least well). So: .70 to .75 on a clear take, .48 to .54 under the gate —
+shown on a clear take, not under it (the page's bars are .4 and .6). A fit without that reader cannot see the
+difference (it has 3 false notes in all): the caution under the gate rests on him.
+
+**The count** (`replay.py`, `PHNOTES=off` against on; told = of the planted words; false = right words with a note):
+
+| | told before | with the phone ear's notes | false-noted words |
+|---|---|---|---|
+| Faraj as recorded, 1–55 / 56–150 | 88.7% / 86.1% | 89.7% / 87.2% | 38 → 38 / 42 → 43 |
+| Faraj on a phone | 86.6% / 85.1% | 87.4% / 85.8% | 37 → 37 / 40 → 40 |
+| Faraj in noise | 78.3% / 74.0% | 78.8% / 74.4% | 47 → 48 / 42 → 42 |
+| Shmuelof as recorded / on a phone | 92.2% / 87.2% | **94.7% / 89.7%** | 5 → 5 / 10 → 11 |
+| LearnTefillah's haftarot / on a phone | 78.2% / 72.4% | 79.0% / 72.7% | 59 → 61 / 66 → 66 |
+
+146 planted mistakes more are told, of 16,092 (+0.9 in 100; his e for i and e for a, which are the two kinds the
+page tells least: Shmuelof's go from 88% and 89% to 94% and 95%, Faraj's from 78% and 85% to 80% and 88%), for 5
+false notes more on 31,919 right words. It
+is a small step: the largest group of misses — the vowel head hearing the page's vowel where the reader said another
+— has no second ear that can be trusted against it, and wants a better vowel head.
+
+**David's "yarbesseni"** (Nov 1, take 4; §43): the note is now MADE — "eh where the page says ee" on יַרְבִּיצֵנִי, the
+phone ear at .90 — and not shown: his take is under the gate (the letter head at .54), where its trust is .53 and
+the bar .60. On a clear take it would show.
+
+**The final code on the live dev server** (v6.5 as committed; Whisper small loaded before the first check), for §50
+and this section together:
+- 26 sung takes three ways (`exam_pizmon.py`: `NOHAZ=1 right`, `wclip`, `right`) — `replay.py --live`: all 26 of each
+  carry the replay's `said` and `gone` on every word (130 words each).
+- No hazzan sent, against v6.4's live answers for the same takes read as no hazzan: the same in 26 of 26 (Whisper's
+  numbers to .000, every mark). The next line's clip: the server set aside 26 of 26, and what it then answers is what
+  the bench makes of the earlier server's answers with the guard applied, word for word. The right clip: 2 of 26 set
+  aside — the same two the bench names.
+- Tehillim through `check_take.py`: David's take 4 comes back with the phone ear's note on יַרְבִּיצֵנִי ("eh" for "ee",
+  .897, trust .535, held back under the gate) beside the two notes it had; his take 3 with none; Rabbi Alouf's 23:1
+  and 23:2: clear, every word ticked, no note.
+- The page tests (`t_rule`, `t_canthear`, `t_wrongline`; `t_strict_ui` on the embed): no errors. Before that, the
+  push checks (compile, `t_static`, `t_parity` 1737/1737, `fuzz3`, `t_trust`, `t_name`, `t_words`, `t_like`, `t_wh`,
+  `t_score`, `rule_baseline`): all good.
+
+**Not done.** The fourth pick, vowel notes on Pizmonim lines: a sung line has no nikud, so there is nothing to hold
+the student's vowels against but the hazzan's own, and nobody has counted how the vowel ear does on singing. It
+needs either pointed text for the pizmonim (a source to fetch: David's call) or a count of the hazzan-against-hazzan
+notes on the sung exams' kept answers (nothing to fetch). Per-word doubt of a hazzan clip (a clip that is half a
+line, a word he sings differently from the page) was left for later: the guard is one number for the whole clip. The
+swap test on sung lines with no hazzan calls a two-word line "out of order" on 1 right take of 151 (two of the five
+false "missing" there); no sung exam has swapped words to measure a change against.
+
+The lab's scripts behind §50 and §51 (kept with the bench's other files, `lab_w_scripts_dec10.tgz`): `redlook.py`,
+`leaklook.py`, `whmargin.py`, `wm_eval.py`, `guardlook.py`, `loho_n.py`, `clipguard.py`, `guardgroups.py`,
+`wclip_eval.py`, `wclip_plant.py`, `live5.sh`, `live5b.sh`, `live5c.sh`, `live5cmp.py`, `live5d.py`, `vmiss.py`,
+`vph.py`, `vph_fit.py`, `vph_ctx.py`, `vph_hataf.py`; the fitted model `model_v65.json` (`sungn.json`,
+`folds_sungn.json`).

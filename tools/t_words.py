@@ -8,6 +8,10 @@ made-up takes whose answers follow from the design:
     heard half-well and ahead of every other line of the pizmon or the perek);
   - a line with no hazzan is judged by the other facts; a server with no weights rates nothing, and the page keeps
     the rule of v6.0 under the new words;
+  - (v6.5) a hazzan clip in which Whisper does not find the page's words is doubted and set aside: the take is then
+    rated as a line with no hazzan (words.hazzan_doubt, no_hazzan; MODEL['ghmin'])
+  - (v6.5) a sung line with NO hazzan that Whisper heard has its own sung logistic (MODEL['sungn']): the ears and Whisper's
+    opinion of the words, nothing of a hazzan; it adds ticks, never a "missing", and a line with nikud is not asked
   - (v6.4) where Whisper heard the sung take too (wh.py), the sung logistic fitted with its facts answers (MODEL['sungw'])
   - (v6.3) a sung line with its hazzan has a logistic of its own for the tick, with the take's likeness to his own
     sound among its facts: it adds ticks to the reading logistic's, judges alone a word that is unlike the hazzan's
@@ -210,6 +214,72 @@ need(all(t['said'] == 0 for t in sungw_words([.75, .8, .7, .78, .72], [3.0] * 5,
 xw = {**x0, 'lk': .45, 'm_lk': .45, 'lkc': .4, 'lkst': 1.0, 'wg': 3.0, 'm_wg': 3.0, 'wgh': 3.0, 'wlp': -1.0, 'wl': .6, 'm_wl': .6, 'wlc': .5, 'wlst': 1.0}
 need(WD.rate(xw)[0] == max(WD.logit(xw, WD.MODEL['said']) if (xw['best'] >= WD.MODEL['hear'] and xw['m_best'] >= WD.MODEL['line']) else 0.0, WD.logit(xw, SW)), 'with Whisper\'s facts the tick is the reading logistic\'s or sungw\'s, whichever says more', WD.rate(xw)[0], WD.logit(xw, SW))
 need(WD.rate({**xw, 'wg': None})[0] == max(WD.logit(xw, WD.MODEL['said']) if (xw['best'] >= WD.MODEL['hear'] and xw['m_best'] >= WD.MODEL['line']) else 0.0, WD.logit(xw, SG)), '... and without them (Whisper not loaded, a clip over its window) v6.3\'s sung logistic answers', WD.rate({**xw, 'wg': None})[0], WD.logit(xw, SG))
+
+print('(v6.5) a sung line with NO hazzan that Whisper heard: the sung logistic over the ears and its opinion of the words alone (MODEL["sungn"]):')
+SN = WD.MODEL.get('sungn'); HAZ = {'fit', 'm_fit', 'nofit', 'lk', 'm_lk', 'lkc', 'lkst', 'wgh', 'wl', 'm_wl', 'wlc', 'wlst'}
+need(bool(SN) and SN['names'][0] == 'bias' and all(k in WD.FEATS for k in SN['names']) and not (HAZ & set(SN['names'])) and {'wg', 'm_wg', 'wlp', 'm_best'} <= set(SN['names']),
+     'the logistic is there: the ears, Whisper\'s opinion of the word and of the take, and no fact that needs a hazzan', SN and SN['names'])
+def wh_take(g): return {'size': WD.WH_SIZE, 'g': g, 'lp': [None if v is None else -4.0 + v for v in g]}   # (wh.facts with no hazzan: no 'gh', no 'like')
+def sungn_words(g, rival=-.02, notes=None, rows=None, likes=None):
+    a = answer(rows or sung, fit=False, notes=notes, vow=[2] * 5 if notes is not None else None); a['take']['rival'] = {'gain': rival}
+    if g is not None: a['wh'] = wh_take(g)
+    if likes is not None: a['like'] = [{'like': v, 'c': round(v - .05, 3), 'st': 1.0} for v in likes]
+    return WD.rate_words(a)['take']['words']
+F8 = WD.take_facts(answer(sung, fit=False)['take']['words'], None, None, None, -.1, wh_take([3.0, 2.0, None, 1.0, -0.5]))
+need(F8[0]['wg'] == 3.0 and F8[0]['m_wg'] == 1.0 and F8[0]['wlp'] == -1.0 and all(F8[0][k] is None for k in ('wgh', 'wl', 'm_wl', 'wlc', 'wlst', 'lk', 'fit')) and F8[0]['best'] == F8[0]['best3'],
+     'the facts of a word with no hazzan: what the sound adds to it, the take\'s, its log-probability — and nothing of a hazzan', {k: F8[0][k] for k in ('wg', 'm_wg', 'wlp', 'wgh', 'wl', 'lk')})
+none = sungn_words(None)
+need(all(t['said'] == 0 for t in none), '(the made-up sung line with no hazzan and no Whisper: no word of it gets a number — as v6.4 and before)', [t['said'] for t in none])
+heard = sungn_words([3.0, 2.5, 2.8, 3.2, 2.6])
+need(all(t['said'] >= .5 for t in heard), 'the same take with Whisper hearing every word (the sound adds 2.5 to 3 nats to each): every word ticked, with no hazzan', [t['said'] for t in heard])
+deaf = sungn_words([0.0, -.2, .1, -.1, 0.0], rival=.15, rows=wrong)
+need(all(t['said'] < .5 for t in deaf), 'another line sung, and Whisper finds none of the page\'s words in it: no tick', [t['said'] for t in deaf])
+one = sungn_words([3.0, 2.5, -.3, 3.2, 2.6], rows=gap)
+need(one[2]['said'] < .5 <= min(one[i]['said'] for i in (0, 1, 3, 4)), 'a word that is not there (nothing heard, the sound adds nothing to it): not ticked, the line\'s other words are', [t['said'] for t in one])
+need(all(t['said'] == 0 for t in sungn_words([3.0] * 5, notes={})), 'a line WITH nikud is not asked of it', None)
+need(all(a['gone'] == b['gone'] for a, b in zip(heard + deaf + one, none + sungn_words(None, rival=.15, rows=wrong) + sungn_words(None, rows=gap))), '... and it never changes "missing": the same number with Whisper\'s facts and without', [t['gone'] for t in one])
+xn = {**x0, 'fit': None, 'm_fit': None, 'best': x0['best3'], 'm_best': x0['m_best3'], 'lk': None, 'm_lk': None, 'lkc': None, 'lkst': None, 'wg': 3.0, 'm_wg': 3.0, 'wlp': -1.0}
+rd = lambda x: WD.logit(x, WD.MODEL['said']) if (x['best'] >= WD.MODEL['hear'] and x['m_best'] >= WD.MODEL['line']) else 0.0
+need(WD.rate(xn)[0] == max(rd(xn), WD.logit(xn, SN)), 'with no hazzan the tick is the reading logistic\'s or sungn\'s, whichever says more', WD.rate(xn)[0], WD.logit(xn, SN))
+need(WD.rate({**xn, 'wg': None})[0] == rd(xn), '... without Whisper\'s opinion the reading logistic alone, as before', WD.rate({**xn, 'wg': None})[0])
+xh = {**xn, 'lk': .45, 'm_lk': .45, 'lkc': .4, 'lkst': 1.0}   # a hazzan whose line Whisper could not hear (over its window): his likeness is there, Whisper's frames against him are not
+need(WD.rate(xh)[0] == max(rd(xh), WD.logit(xh, SG)), 'with a hazzan and only the take\'s facts from Whisper (his line over its window): v6.3\'s sung logistic, not sungn', WD.rate(xh)[0], WD.logit(xh, SG))
+# ... the floor on Whisper's own evidence (MODEL['whmin']): a take in which NOTHING is heard — no ear has a consonant, the sound adds nothing
+FL = WD.MODEL.get('whmin')
+xz = {**xn, 'best': 0.0, 'best3': 0.0, 'm_best': 0.0, 'skel': 0.0, 'hskel': 0.0, 'vskel': 0.0, 'kept': .5, 'drop': 5.0, 'drop_ph': 1.0, 'xtra': 0.0, 'gain': 0.0, 'wg': 0.0, 'm_wg': 0.0, 'wlp': -6.0}
+need(FL is not None and FL > 0 and WD.logit(xz, SN) >= .5 and WD.rate(xz)[0] == 0, 'a word of a take in which nothing is heard: the logistic alone would tick it (nothing speaks against it), the floor on what the sound adds does not let it', FL, round(WD.logit(xz, SN), 3), WD.rate(xz)[0])
+need(WD.rate({**xn, 'wg': FL - .01})[0] == rd(xn) and WD.rate({**xn, 'wg': FL})[0] == max(rd(xn), WD.logit({**xn, 'wg': FL}, SN)), '... under the floor the reading logistic alone; at the floor sungn speaks', FL)
+import wh as WHM
+tk = {'size': 'small', 'lp': [-1.0, -2.5, None], 'lp0': [-4.0, -3.0, None], 'feat': None}
+need(WHM.facts(tk) == {'size': 'small', 'g': [3.0, 0.5, None], 'lp': [-1.0, -2.5, None]}, 'wh.facts with no hazzan: the take\'s own numbers and no more (app.run_check sends them for a line with no nikud and no hazzan)', WHM.facts(tk))
+
+print('(v6.5) the guard against a hazzan clip that is not this line (words.hazzan_doubt, no_hazzan):')
+GH = WD.MODEL.get('ghmin')
+def clip_answer(gh, g=(3.0, 2.5, 2.8, 3.2, 2.6), likes=(.2, .22, .18, .25, .2), notes=None, size=None):
+    a = answer(sung, notes=notes, vow=[2] * 5 if notes is not None else None); a['take']['rival'] = {'gain': -.02}; a['ref'] = {'words': [{'w': r[0]} for r in sung]}; a['vowels'] = {'1': [{'you': 'E', 'ref': 'A'}]}
+    a['like'] = [{'like': v, 'c': round(v - .05, 3), 'st': 1.0} for v in likes]; a['wh'] = {**wh_of(list(g), [v + .05 for v in likes], gh=list(gh)), **({'size': size} if size else {})}
+    return a
+off = clip_answer([0.1, -.3, 0.0, .2, -.1]); d = WD.hazzan_doubt(off)
+need(GH is not None and d == {'mean': -0.02, 'n': 5}, 'a hazzan clip in which Whisper finds none of the page\'s words (the sound adds nothing to them): doubted', GH, d)
+need(WD.hazzan_doubt(clip_answer([3.0, 2.0, 2.5, 1.5, 2.8])) is None and WD.hazzan_doubt(clip_answer([3.0, -.5, None, .2, 2.0])) is None, 'his own line (the sound adds 2 to 3 nats a word), or a line with a word or two he is not heard in: not doubted')
+need(WD.hazzan_doubt(clip_answer([GH - .01] * 5)) is not None and WD.hazzan_doubt(clip_answer([GH] * 5)) is None, 'the bar is the mean over the words heard', GH)
+need(WD.hazzan_doubt(clip_answer([0.0, None, None, None, None])) is None, 'one word heard is not enough to doubt a clip')
+need(WD.hazzan_doubt(clip_answer([0.0] * 5, notes={})) is None and WD.hazzan_doubt(clip_answer([0.0] * 5, size='base')) is None and WD.hazzan_doubt(answer(sung)) is None,
+     'a line with nikud, another Whisper than the fitted one, an answer without Whisper: never doubted')
+aside = WD.no_hazzan(clip_answer([0.1, -.3, 0.0, .2, -.1]), d)
+need(not any(k in aside for k in WD.HAZZAN_KEYS) and aside['ref_doubt'] == d and set(aside['wh']) <= {'size', 'g', 'lp'} and aside['wh']['g'] == [3.0, 2.5, 2.8, 3.2, 2.6],
+     'set aside: nothing of the hazzan left in the answer (his line, the fit, the likeness, the vowel notes against him), Whisper\'s opinion of the take kept, and the answer says so', sorted(aside))
+# what a wrong clip does (LAB_NOTES §50): it does not take ticks from the words that were sung — it makes the checker LENIENT. The sung
+# logistic reads "Whisper does not hear the hazzan sing this word" as "lean on the take alone", for every word of the line; a word that
+# is NOT there (nothing heard, the sound adds under a nat to it) then gets a number ten times what his own clip gives it
+def hole_answer(gh, likes):
+    a = answer(gap); a['take']['rival'] = {'gain': -.02}; a['ref'] = {'words': [{'w': r[0]} for r in gap]}
+    a['like'] = [{'like': v, 'c': round(v - .05, 3), 'st': 1.0} for v in likes]; a['wh'] = wh_of([3.0, 2.5, .9, 3.2, 2.6], [v + .05 for v in likes], gh=gh); return a
+own = [t['said'] for t in WD.rate_words(hole_answer([3.0, 2.8, 2.9, 3.1, 2.7], [.6, .62, .15, .65, .6]))['take']['words']]
+other = hole_answer([0.1, -.3, 0.0, .2, -.1], [.2, .22, .18, .25, .2]); wrong = [t['said'] for t in WD.rate_words(other)['take']['words']]
+after = [t['said'] for t in WD.rate_words(WD.no_hazzan(hole_answer([0.1, -.3, 0.0, .2, -.1], [.2, .22, .18, .25, .2]), WD.hazzan_doubt(other)))['take']['words']]
+need(own[2] < .1 and wrong[2] >= 5 * own[2] and after[2] < own[2] and all(min(v[i] for i in (0, 1, 3, 4)) >= .5 for v in (own, wrong, after)),
+     'a word that is not there: against his own clip a number near 0; against another line\'s clip many times that (the checker turned lenient); with the clip set aside 0 again — and the four sung words ticked all three times', own, wrong, after)
 
 print('the rule for a rated word (rule.rated_mark): the two bars, and the tick of v6.0 kept:')
 S, G = rule.RULE['said'], rule.RULE['gone']

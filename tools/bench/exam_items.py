@@ -14,7 +14,9 @@ usage: exam_items.py <jobs.json> <name>      env: DK_URL (the server), DK_LAB_V 
        letters or more) rewritten as a foreign word with other consonants: the reader "said something else there".
        Rows get 'planted' and 'other'.
        WLINE=1: the wrong line — the take is checked against ANOTHER take's line (as many words, give or take one):
-       none of the page's words was said. Rows get 'planted' (every word) and 'wline'."""
+       none of the page's words was said. Rows get 'planted' (every word) and 'wline'.
+       NONIKUD=1 (v6.5): the line is sent WITHOUT its nikud — a read line as free words, which a server with Whisper
+       rates as it rates a sung line with no hazzan (words.MODEL['sungn']): does that logistic hold on READ speech?"""
 import sys, os, json, subprocess, time, requests
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 JOBS, NAME = sys.argv[1:3]; BASE = os.environ.get('DK_URL', 'http://127.0.0.1:7861'); OUT = os.environ.get('DK_LAB_V') or '.'
@@ -82,7 +84,7 @@ for n, j in enumerate(jobs, 1):
         if o is None: continue
         words, nik, alts = o['words'], o['nikud'], o['alts']; extra = {'planted': list(range(len(words.split(' ')))), 'wline': o['id']}   # the page is another line; its rivals are its own (the line really read is not among them)
     try:
-        r = requests.post(BASE + '/check', params={'words': words, 'nikud': nik, 'alts': alts}, data=wav, headers={'Content-Type': 'application/octet-stream'}, timeout=900); out = r.json()
+        r = requests.post(BASE + '/check', params={'words': words, **({} if os.environ.get('NONIKUD') == '1' else {'nikud': nik}), 'alts': alts}, data=wav, headers={'Content-Type': 'application/octet-stream'}, timeout=900); out = r.json()
         if r.status_code != 200: errs += 1; print('  error', j['id'], str(out)[:120], flush=True); continue
     except Exception as e:
         errs += 1; print('  error', j['id'], str(e)[:120], flush=True); continue

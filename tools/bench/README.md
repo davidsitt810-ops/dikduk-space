@@ -102,6 +102,19 @@ read "Elohim", before and after).
     bash tools/bench/server.sh $B . HF_HUB_OFFLINE=1 DK_WHISPER=small DK_WHISPER_WAIT=1   # a server with Whisper there before the first check
     python3 tools/bench/rows_out.py tools/exam_sungw_rows.json pz4_right pz4_wline pz4_skip pz4_repl   # the committed rows (rule_baseline.py)
 
+    # (v6.5) a sung line with NO hazzan: the same kept exams read as a server with no hazzan would have answered them
+    NOHAZ=1 python3 tools/bench/wordfit.py table t_sungn.json pz4_right pz4_wline pz4_skip pz4_repl
+    NOHAZ=1 WH=n OUT=sungn.json FOLDS=folds_sungn.json python3 tools/bench/wordfit.py sung t_sungn.json   # MODEL['sungn']
+    python3 tools/bench/wordfit.py model said.json gone.json model.json ... sungn=sungn.json whmin=1.0 ghmin=.5
+    NOHAZ=1 RATE_FOLDS=folds_sungn.json python3 tools/bench/wordmarks.py pz4_right pz4_wline pz4_skip pz4_repl
+    NOHAZ=1 python3 tools/bench/exam_pizmon.py right lyrics.json pairs.json <second recordings> pz5N_right 1    # the same, live: no ref sent
+    NOHAZ=1 REVERSE=1 python3 tools/bench/exam_pizmon.py right ... pz5R_right 1     # a voice and none of the words: the take back to front
+    NONIKUD=1 DEGRADE=phone N=80 [OTHER=1 | GONE=1 | WLINE=1] python3 tools/bench/exam_items.py jobs.json <name>   # READ lines as free words
+    # (v6.5) a hazzan clip that is NOT the line: the right takes against the next line's times; GUARD=off reads any exam as a server before v6.5
+    python3 tools/bench/exam_pizmon.py wclip lyrics.json pairs.json <second recordings> pz5W_right pz4_right
+    # (v6.5) the phone ear's own vowel notes on kept Tehillim exams (replay adds them to answers kept before v6.5)
+    PHNOTES=off python3 tools/bench/replay.py samra_rec_A shm_rec     # ... and without them
+
 The five sung takes whose archive line is another line (LAB_NOTES §45) are left out wherever an exam named `pz…` is
 read (`replay.PZ_BAD`; `PZ_ALL=1` keeps them). The sung fit's said and not-said words: the right line's words and
 the said words of a take with a planted word; every word of a take of another line, and the planted words `CUTW`

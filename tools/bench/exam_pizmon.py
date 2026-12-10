@@ -27,7 +27,14 @@ usage: exam_pizmon.py pairs <lyrics.json> <out pairs.json> [min lines=3]
        exam_pizmon.py wline <lyrics.json> <pairs.json> <mp3 dir> <name> <the right exam's name>
            the same takes against ANOTHER line of the same pizmon (as many words, give or take two; seeded): its words,
            the hazzan's times for it — none of the page's words was sung. Rows get 'planted' (every word) and 'wline'
+       exam_pizmon.py wclip <lyrics.json> <pairs.json> <mp3 dir> <name> <the right exam's name>
+           (v6.5) the same takes, every word sung, against a hazzan clip that is NOT their line: the hazzan's times of
+           the next timed line of his recording (the one before, for the last) — what the archive's scan finds on 1
+           line in 18 (LAB_NOTES §49). The page's words are the take's own. Rows get 'wclip' (the line the clip holds)
 env:   DK_URL (the server), DK_LAB_V (where exams are kept), DEGRADE=phone|noisy|<parts> (the take as a phone sends it)
+       NOHAZ=1 (v6.5): the take is sent with NO hazzan — the line's words and the pizmon's id alone, as a line of a
+       pizmon that has no timed recording. REVERSE=1: the take's audio turned back to front — a voice singing, and
+       none of the page's words in it (what does a server with no hazzan tick there?)
 The recordings (the second ones; the server fetches the hazzan's itself) are read from <mp3 dir>/<file name>: fetched
 there beforehand, with David's leave — nothing here downloads."""
 import sys, os, re, json, random, subprocess, struct, time
@@ -133,6 +140,11 @@ if __name__ == '__main__':
             if not cand: continue
             k2 = random.Random(r['per'] * 1000 + r['ps']).choice(sorted(cand))
             jobs.append({**jb, 'words': s['l'][k2], 'tb': lb[k2], 'wline': k2})
+        for r in (RIGHT.values() if cmd == 'wclip' else []):
+            jb = r['job']; s = S[jb['pid']]; lb = sync_lines(s, jb['b']); other = lambda k: k < len(s['l']) and s['l'][k].strip() and s['l'][k].strip() != jb['words'].strip()
+            nxt = [k for k in sorted(lb) if k > jb['k'] and other(k)]; prv = [k for k in sorted(lb, reverse=True) if k < jb['k'] and other(k)]
+            if not (nxt or prv): continue
+            k2 = (nxt or prv)[0]; jobs.append({**jb, 'tb': lb[k2], 'wclip': k2})
         norm = lambda x: ' '.join(re.sub(r'[^\u05d0-\u05ea ]', ' ', x).split())
         for r in (RIGHT.values() if cmd == 'rivalpage' else []):
             jb = r['job']; s = S[jb['pid']]; lb = sync_lines(s, jb['b']); rv = (r['out'].get('take') or {}).get('rival') or {}
@@ -176,10 +188,13 @@ if __name__ == '__main__':
             pcm = put_in(pcm, j['hole'][0], j['hole'][1], don); extra = {'planted': [j['j']], 'repl': {**rp, 'hole': j['hole']}, 'agree': j.get('agree')}
         if cmd == 'wline': extra = {'planted': list(range(len(j['words'].split()))), 'wline': j['wline']}
         if cmd == 'rivalpage': extra = {'rivalpage': j['rivalpage']}
+        if cmd == 'wclip': extra = {'wclip': j['wclip']}
+        if os.environ.get('REVERSE') == '1': pcm = b''.join(pcm[i:i + 2] for i in range(len(pcm) - 2, -1, -2)); extra = {**extra, 'planted': list(range(len(j['words'].split()))), 'reversed': 1}
         wav = wav_of(pcm)
         if DG: wav = DGM.degrade(wav, per * 1000 + ps, DG)
+        hz = {} if os.environ.get('NOHAZ') == '1' else {'ref': j['b'], 't0': j['tb'][0], 't1': j['tb'][1]}
         try:
-            r = requests.post(BASE + '/check', params={'words': j['words'], 'ref': j['b'], 't0': j['tb'][0], 't1': j['tb'][1], 'pid': j['pid']}, data=wav, headers={'Content-Type': 'application/octet-stream'}, timeout=900); out = r.json()
+            r = requests.post(BASE + '/check', params={'words': j['words'], **hz, 'pid': j['pid']}, data=wav, headers={'Content-Type': 'application/octet-stream'}, timeout=900); out = r.json()
             if r.status_code != 200: errs += 1; print('  error', j['pid'], j['k'], str(out)[:120], flush=True); continue
         except Exception as e:
             errs += 1; print('  error', j['pid'], j['k'], str(e)[:120], flush=True); continue

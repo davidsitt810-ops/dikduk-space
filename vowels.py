@@ -67,8 +67,8 @@ def stress_letter(word, last):
 def vowel_context(pv):
     """per word of a pointed line (nikud.parse_verse): the stressed letter (or, with no accent, the last vowel's),
        whether a vowel after letter k closes its syllable (the next consonant doubled, or without a vowel of its own),
-       and the letters that carry a kamats katan"""
-    ctx = {'stress': {}, 'closed': {}, 'qq': {}}
+       and the letters that carry a kamats katan; (v6.5) and the letters whose vowel is a hataf"""
+    ctx = {'stress': {}, 'closed': {}, 'qq': {}, 'hataf': {}}
     for i, (w, _, us) in enumerate(pv):
         sk = stress_letter(w, i == len(pv) - 1)
         vk = [u['k'] for u in us if u['kind'] == 'vowel']
@@ -84,7 +84,16 @@ def vowel_context(pv):
             closed[u['k']] = bool(c.get('dagesh') and c['c'] not in 'אהחער') or after is None or after['kind'] == 'cons'
         ctx['closed'][i] = closed
         ctx['qq'][i] = qq_letters(w)
+        ctx['hataf'][i] = hataf_letters(w)
     return ctx
+
+def hataf_letters(word):
+    """the letters (k, as nikud.parse_word counts them) whose vowel is a hataf: too short for the phone ear to name"""
+    k = -1; out = set()
+    for ch in word:
+        if '\u05D0' <= ch <= '\u05EA': k += 1
+        elif ch in '\u05B1\u05B2\u05B3' and k >= 0: out.add(k)
+    return out
 
 def qq_letters(word):
     """the letters (k, as nikud.parse_word counts them) whose kamats katan may be said "a": the kinds David heard
@@ -251,8 +260,9 @@ def compare_aligned(student, ref, letters, ratio=2.0, with_pairs=False, skip=0.5
        than two skips) — so an extra vowel heard (a shva said as a vowel) or one not heard no longer leaves the whole
        word unchecked, as compare_vowels does when the counts differ. Every pair of different vowels whose slot is
        clear (and, for the hazzan, his slot too) is a note. letters: {word: its letters as read}.
-       -> {word: [{k, you, ref, m}]} (and {word: {student k: the vowel it was paired with}} if with_pairs)"""
-    out, pairs = {}, {}
+       -> {word: [{k, you, ref, m}]} (and {word: {student k: the vowel it was paired with}} if with_pairs; with_pairs
+          'used' (v6.5): and {word: the places in its expected list that found a slot})"""
+    out, pairs, used = {}, {}, {}
     for i, sl in student.items():
         r = ref.get(i)
         if not r or not sl: continue
@@ -273,14 +283,14 @@ def compare_aligned(student, ref, letters, ratio=2.0, with_pairs=False, skip=0.5
             if t == 'm': got.append((pa, pb))
             a, b = pa, pb
         for a, b in reversed(got):
-            st, rs = sl[a], r[b]; pairs.setdefault(i, {})[st['k']] = rs['heard']
+            st, rs = sl[a], r[b]; pairs.setdefault(i, {})[st['k']] = rs['heard']; used.setdefault(i, set()).add(b)
             if st['heard'] == rs['heard'] or not clear(st, ratio): continue
             if rs.get('mass') is not None and not clear(rs, ratio): continue
             mm = st['mass']
             if rs['heard'] == 'E' and st['heard'] == 'I' and mm.get('E', 0) > EI_MAX_E * sum(mm.values()): continue   # v5.5, below
             if ctx is not None and not keep_note(st, rs, i, ctx): continue   # v5.8, above
             out.setdefault(i, []).append({'k': st['k'], 'you': st['heard'], 'ref': rs['heard'], 'm': round(mm[st['heard']] / max(1e-6, sum(mm.values())), 2)})
-    return (out, pairs) if with_pairs else out
+    return (out, pairs, used) if with_pairs == 'used' else (out, pairs) if with_pairs else out
 
 def vowel_notes(student, hazzan, expected, letters, ctx=None):
     """(v5.3) the take's vowel notes against the hazzan and against the nikud, with the two cross-checks:
@@ -342,6 +352,7 @@ def second_opinion(notes, take_words, phones):
     for i, ds in (notes or {}).items():
         sl = {s['k']: s for s in (take_words[int(i)].get('vow') or [])} if int(i) < len(take_words) else {}
         for d in ds:
+            if d.get('src') == 'ph': continue   # (v6.5) a note the phone ear made itself carries what it heard
             s = sl.get(d['k'])
             if s is None or s.get('t0') is None: continue
             d['ph'], d['phc'], d['phd'] = phone_vowel_at(phones, (s['t0'] + s['t1']) / 2)
@@ -355,6 +366,82 @@ def opinion_of(d):
     if not ph: return 'none'
     y, r = d['you'] in ph, d['ref'] in ph
     return 'you' if (y and not r) else 'ref' if (r and not y) else 'other'
+
+# ---------------------------------------------------------------- the phone ear's own notes (v6.5)
+# Of the planted vowel mistakes the page does not tell, the group another ear can still reach is the one where the
+# vowel head placed NO slot for the vowel (three readers, ten exams: 2 to 4 of every 100 planted mistakes — LAB_NOTES
+# §51). David's own "yarbesseni" (Nov 1) is one: no slot after the ב, and the phone ear wrote `r b e t e n i`.
+# The phone ear's writing inside the word is lined up with the word's consonants, in order, by the letters' sounds;
+# the one vowel it wrote after a consonant, before its next one, is its vowel for that letter. Where the nikud expects
+# a vowel there, the vowel head has no slot for it, and the phone ear wrote "eh" where the page has another vowel, it
+# makes the note itself.
+#  - Only "eh": that is what a reader's mistake there is (e for i, e for a: the two kinds the page tells least), and
+#    its "ee" in such a place is a false note more often than a true one (33 against 24).
+#  - Not in an unstressed closed syllable, where a reader's "i" and "a" are short and the phone ear writes "e" for
+#    them (the place of v5.8's very-sure rule for the vowel head): 38 false notes against 18 true ones there,
+#    12 against 209 everywhere else. Not on a hataf, which is shorter still.
+# Its trust is its own (PH_TRUST_W: a logistic over its confidence and the take's gate, fitted like TRUST_W — a true
+# note weighed as if a reader misread 5 words in 100): .70 to .75 on a clear take, .48 to .54 on a take under the
+# gate — so, with the page's two bars (rule.note_shown), it shows on a clear take and not under the gate, where it is
+# right half the time (one reader's nine false notes say so; the other two readers have three between them).
+# On three readers, as recorded, on a phone and in noise: 148 planted mistakes more are told (of 16,092: +0.9 in 100 —
+# Faraj Samra +0.8, Shmuelof +2.6, LearnTefillah's haftarot +0.6), 5 false notes more on 31,919 right words.
+PH_NOTE_YOU = ('E',)
+PH_NOTE_MIN = 0.5            # under this confidence no note is made at all (not counted: the fit has none)
+PH_TRUST_W = (-0.334, 0.527, 0.928)   # bias, the phone ear's confidence, the take's gate
+
+def phone_vowels(word, phones):
+    """the vowels the phone ear wrote after each consonant of a take's word (before its own next consonant), by the
+       letter's place: {k: [(classes, confidence)]}. word: the take's word ('cons' with each letter's place k, 't0',
+       't1'); phones: the take's phones [{'p', 't', 'c'}] in time order. A consonant the phone ear did not write (in
+       order) has no entry"""
+    from words import SOUNDS, VOWELISH
+    if word.get('t0') is None or word.get('t1') is None or not word.get('cons'): return {}
+    P = [p for p in (phones or []) if p.get('t') is not None and word['t0'] - .03 <= p['t'] <= word['t1'] + .03]
+    is_cons = lambda q: bool(q) and q not in PHONE_VOWEL and q not in PHONE_MURMUR and q[0] not in VOWELISH and q not in VOWELISH
+    G = [j for j, p in enumerate(P) if is_cons(p.get('p'))]; E = [(c['k'], SOUNDS.get(c.get('c'), [])) for c in word['cons']]
+    n, m = len(E), len(G); L = [[0] * (m + 1) for _ in range(n + 1)]
+    for a in range(1, n + 1):
+        for b in range(1, m + 1):
+            L[a][b] = max(L[a - 1][b], L[a][b - 1], L[a - 1][b - 1] + (1 if P[G[b - 1]]['p'] in E[a - 1][1] else 0))
+    a, b = n, m; out = {}
+    while a > 0 and b > 0:
+        if P[G[b - 1]]['p'] in E[a - 1][1] and L[a][b] == L[a - 1][b - 1] + 1:
+            j0 = G[b - 1]; j1 = G[b] if b < m else len(P)
+            out[E[a - 1][0]] = [(PHONE_VOWEL[P[j]['p']], P[j].get('c')) for j in range(j0 + 1, j1) if P[j].get('p') in PHONE_VOWEL]
+            a -= 1; b -= 1
+        elif L[a - 1][b] >= L[a][b - 1]: a -= 1
+        else: b -= 1
+    return out
+
+def phone_notes(notes, take_words, phones, expected, letters, hazzan=None, ctx=None):
+    """(v6.5) the nikud notes ({word: [note]}, as vowel_notes gives them — or None) with the phone ear's own added:
+       a vowel the nikud expects, for which the vowel head placed no slot, where the phone ear wrote "eh" and the page
+       has another vowel. Not in an unstressed closed syllable and not on a hataf (ctx: vowel_context), not where the
+       hazzan is heard saying "eh" there himself (as vowel_notes' cross-check), not on a letter that has a note already. A note of its own kind: 'src': 'ph', no 'm' (there is no slot), 'ph' and
+       'phc' as a second opinion would give them. -> the notes (the same dict, or a new one if there was none)"""
+    if expected is None or PH_TRUST_W is None: return notes
+    student = {i: w.get('vow') or [] for i, w in enumerate(take_words)}
+    _, _, used = compare_aligned(student, expected, letters, with_pairs='used', ctx=ctx)
+    out = notes if notes is not None else {}
+    for i, r in expected.items():
+        if not r or i >= len(take_words): continue
+        t = take_words[i]; L = letters.get(i, ''); ph = None
+        for b, e in enumerate(r):
+            if b in used.get(i, ()) or e['heard'] in PH_NOTE_YOU: continue
+            if ctx is not None:
+                st = e.get('stress')
+                if st is None: st = e['k'] == ctx['stress'].get(i)
+                if (not st and ctx['closed'].get(i, {}).get(e['k'])) or e['k'] in ctx.get('hataf', {}).get(i, ()): continue
+            if ph is None: ph = phone_vowels(t, phones)
+            v = ph.get(e['k'])
+            if not v or len(v) != 1 or v[0][0] not in PH_NOTE_YOU or (v[0][1] or 0.0) < PH_NOTE_MIN: continue
+            you, c = v[0]
+            if any(h['heard'] == you and compat(h['k'], e['k'], L) for h in ((hazzan or {}).get(i) or [])): continue
+            key = str(i) if any(isinstance(x, str) for x in out) else i
+            if any(compat(d['k'], e['k'], L) for d in out.get(key, [])): continue
+            out.setdefault(key, []).append({'k': e['k'], 'you': you, 'ref': e['heard'], 'm': None, 'src': 'ph', 'ph': you, 'phc': round(float(c), 3), 'phd': 0.0})
+    return out if (out or notes is not None) else notes
 
 # ---------------------------------------------------------------- how far to trust a vowel note (v6.0)
 # Until v5.9 a vowel note was shown or not by the TAKE alone (rule.vclean_of): a take under the gate showed none, also
@@ -382,6 +469,8 @@ def note_features(d, word, gate, head, gap):
 
 def note_trust(d, word, gate, head, gap, w=None):
     """-> the note's trust, 0..1 (None while no weights are set)"""
+    if d.get('src') == 'ph':   # (v6.5) a note the phone ear made alone: its own logistic, over its confidence
+        return None if PH_TRUST_W is None else round(float(1 / (1 + np.exp(-(PH_TRUST_W[0] + PH_TRUST_W[1] * (d.get('phc') or 0.0) + PH_TRUST_W[2] * (1.0 if gate else 0.0))))), 4)
     w = TRUST_W if w is None else w
     if w is None: return None
     z = sum(a * b for a, b in zip(w, note_features(d, word, gate, head, gap)))

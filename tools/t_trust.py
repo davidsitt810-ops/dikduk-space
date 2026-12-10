@@ -2,7 +2,8 @@
 (rule.note_shown, rule.rate_notes) — on small made-up takes whose answers are worked out by hand, and on David's own
 three notes of Nov 1 with the numbers the server gave them (the facts copied from its answers; no audio here).
 Guards the pieces the exams' numbers rest on: which of the phone ear's vowels belongs to a slot, what its opinion is
-called, the weights, the two bars, and that a server without weights changes nothing."""
+called, the weights, the two bars, and that a server without weights changes nothing. (v6.5) And the phone ear's
+own notes, where the vowel head placed no slot for a vowel the nikud expects (vowels.phone_notes)."""
 import os, sys, copy
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), '..'))
 import vowels as VW, rule
@@ -68,4 +69,33 @@ try:
 finally: VW.TRUST_W = keep
 out = answer(.5); del out['vowels_nikud']; out['vowels'] = {'0': [{'k': 0, 'you': 'E', 'ref': 'I', 'm': 1.0}]}; sm = rule.summarize(rule.rate_notes(out))
 need('p' not in out['vowels']['0'][0] and 'ph' in out['vowels']['0'][0] and not sm['vowels'] and sm['vlost'] and not sm['vpart'], 'a line without nikud (a hazzan alone): the opinion is given, no trust; under the gate nothing shows and the page says "not checked"')
+
+print('(v6.5) the phone ear\'s own notes, where the vowel head placed no slot (vowels.phone_vowels, phone_notes):')
+# the word דבר, the page "di-BER": the vowel head placed a slot after ב only; the phone ear wrote d-e-b-e-r
+CONS = [{'k': 0, 'c': 'ד'}, {'k': 1, 'c': 'ב'}, {'k': 2, 'c': 'ר'}]
+def word(vow, t0=1.0, t1=1.6): return {'w': 'דבר', 'n': 3, 'skel': .9, 'hskel': .9, 'vskel': .9, 'kept': 1.0, 'pw': .1, 'drop': -20.0, 'swap': -20.0, 't0': t0, 't1': t1, 'throat': [], 'cons': CONS, 'vow': vow}
+heard = lambda first, c=.9: [P('d', 1.02), P(first, 1.10, c), P('b', 1.25), P('e', 1.35, .8), P('r', 1.5)]
+EXP = {0: [{'heard': 'I', 'k': 0}, {'heard': 'E', 'k': 1}]}; LET = {0: 'דבר'}; one = [word([slot(1, 'E', 1.35)])]
+need(VW.phone_vowels(one[0], heard('e')) == {0: [('E', .9)], 1: [('E', .8)], 2: []}, 'the vowels the phone ear wrote after each consonant of the word, by the letter\'s place', VW.phone_vowels(one[0], heard('e')))
+need(VW.phone_vowels(one[0], [P('d', 1.02), P('e', 1.1, .9), P('r', 1.5)]) == {0: [('E', .9)], 2: []} and VW.phone_vowels(one[0], [P('d', 2.5), P('e', 2.6)]) == {}, 'a consonant it did not write has no entry; phones outside the word\'s span are not the word\'s')
+n = VW.phone_notes({}, one, heard('e'), EXP, LET)
+need(n == {0: [{'k': 0, 'you': 'E', 'ref': 'I', 'm': None, 'src': 'ph', 'ph': 'E', 'phc': .9, 'phd': 0.0}]}, 'no slot after ד, where the nikud has "ee", and the phone ear wrote "eh" there: its own note', n)
+need(VW.phone_notes(None, one, heard('i'), EXP, LET) is None and VW.phone_notes({}, one, heard('i'), EXP, LET) == {}, 'it wrote the page\'s vowel there: no note (and no notes at all stays no notes)')
+need(VW.phone_notes({}, one, heard('e', .4), EXP, LET) == {} and VW.phone_notes({}, one, [P('d', 1.02), P('e', 1.08, .9), P('a', 1.15, .9), P('b', 1.25), P('e', 1.35, .8), P('r', 1.5)], EXP, LET) == {},
+     'a vowel it was not sure of (.4), or two vowels after the one consonant: no note')
+need(VW.phone_notes({}, [word([slot(0, 'I', 1.1), slot(1, 'E', 1.35)])], heard('e'), EXP, LET) == {}, 'the vowel head HAS a slot for that vowel: the phone ear makes no note of its own (it is the slot\'s second opinion, as before)')
+need(VW.phone_notes({}, [word([slot(0, 'I', 1.1)])], [P('d', 1.02), P('i', 1.1, .9), P('b', 1.25), P('i', 1.35, .9), P('r', 1.5)], EXP, LET) == {}, 'an "ee" where the page has "eh" and no slot: no note — only its "eh" is one')
+need(VW.phone_notes({}, one, heard('e'), EXP, LET, hazzan={0: [slot(0, 'E', 1.1)]}) == {}, 'the hazzan is heard saying "eh" there himself: no note (the student who reads as he does is right)')
+CX = lambda stress, closed, hataf=(): {'stress': {0: stress}, 'closed': {0: {0: closed, 1: False}}, 'qq': {0: set()}, 'hataf': {0: set(hataf)}}
+need(VW.phone_notes({}, one, heard('e'), EXP, LET, ctx=CX(1, True)) == {} and len(VW.phone_notes({}, one, heard('e'), EXP, LET, ctx=CX(0, True))[0]) == 1 and len(VW.phone_notes({}, one, heard('e'), EXP, LET, ctx=CX(1, False))[0]) == 1,
+     'not in an unstressed closed syllable (a short "i" there is "e" to the phone ear): stressed, or open, it is a note')
+need(VW.phone_notes({}, one, heard('e'), EXP, LET, ctx=CX(0, False, hataf=[0])) == {} and VW.hataf_letters('יְנַהֲלֵנִי') == {2} and VW.hataf_letters('אֱלֹהִים') == {0}, 'not on a hataf', VW.hataf_letters('יְנַהֲלֵנִי'))
+had = {0: [{'k': 0, 'you': 'A', 'ref': 'I', 'm': 1.0}]}
+need(VW.phone_notes(had, one, heard('e'), EXP, LET) == {0: [{'k': 0, 'you': 'A', 'ref': 'I', 'm': 1.0}]}, 'a letter that has a note already gets no second one')
+d = {'k': 0, 'you': 'E', 'ref': 'I', 'm': None, 'src': 'ph', 'ph': 'E', 'phc': .9, 'phd': 0.0}; pt = VW.note_trust(d, one[0], True, None, None); pu = VW.note_trust(d, one[0], False, None, None)
+need(abs(pt - .744) < .002 and abs(pu - .535) < .002 and rule.note_shown(dict(d, p=pt), True) and not rule.note_shown(dict(d, p=pu), False), 'its trust is its own — its confidence and the take\'s gate (.9: .74 on a clear take, .53 under the gate): shown on a clear take, not under the gate', pt, pu)
+need(VW.note_trust(dict(d, phc=VW.PH_NOTE_MIN), one[0], True, None, None) >= rule.RULE['vp'] and VW.note_trust(dict(d, phc=1.0), one[0], False, None, None) < rule.RULE['vpu'], 'on a clear take every note it makes shows; under the gate none, however sure it is', VW.note_trust(dict(d, phc=VW.PH_NOTE_MIN), one[0], True, None, None), VW.note_trust(dict(d, phc=1.0), one[0], False, None, None))
+out = {'words': ['דבר'], 'vowels_nikud': {'0': [dict(d)]}, 'take': {'dur': 2.0, 'snr': 40.0, 'gap': .05, 'rival': None, 'phones': heard('e') + [P('m', 1.7 + i / 100) for i in range(6)], 'words': [word([slot(1, 'E', 1.35)])]}}
+rule.rate_notes(out); a = out['vowels_nikud']['0'][0]; sm = rule.summarize(out)
+need(a['ph'] == 'E' and a['phc'] == .9 and abs(a['p'] - .744) < .002 and [v['i'] for v in sm['vowels']] == [0], 'the server\'s last step keeps what the phone ear heard on its own note, rates it, and the page shows it', a, [v['i'] for v in sm['vowels']])
 print('\nFAILS:' if fails else '\nALL GOOD', *fails, sep='\n  '); sys.exit(1 if fails else 0)

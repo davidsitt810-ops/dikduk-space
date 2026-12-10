@@ -350,6 +350,29 @@ semitones down 41.4% → 65.7%, up 52.0% → 70.8%; a hazzan the fit never heard
 bar. Read lines (nikud) are not asked. Server only: `embed.js` as it was; the lab page's details show Whisper's
 two numbers per word.
 
+v6.5 (Dec 9, night; on branch `v65`, not merged): three of David's four picks (LAB_NOTES §50, §51). Server only:
+`embed.js` as it was.
+- **A sung line with no hazzan.** Whisper now hears every line that comes without nikud; where there is no hazzan —
+  a pizmon with no timed recording, a line whose times are missing — `words.MODEL['sungn']` rates the words from the
+  ears and Whisper's opinion of the take alone (14 facts; it speaks only where the sound adds a nat or more to the
+  word, `whmin`). The 151 sung lines read as a server with no hazzan answers them, out of fold: words ticked 62.6% →
+  **79.0%** (with the hazzan: 82.6%), called missing 5 → 5, another line's words ticked 8.6% → 9.5%; a word cut out
+  ticked on 3 of 62 sure plants (1), a replaced word on 10 of 92 (7). On a phone 52% → 70%. Read lines sent without
+  nikud (a third reader's haftarot, a phone): right words not ticked 4.3% → 1.5%, and no planted word more is ticked.
+- **A hazzan clip that is not its line** (1 line in 18 of the archive: §49). Measured for the first time
+  (`exam_pizmon.py wclip`): a wrong clip takes no ticks from a student who sang the line (82.6% → 82.0%) — it makes
+  the checker lenient: a skipped word is ticked 13 times in 62 instead of 4 and told as missing 3 times instead of
+  13, a wrong word passes 20 times in 92 instead of 6. The guard (`words.hazzan_doubt`, `ghmin`): where Whisper does
+  not find the page's words in the hazzan's own clip, the clip is set aside and the take is rated as a line with no
+  hazzan (`ref_doubt` in the answer). It sets aside 142 of 151 wrong clips and 8% of the archive's clips as they are
+  (half of those are in the scan's list); with it a skipped word is ticked 2 times in 62, a wrong word 11 in 92,
+  and the right words 78% instead of 82% on such a line.
+- **The vowels the page misses.** Where the vowel head placed no slot for a vowel the nikud expects, the phone ear
+  makes the note itself when it wrote "eh" there (`vowels.phone_notes`; not in an unstressed closed syllable, not on
+  a hataf; shown on a clear take). Three readers, ten kept exams: 146 planted mistakes more are told of 16,092
+  (Shmuelof 92.2% → 94.7%, Faraj Samra 88.7% → 89.7%), 5 false notes more on 31,919 right words. Most missed vowels
+  are another matter — the vowel head hearing the page's vowel — and want a better vowel head.
+
 The archive's line times, scanned (Dec 9; LAB_NOTES §49; `bench/sync_scan.py`). The checker cuts
 the hazzan's line by the site's sync events, and some events point at another line. Every line event of every
 synced recording (1,121 recordings of 445 pizmonim, 16,649 events; David approved the download into the bench) was

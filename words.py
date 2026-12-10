@@ -169,7 +169,9 @@ MODEL = {'said': {'names': ['bias', 'best', 'm_best', 'skel', 'hskel', 'vskel', 
               'w': [-1.8795, -0.8612, 1.563, 0.1826, 2.7144, -0.1643, -0.7976, 0.3372, 0.1652, -1.7977, -0.697, 4.9917, -2.9366, 4.2746, -0.7976]},
          'sungw': {'names': ['bias', 'best', 'vskel', 'fit', 'ph', 'hd', 'drop', 'drop_ph', 'n', 'xtra', 'gain', 'lk', 'm_lk', 'lkc', 'lkst', 'wg', 'm_wg', 'wgh', 'wlp', 'wl', 'm_wl', 'wlc', 'wlst'],
               'w': [-1.9218, -2.1162, 1.2821, 0.0776, 1.6921, -0.1971, -0.6561, 0.4683, 0.5843, -1.4979, -0.2689, 2.5623, -2.4949, 2.9981, -0.903, 4.0173, 0.7452, -1.393, -0.2273, 4.052, -1.7057, 3.0715, 0.1333]},
-         'hear': 0.4, 'line': 0.6, 'rival': -0.05, 'floor': 0.4, 'lkgone': 0.4, 'lkhole': [0.4, 0.15]}
+         'sungn': {'names': ['bias', 'best', 'm_best', 'vskel', 'ph', 'hd', 'drop', 'drop_ph', 'n', 'xtra', 'gain', 'wg', 'm_wg', 'wlp'],
+              'w': [2.0697, -1.8926, -3.581, 1.4371, 1.6544, -0.0477, -0.9018, 0.1121, 0.9328, -1.2952, -0.5252, 3.568, 1.1712, 0.859]},
+         'hear': 0.4, 'line': 0.6, 'rival': -0.05, 'floor': 0.4, 'lkgone': 0.4, 'lkhole': [0.4, 0.15], 'whmin': 1.0, 'ghmin': 0.5}
 # <<< MODEL
 
 def logit(x, m):
@@ -198,6 +200,15 @@ def rate(x, model=None, fits=False):
     sg = m.get('sung')
     # (v6.4) ... and where Whisper heard the take too (wh.py), the sung logistic that was fitted with its facts
     if m.get('sungw') and x.get('wg') is not None and x.get('wl') is not None: sg = m['sungw']
+    # (v6.5) ... and a line with NO hazzan that Whisper heard (no nikud: a pizmon with no synced recording, words typed
+    # in, a hazzan clip set aside): the sung logistic over the ears and Whisper's opinion of the words alone ('sungn').
+    # It speaks only where Whisper itself heard the word — the sound adds 'whmin' nats to it or more: with no hazzan to
+    # hold the word against, a tick needs evidence FOR the word, and the logistic alone gives a word of a take in which
+    # nothing at all is heard a number over the bar (its facts say what is against a word; there, nothing is). With the
+    # floor a word replaced by another passes 7 times in 92 out of fold, as before v6.5; without it 12 (LAB_NOTES §50)
+    if (m.get('sungn') and x.get('lk') is None and x.get('wg') is not None and x['wg'] >= m.get('whmin', 0.0)
+            and x.get('vslots') is None and x['best'] is not None):
+        said = max(said, logit(x, m['sungn']))
     if sg and x.get('lk') is not None and x.get('vslots') is None and x['best'] is not None:
         s2 = logit(x, sg); v = m.get('lkhole')
         # ... but where the take is LIKE the hazzan and this word is not (under its take by the model's gap), the reading
@@ -221,6 +232,31 @@ def line_fits(take, model=None):
     m = MODEL if model is None else model; rv = take.get('rival')
     g = rv.get('gain') if isinstance(rv, dict) else rv
     return bool(m) and m.get('rival') is not None and g is not None and g < m['rival']
+
+def hazzan_doubt(out, model=None):
+    """(v6.5) does the hazzan's clip hold the page's line at all? The archive's line times are off on 1 line in 18 — the
+       clip is the line before or after, or half a line (LAB_NOTES §49) — and a student measured against another
+       line's sound is not ticked for words he sang. Whisper heard the hazzan's clip under the page's words (wh.py:
+       'gh', what the sound adds to each word, in nats): in his own line the mean over its words is +2.6 (the middle
+       clip); in a clip of another line -0.1, and under MODEL['ghmin'] in 96 of 100. A clip under it — two words or
+       more heard — is doubted: -> {'mean', 'n'}, else None (no Whisper, another Whisper than the fitted one, a line
+       with nikud, a line of one word: never)"""
+    m = MODEL if model is None else model; wh = out.get('wh') or {}; bar = (m or {}).get('ghmin')
+    if bar is None or out.get('vowels_nikud') is not None or (wh.get('size') or WH_SIZE) != WH_SIZE: return None
+    v = [g for g in (wh.get('gh') or []) if g is not None]
+    if len(v) < 2 or sum(v) / len(v) >= bar: return None
+    return {'mean': round(sum(v) / len(v), 3), 'n': len(v)}
+
+HAZZAN_KEYS = ('ref', 'ref_err', 'fit', 'like', 'like_err', 'vowels', 'vowels_2nd')
+def no_hazzan(out, doubt=None):
+    """the answer as a server gives it for the same take with NO hazzan: nothing of his line, of the fit to his sounds,
+       of the likeness to his sound, of the vowel notes against him, and of Whisper's facts only what it made of the
+       take itself. In place (app.run_check sets a doubted clip aside with it — 'ref_doubt' says so in the answer;
+       the bench reads kept answers through it: replay.no_hazzan)"""
+    for k in HAZZAN_KEYS: out.pop(k, None)
+    if out.get('wh'): out['wh'] = {k: v for k, v in out['wh'].items() if k in ('size', 'g', 'lp')}
+    if doubt: out['ref_doubt'] = doubt
+    return out
 
 def rate_words(out, model=None):
     """the server's last step on a take's words (app.run_check; the bench replays answers through the same lines):

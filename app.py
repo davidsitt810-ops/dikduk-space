@@ -211,11 +211,11 @@ except Exception as e:
 # and reads which vowel class was sung in each slot; the student's vowels are compared with the hazzan's (or with the
 # nikud when the line has it). Loaded when the file is there.
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from vowels import vowel_place, compare_vowels, vowel_notes, letters_kept, expected_vowels, vowel_context, VOWEL_NAME, VOWELS
+from vowels import vowel_place, compare_vowels, vowel_notes, phone_notes, letters_kept, expected_vowels, vowel_context, VOWEL_NAME, VOWELS
 from order import order_evidence, order_from_tokens, rival_evidence
 import shva as SH
 from rule import RULE, mark_of, head_median, no_speech_in, clean_of, marks_of, strict_of, summarize, score_parts, score_of, rate_notes   # the word rule (rule.py)
-from words import rate_words   # (v6.1) was each word said: two numbers per word, 'said' and 'gone', from every ear (words.py)
+from words import rate_words, hazzan_doubt, no_hazzan   # (v6.1) was each word said: two numbers per word, 'said' and 'gone', from every ear (words.py); (v6.5) a hazzan clip that is not its line is set aside
 import like as LK   # (v6.3) the take against the hazzan's own sound, frame by frame (like.py)
 import wh as WH     # (v6.4) Whisper as a fourth ear on sung lines (wh.py): DK_WHISPER=small | base | off
 # it is loaded beside the server's start, not in it (a first start fetches the model: 1 GB for small); a check that
@@ -1068,7 +1068,7 @@ def lyrics():
     return _LYR['data']
 
 # ---- what this server is: the code, the heads and the models it runs, so every verdict can be traced to them
-VERSION = 6.4
+VERSION = 6.5
 HERE_DIR = os.path.dirname(os.path.abspath(__file__))
 
 def file_sha(path, n=12):
@@ -1407,7 +1407,8 @@ def run_check(x, W, ref, t0, t1, emb, drill, nikud, progress=lambda s: None, alt
                 # in the take and in the hazzan's own line, and its frames against his (wh.py; words.py's 'sungw')
                 try:
                     tw = E.hear(x, whisper_words(W)); rw = ref_wh(E, ref, t0, t1, W, bool(emb), None) if tw is not None else None
-                    if tw is not None and rw is not None: out['wh'] = WH.facts(tw, rw, rnb if rnb is not None else [], R['spf'], R['words'])
+                    # (v6.5: a hazzan line over Whisper's window — the take's own facts all the same)
+                    if tw is not None: out['wh'] = WH.facts(tw, rw, rnb, R['spf'], R['words'])
                 except Exception as e:
                     out['wh_err'] = str(e)[:200]
             if FULL is not None or FT is not None:
@@ -1416,6 +1417,23 @@ def run_check(x, W, ref, t0, t1, emb, drill, nikud, progress=lambda s: None, alt
                                                None, {i: he_read(w) for i, w in enumerate(W)})
         except Exception as e:
             out['ref_err'] = str(e)[:300]
+    if ref and not nikud:
+        # (v6.5) the guard against a hazzan clip that is NOT this line (the archive's line times are off on 1 line in 18:
+        # LAB_NOTES §49): Whisper heard his clip under the page's words, and where the sound adds nothing to them
+        # (words.hazzan_doubt) the clip is set aside — the take is checked as a line with no hazzan, and the answer says so
+        try:
+            d = hazzan_doubt(out)
+            if d: no_hazzan(out, d)
+        except Exception as e:
+            out['doubt_err'] = str(e)[:200]
+    if not nikud and 'wh' not in out and 'wh_err' not in out and WH.ready() is not None:
+        # (v6.5) a line with no nikud and NO hazzan (a pizmon with no synced recording, words typed in; or his line could
+        # not be had): Whisper's opinion of the take's words alone — words.py's 'sungn'
+        try:
+            tw = WH.ready().hear(x, whisper_words(W))
+            if tw is not None: out['wh'] = WH.facts(tw)
+        except Exception as e:
+            out['wh_err'] = str(e)[:200]
     if nikud and (FULL is not None or FT is not None):
         # a pointed line (Tehillim): the vowels expected from the nikud, word by word, each with the letter it follows.
         # (v5.3) vowels.vowel_notes lines the take's slots up with the nikud's vowels (and with the hazzan's) by those
@@ -1433,6 +1451,9 @@ def run_check(x, W, ref, t0, t1, emb, drill, nikud, progress=lambda s: None, alt
                 RW = (out.get('ref') or {}).get('words') or []
                 haz = {i: w.get('vow', []) for i, w in enumerate(RW)} if RW else None
                 vh, vn = vowel_notes({i: w.get('vow', []) for i, w in enumerate(take['words'])}, haz, exp, {i: l for i, (_, l, _) in enumerate(pv)}, vctx)
+                # (v6.5) ... and where the vowel head placed NO slot for a vowel the nikud expects, the phone ear's own note:
+                # the "eh" it wrote there (vowels.phone_notes; David's "yarbesseni" of Nov 1 is one such)
+                vn = phone_notes(vn, take['words'], take.get('phones'), exp, {i: l for i, (_, l, _) in enumerate(pv)}, haz, vctx)
                 out['vowels_nikud'] = vn
                 if haz is not None and 'vowels' in out: out['vowels'] = vh
         except Exception as e:

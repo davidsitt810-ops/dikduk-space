@@ -1,7 +1,8 @@
 """The accuracy alarm: every committed exam row through today's rules (rule.py for the words, letters.py for the letter
 checker), tallied, and compared with tools/rule_baseline.json. The word rows are tallied twice (v6.1): as a server
 before v6.1 sends them (the rule of v6.0 — these numbers must never move again), and with each word rated by words.py
-as a v6.1 server rates it ('<file> rated': the weights and the two bars). Any change in a tally fails, and the changed numbers
+as a v6.1 server rates it ('<file> rated': the weights and the two bars) — and, a file with Whisper's facts, as a server
+with no hazzan rates the same takes ('<file> rated, no hazzan': v6.5). Any change in a tally fails, and the changed numbers
 are printed, so a change to a rule cannot move the measured numbers without someone deciding it should (then run
 with --update and commit the new baseline with the change). No models: numpy only, seconds.
 It catches changes to the RULES only. A new head or model changes the rows themselves: that needs the audio exams.
@@ -19,11 +20,13 @@ def lines_of(R):
     for r in R: L[(r['case'], r.get('per', r.get('pid', r.get('f'))), r.get('ps', r.get('line', 0)), r.get('rec', ''))][r['k']] = r
     return [[v[i] for i in sorted(v)] for v in L.values()]
 
-def words_suite(R, rated=False):
-    """per case: takes, clean / wrong line / cannot hear, and the right and the changed words by mark"""
+def words_suite(R, rated=False, nohaz=False):
+    """per case: takes, clean / wrong line / cannot hear, and the right and the changed words by mark.
+       nohaz (v6.5): the same takes as a server with NO hazzan would have answered them — nothing of his fit, of the
+       likeness to his sound or of Whisper's frames against him; Whisper's opinion of the take's own words stays"""
     out = {}
     for TW in lines_of(R):
-        F = [{'fit': t.get('fit')} for t in TW] if any(t.get('fit') is not None for t in TW) else None
+        F = [{'fit': t.get('fit')} for t in TW] if (any(t.get('fit') is not None for t in TW) and not nohaz) else None
         rival = {'gain': TW[0]['rival'], 'head': TW[0].get('rival_head')} if TW and TW[0].get('rival') is not None else None
         if rated:
             # (copies: the rows stay as they are; v6.2: the rival-line evidence opens the tick's second guard; v6.3: a row file of a
@@ -36,7 +39,12 @@ def words_suite(R, rated=False):
             # (v6.4: ... and Whisper's facts — 'wg', 'wgh', 'wlp', 'wl', 'wlc', 'wlst' — where the answer had them)
             wh = {'g': [t.get('wg') for t in TW], 'gh': [t.get('wgh') for t in TW], 'lp': [t.get('wlp') for t in TW],
                   'like': [{'like': t.get('wl'), 'c': t.get('wlc'), 'st': t.get('wlst')} for t in TW]} if any(t.get('wg') is not None for t in TW) else None
-            TW = WD.rate_words({'take': {'words': W2, 'rival': rival}, 'fit': F, 'like': like, 'wh': wh})['take']['words']
+            if nohaz: like = None; wh = {'g': wh['g'], 'lp': wh['lp']} if wh else None
+            ans = {'take': {'words': W2, 'rival': rival}, 'fit': F, 'like': like, 'wh': wh}
+            # (v6.5) ... and the guard: a hazzan clip in which Whisper finds none of the page's words is set aside, as the server does
+            d = WD.hazzan_doubt(ans)
+            if d: WD.no_hazzan(ans, d); F = None
+            TW = WD.rate_words(ans)['take']['words']
         clean = rule.clean_of(TW); marks, why, lw, cant = rule.marks_of(TW, F, TW[0].get('gap'), clean, rival)
         c = out.setdefault(TW[0]['case'], {'takes': 0, 'clean': 0, 'vclean': 0, 'line_wrong': 0, 'cant_hear': 0, 'right': collections.Counter(), 'wrong': collections.Counter()})
         c['takes'] += 1; c['clean'] += clean; c['vclean'] += rule.vclean_of(TW, TW[0].get('gap'), clean, True) and not cant; c['line_wrong'] += lw; c['cant_hear'] += cant   # vclean: as if the line had nikud (the lower bar's reach)
@@ -64,6 +72,8 @@ def tally():
             continue
         R = json.load(open(f, encoding='utf-8')); T[name] = words_suite(R)
         if WD.MODEL is not None: T[name + ' rated'] = words_suite(R, True)
+        # (v6.5) a row file with Whisper's facts: the same takes with no hazzan (words.MODEL['sungn'])
+        if WD.MODEL is not None and WD.MODEL.get('sungn') and any(r.get('wg') is not None for r in R): T[name + ' rated, no hazzan'] = words_suite(R, True, True)
     return json.loads(json.dumps(T))   # Counters -> plain dicts, keys as strings
 
 def diff(a, b, path=''):
