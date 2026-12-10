@@ -213,9 +213,16 @@ ears, each asked: do the words of THIS line fit this clip better than the words 
   after it.
 - This replaces the short list under v6.3 below (those 32 pizmonim were the first look).
 
-## v6.5 (on branch `v65`; not merged)
+## v6.5 (merged Dec 10: David said merge)
 
 Server only — **nothing for the site to do**, `embed.js` is still the file of v6.1, and there is no new string.
+- **A question for the site, from David (Dec 10):** does the site have the pizmonim's words WITH nikud anywhere — a
+  pointed copy of `lyrics.json`'s lines, or a source they were typed from? Nothing needs switching on; the checker's
+  side wants to know whether it exists and where. (Why: see the next point and LAB_NOTES §53.)
+- **Sung pizmon lines show no vowel notes any more.** They compared the visitor's vowels with the hazzan's sung
+  vowels, and counted for the first time they were wrong about three times in four (LAB_NOTES §52). The result on a
+  line without nikud now has no `vowels` and carries `vowels_off: "sung"`; the embed then shows no vowel note and no
+  "vowels were not checked" line there, as on any line with nothing to compare with. Tehillim lines are as before.
 - **A pizmon line with no hazzan** (no timed recording for it): the checker used to tick 63 in 100 of the words that
   were sung there, now 79 (with a hazzan: 83). What it needs from the site is what it had: the line's words, the
   pizmon's id, and NO `nikud` on a sung line. In the result such a take has `wh: {size, g, lp}` (no `gh`, no `like`).

@@ -3085,5 +3085,51 @@ would: a vowel ear that has heard singing (labelled sung vowels: pizmon recordin
 in the project), or pointed text at least, which would take the hazzan's noisy half out of the comparison and let
 the plants of §39 run on sung takes. Until then the honest page says nothing about vowels on a sung line; the
 server could simply not send `vowels` where a line has no nikud (the pages then show no vowel note and no "not
-checked" line there — no change to the embed). Asked of David, not done.
+checked" line there — no change to the embed). Asked of David.
+
+**David, Dec 10** (three answers): **merge v6.5**; the sung vowel notes: *"turn them off but we will be turning them
+back on, fix this, make it way better"*; pointed text for the pizmonim: *"ask the site chat and if not then I'm sure
+there are tools we can use to assign nekudot"*.
+
+**Off** (`app.SUNG_VOWELS`, in v6.5 as merged): on a line without nikud the server makes no vowel notes against the
+hazzan; the answer has no `vowels` and says `vowels_off: 'sung'`. `DK_SUNG_VOWELS=1` turns them on again. The bench
+reads kept answers the same way (`replay.load`; `SUNGV=on` keeps them). On the sung exam's 151 right takes: words
+with a (false) vowel note shown 23 → 0, takes with the "vowels were not checked" line 24 → 0, the mean line score
+83.4 → 83.9. A line with nikud is untouched (`t_trust.py`). On the live dev server: 26 sung takes with their hazzan
+come back with no `vowels` and `vowels_off: 'sung'`, every word's `said` as before the switch (26 of 26;
+`replay.py --live`: 26 of 26); David's take 4 of Tehillim 23:2 keeps its two vowel notes against the hazzan and the
+nikud; the page tests (`t_rule`, `t_canthear`, `t_wrongline`, `t_strict_ui`) pass.
+
+## 53. Would nikud make the vowel check work on singing? A first test, nothing fetched (Dec 10)
+
+Before asking anyone for pointed pizmonim: is the missing nikud what is wrong? The 151 lines of the sung exam's right
+takes were pointed by hand (`lab/w/sung_nikud.py`: 689 words, checked letter for letter against the site's text;
+only the vowel's class after each letter matters to the checker, and the 16 words with a second likely reading are
+listed and counted apart). The take's vowel slots are in the kept answers and do not depend on the nikud, so the
+whole of the Tehillim machinery runs on them as it is (`lab/w/sungv2.py`): the notes against the nikud, the phone
+ear's own, the trust, the page's bars — and the five planted kinds of §39, 504 planted words.
+
+| the 151 sung takes, 677 right words | false notes shown | planted mistakes told |
+|---|---|---|
+| against the HAZZAN's vowels, as until v6.4 (§52) | 4.1 per 100 right words | 9% (a planted difference) |
+| against the nikud, as Tehillim is checked | 7.5 per 100 | 30% (e→i 32, e→a 32, i→e 16, o→u 47, u→o 29) |
+| … with the hazzan's cross-check | 4.7 per 100 | 30% |
+| read Tehillim, for scale (§51) | 0.3 to 1.6 per 100 | 72% to 95% |
+
+Three times the catches of the hazzan-against-hazzan notes at the same number of false ones — and still not a
+check. Where it stops (`lab/w/sungv3.py`): the vowel ear makes a note at the planted vowel in **54%** of the cases
+(273 of 504; on read speech nine in ten), and makes 21 notes per 100 words that were sung right (20 of the 51 shown
+ones are "oh where the page says oo", 15 "eh where it says ee"). No trust number sorts them: Tehillim's own, one
+refitted on these sung notes, with the kind of vowel, with the take's and the word's other facts — out of fold all
+of them tell 5 to 8% of the planted mistakes at 1 false note per 100 right words, 10 to 15% at 2, 27% at 5.
+
+**So the nikud is not the bottleneck; the vowel ear is.** It was raised on read Tehillim, and a sung vowel — held,
+bent over several notes, another singer's colour — is another sound to it. Pointed text alone would give a sung
+line a vowel check that is wrong about as often as it is right. What pointed text WOULD give is labels: the archive
+has 1,121 timed recordings (fetched Dec 9 with David's leave; "allowed for training and tuning"), and with nikud
+under their lines every sung vowel in them is a labelled example. A vowel ear raised on those is the way to "way
+better", and it is a project of its own: nikud for 445 pizmonim (the site's own, if the site chat has it; Dicta's
+Nakdan has a setting for poetic Hebrew — its open model is for modern prose and says so), features for some tens
+of hours of singing on this machine, a head trained and tested by pizmon, and the plants above as its exam. Not
+started; what a small probe on the 151 pointed lines says comes first.
 

@@ -58,7 +58,8 @@ def guarded(out, model=None):
 def load(name):
     """an exam's takes with the server's whole answer: [{'per', 'ps', 'nikud', 'out', ...}] (a run still going: what it has).
        NOHAZ=1: every answer as it would be with no hazzan (no_hazzan). GUARD=off: without v6.5's guard against a
-       hazzan clip that is not its line (as a server before v6.5 answered; otherwise the guard is applied here too)"""
+       hazzan clip that is not its line (as a server before v6.5 answered; otherwise the guard is applied here too).
+       SUNGV=on: a sung line's vowel notes against the hazzan kept (they are off since v6.5: app.SUNG_VOWELS)"""
     p = os.path.join(V, f'exam_{name}.full.jsonl'); op = open
     if not os.path.exists(p): p += '.gz'; op = gzip.open
     rows, seen = [], set(); sung = name.startswith('pz') and not os.environ.get('PZ_ALL')
@@ -72,6 +73,10 @@ def load(name):
         for r in rows: r['out'] = no_hazzan(r['out'])
     elif os.environ.get('GUARD') != 'off':
         for r in rows: r['out'] = guarded(r['out'])
+    if os.environ.get('SUNGV') != 'on':   # (v6.5) a sung line's vowel notes against the hazzan are off (app.SUNG_VOWELS): a kept answer that has them is read without them
+        for r in rows:
+            if not r.get('nikud') and r['out'].get('vowels') is not None and r['out'].get('vowels_nikud') is None:
+                r['out'] = {k: v for k, v in r['out'].items() if k != 'vowels'}; r['out']['vowels_off'] = 'sung'
     return rows
 
 def planted(row, kind):

@@ -98,4 +98,11 @@ need(VW.note_trust(dict(d, phc=VW.PH_NOTE_MIN), one[0], True, None, None) >= rul
 out = {'words': ['דבר'], 'vowels_nikud': {'0': [dict(d)]}, 'take': {'dur': 2.0, 'snr': 40.0, 'gap': .05, 'rival': None, 'phones': heard('e') + [P('m', 1.7 + i / 100) for i in range(6)], 'words': [word([slot(1, 'E', 1.35)])]}}
 rule.rate_notes(out); a = out['vowels_nikud']['0'][0]; sm = rule.summarize(out)
 need(a['ph'] == 'E' and a['phc'] == .9 and abs(a['p'] - .744) < .002 and [v['i'] for v in sm['vowels']] == [0], 'the server\'s last step keeps what the phone ear heard on its own note, rates it, and the page shows it', a, [v['i'] for v in sm['vowels']])
+
+print('(v6.5) vowel notes on a SUNG line are off (app.SUNG_VOWELS; LAB_NOTES §52):')
+src = open(os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'app.py'), encoding='utf-8').read()
+need("SUNG_VOWELS = os.environ.get('DK_SUNG_VOWELS') == '1'" in src and "and not (nikud or SUNG_VOWELS):" in src and "out['vowels_off'] = 'sung'" in src,
+     'the server makes the notes against the hazzan only on a line with nikud, unless DK_SUNG_VOWELS=1 — and says so in the answer')
+out = answer(.9); del out['vowels_nikud']; out['vowels_off'] = 'sung'; sm = rule.summarize(rule.rate_notes(out))
+need(not sm['vowels'] and not sm['vlost'] and not sm['vpart'] and rule.score_parts(out, sm)['p']['vowels'] is None, 'such an answer on the page: no vowel note, no "not checked" line, and the score leaves the vowels out', sm['vlost'], rule.score_parts(out, sm)['p'])
 print('\nFAILS:' if fails else '\nALL GOOD', *fails, sep='\n  '); sys.exit(1 if fails else 0)

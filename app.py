@@ -926,7 +926,7 @@ def health():
     return {'ok': True, 'version': VERSION, 'build': {'commit': COMMIT, 'commit_from': COMMIT_FROM, 'files': FILES, 'models': MODEL_REV, 'rule': RULE_HASH, 'ref_tag': REF_TAG},
             'storage': storage(), 'device': DEV, 'threads': THREADS, 'cpu_count': os.cpu_count(), 'uptime_s': int(time.time() - T_START), 'phone_model': PH_ID, 'arabic_model': AR_ID, 'vocab': len(VOCAB), 'classifiers': list(CLF),
             'page_from': 'github' if (_PAGES.get('index.html') or {}).get('body') else 'local', 'jobs': {'queued': sum(1 for v in JOBS.values() if v['state'] == 'queued'), 'running': sum(1 for v in JOBS.values() if v['state'] == 'running')},
-            'letters': sorted(LT.BY_C), 'follow': True, 'reviews': True, 'ears': {'whisper': ({'size': WH.ready().size, 'layer': WH.ready().layer, 'rev': WH.ready().rev} if WH.ready() else {'size': None, 'why': WH.why() or 'loading'}), 'letter_head': HEAD is not None, 'vowel_head': FULL is not None, 'student': STU is not None, 'fine_tuned': FT is not None, 'classifier_v2': bool(CLF2), 'tehillim_lyrics': len(TEHILLIM_LYR), 'tehillim_audio': os.path.isdir(TEHILLIM_DIR) and len(os.listdir(TEHILLIM_DIR)) or (TEHILLIM_BASE or 0),
+            'letters': sorted(LT.BY_C), 'follow': True, 'reviews': True, 'sung_vowels': SUNG_VOWELS, 'ears': {'whisper': ({'size': WH.ready().size, 'layer': WH.ready().layer, 'rev': WH.ready().rev} if WH.ready() else {'size': None, 'why': WH.why() or 'loading'}), 'letter_head': HEAD is not None, 'vowel_head': FULL is not None, 'student': STU is not None, 'fine_tuned': FT is not None, 'classifier_v2': bool(CLF2), 'tehillim_lyrics': len(TEHILLIM_LYR), 'tehillim_audio': os.path.isdir(TEHILLIM_DIR) and len(os.listdir(TEHILLIM_DIR)) or (TEHILLIM_BASE or 0),
                      'tehillim_perakim': sorted(int(m.group(1)) for m in (re.match(r'tehillim-(\d{3})\.mp3$', f) for f in (os.listdir(TEHILLIM_DIR) if os.path.isdir(TEHILLIM_DIR) else [])) if m)}}
 
 @app.get('/info')
@@ -1130,6 +1130,15 @@ REF_TAG = hashlib.sha256(json.dumps([FILES.get(k) for k in ('app.py', 'order.py'
                                     + [PH_ID, AR_ID, MODEL_REV, DEV, FT_PATH if FT is not None else None]).encode()).hexdigest()[:12]
 REF_DIR = os.path.join(CACHE_DIR, 'ref', REF_TAG); os.makedirs(REF_DIR, exist_ok=True)
 STAMP = {'version': VERSION, 'commit': COMMIT, 'rule': RULE_HASH, 'ref_tag': REF_TAG}   # kept with every take and drill item
+# (v6.5) Vowel notes on a SUNG line — a line with no nikud, where the student's vowels can only be held against the
+# hazzan's own sung vowels — are OFF. Counted for the first time (LAB_NOTES §52): on words that were sung right the
+# vowel ear makes 35 such notes for every 100 words (two voices and a melody; either may be the one misheard); the
+# page showed 28 false ones on 677 right words and told 9 real differences in 100; and no fact at hand sorts the true
+# from the false. David, Dec 10: "turn them off but we will be turning them back on, fix this, make it way better".
+# The answer then has no `vowels` and says `vowels_off: 'sung'`; the pages show no vowel note and no "not checked"
+# line there. A line WITH nikud (Tehillim) is as it was. DK_SUNG_VOWELS=1 turns them on again (the lab; and the day
+# they can be trusted).
+SUNG_VOWELS = os.environ.get('DK_SUNG_VOWELS') == '1'
 
 def drop_old_refs():
     """the hazzan analyses made by another build are never read again: remove them (and the flat ref_*.json of before
@@ -1411,7 +1420,10 @@ def run_check(x, W, ref, t0, t1, emb, drill, nikud, progress=lambda s: None, alt
                     if tw is not None: out['wh'] = WH.facts(tw, rw, rnb, R['spf'], R['words'])
                 except Exception as e:
                     out['wh_err'] = str(e)[:200]
-            if FULL is not None or FT is not None:
+            if (FULL is not None or FT is not None) and not (nikud or SUNG_VOWELS):
+                # (v6.5) a SUNG line (no nikud): its vowels are not checked — the notes against the hazzan are off (SUNG_VOWELS, above)
+                out['vowels_off'] = 'sung'
+            elif FULL is not None or FT is not None:
                 # (v5.3) the take's vowel slots lined up with the hazzan's by the letter each follows (vowels.vowel_notes)
                 out['vowels'], _ = vowel_notes({i: w.get('vow', []) for i, w in enumerate(take['words'])}, {i: w.get('vow', []) for i, w in enumerate(R['words'])},
                                                None, {i: he_read(w) for i, w in enumerate(W)})

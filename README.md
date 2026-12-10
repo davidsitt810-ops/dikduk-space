@@ -350,8 +350,8 @@ semitones down 41.4% → 65.7%, up 52.0% → 70.8%; a hazzan the fit never heard
 bar. Read lines (nikud) are not asked. Server only: `embed.js` as it was; the lab page's details show Whisper's
 two numbers per word.
 
-v6.5 (Dec 9, night; on branch `v65`, not merged): three of David's four picks (LAB_NOTES §50, §51). Server only:
-`embed.js` as it was.
+v6.5 (Dec 10; merged: David said merge): David's four picks of Dec 9 (LAB_NOTES §50–§53). Server only: `embed.js`
+as it was.
 - **A sung line with no hazzan.** Whisper now hears every line that comes without nikud; where there is no hazzan —
   a pizmon with no timed recording, a line whose times are missing — `words.MODEL['sungn']` rates the words from the
   ears and Whisper's opinion of the take alone (14 facts; it speaks only where the sound adds a nat or more to the
@@ -372,6 +372,12 @@ v6.5 (Dec 9, night; on branch `v65`, not merged): three of David's four picks (L
   a hataf; shown on a clear take). Three readers, ten kept exams: 146 planted mistakes more are told of 16,092
   (Shmuelof 92.2% → 94.7%, Faraj Samra 88.7% → 89.7%), 5 false notes more on 31,919 right words. Most missed vowels
   are another matter — the vowel head hearing the page's vowel — and want a better vowel head.
+- **Vowel notes on a sung line are off** (`app.SUNG_VOWELS`; `DK_SUNG_VOWELS=1` turns them on). Counted for the first
+  time (§52): against the hazzan's own sung vowels the vowel ear makes 35 notes on every 100 words that were sung
+  right; the page showed 28 false ones on 677 right words and told 9 real differences in 100. David: "turn them off
+  but we will be turning them back on, fix this, make it way better". And a first test of the way back (§53: 151
+  sung lines pointed by hand): with nikud the same ear tells 30% of planted vowel mistakes at 5 to 7 false notes per
+  100 right words — the vowel ear, raised on read Tehillim, is the bottleneck, not the missing nikud.
 
 The archive's line times, scanned (Dec 9; LAB_NOTES §49; `bench/sync_scan.py`). The checker cuts
 the hazzan's line by the site's sync events, and some events point at another line. Every line event of every

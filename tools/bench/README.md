@@ -114,6 +114,8 @@ read "Elohim", before and after).
     python3 tools/bench/exam_pizmon.py wclip lyrics.json pairs.json <second recordings> pz5W_right pz4_right
     # (v6.5) the phone ear's own vowel notes on kept Tehillim exams (replay adds them to answers kept before v6.5)
     PHNOTES=off python3 tools/bench/replay.py samra_rec_A shm_rec     # ... and without them
+    # (v6.5) a sung line's vowel notes against the hazzan are off (the server: DK_SUNG_VOWELS=1 turns them on); kept answers are read
+    # the same way — SUNGV=on keeps them (LAB_NOTES §52, §53: what they are worth, and what nikud would change)
 
 The five sung takes whose archive line is another line (LAB_NOTES §45) are left out wherever an exam named `pz…` is
 read (`replay.PZ_BAD`; `PZ_ALL=1` keeps them). The sung fit's said and not-said words: the right line's words and
