@@ -220,8 +220,9 @@ import like as LK   # (v6.3) the take against the hazzan's own sound, frame by f
 import wh as WH     # (v6.4) Whisper as a fourth ear on sung lines (wh.py): DK_WHISPER=small | base | off
 # it is loaded beside the server's start, not in it (a first start fetches the model: 1 GB for small); a check that
 # comes before it is there is answered without it, as v6.3 answered. DK_WHISPER_WAIT=1: loaded before the first check (the bench)
-if os.environ.get('DK_WHISPER_WAIT') == '1': WH.ear()
-else: threading.Thread(target=WH.ear, daemon=True).start()
+# (v6.5.1) WH.load, not WH.ear: a load that fails is tried again (the fetch broke on the Mac and Whisper stayed off a day)
+if os.environ.get('DK_WHISPER_WAIT') == '1': WH.load()
+else: threading.Thread(target=WH.load, daemon=True).start()
 FULL = None; FULL_SYM = []; FULL_LAYER = 12
 try:
     ck = torch.load(os.environ.get('DK_FULL_HEAD') or os.path.join(os.path.dirname(os.path.abspath(__file__)), 'full_head.pt'), map_location='cpu')   # DK_FULL_HEAD: another vowel head (experiments)
@@ -926,7 +927,7 @@ def health():
     return {'ok': True, 'version': VERSION, 'build': {'commit': COMMIT, 'commit_from': COMMIT_FROM, 'files': FILES, 'models': MODEL_REV, 'rule': RULE_HASH, 'ref_tag': REF_TAG},
             'storage': storage(), 'device': DEV, 'threads': THREADS, 'cpu_count': os.cpu_count(), 'uptime_s': int(time.time() - T_START), 'phone_model': PH_ID, 'arabic_model': AR_ID, 'vocab': len(VOCAB), 'classifiers': list(CLF),
             'page_from': 'github' if (_PAGES.get('index.html') or {}).get('body') else 'local', 'jobs': {'queued': sum(1 for v in JOBS.values() if v['state'] == 'queued'), 'running': sum(1 for v in JOBS.values() if v['state'] == 'running')},
-            'letters': sorted(LT.BY_C), 'follow': True, 'reviews': True, 'sung_vowels': SUNG_VOWELS, 'ears': {'whisper': ({'size': WH.ready().size, 'layer': WH.ready().layer, 'rev': WH.ready().rev} if WH.ready() else {'size': None, 'why': WH.why() or 'loading'}), 'letter_head': HEAD is not None, 'vowel_head': FULL is not None, 'student': STU is not None, 'fine_tuned': FT is not None, 'classifier_v2': bool(CLF2), 'tehillim_lyrics': len(TEHILLIM_LYR), 'tehillim_audio': os.path.isdir(TEHILLIM_DIR) and len(os.listdir(TEHILLIM_DIR)) or (TEHILLIM_BASE or 0),
+            'letters': sorted(LT.BY_C), 'follow': True, 'reviews': True, 'sung_vowels': SUNG_VOWELS, 'ears': {'whisper': WH.state(), 'letter_head': HEAD is not None, 'vowel_head': FULL is not None, 'student': STU is not None, 'fine_tuned': FT is not None, 'classifier_v2': bool(CLF2), 'tehillim_lyrics': len(TEHILLIM_LYR), 'tehillim_audio': os.path.isdir(TEHILLIM_DIR) and len(os.listdir(TEHILLIM_DIR)) or (TEHILLIM_BASE or 0),
                      'tehillim_perakim': sorted(int(m.group(1)) for m in (re.match(r'tehillim-(\d{3})\.mp3$', f) for f in (os.listdir(TEHILLIM_DIR) if os.path.isdir(TEHILLIM_DIR) else [])) if m)}}
 
 @app.get('/info')
@@ -1068,7 +1069,7 @@ def lyrics():
     return _LYR['data']
 
 # ---- what this server is: the code, the heads and the models it runs, so every verdict can be traced to them
-VERSION = 6.5
+VERSION = 6.51   # 6.5 + the Whisper ear's load tried again when it fails (wh.load)
 HERE_DIR = os.path.dirname(os.path.abspath(__file__))
 
 def file_sha(path, n=12):

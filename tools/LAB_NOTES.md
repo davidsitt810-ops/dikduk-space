@@ -3133,3 +3133,28 @@ Nakdan has a setting for poetic Hebrew — its open model is for modern prose an
 of hours of singing on this machine, a head trained and tested by pizmon, and the plants above as its exam. Not
 started; what a small probe on the 151 pointed lines says comes first.
 
+## 54. The Mac ran v6.4 without Whisper for a day; and a probe of sung vowels (Dec 10, evening)
+
+**The Mac.** After the merge of v6.5 the Mac's `/health` was read for the first time since David updated it (Dec 9,
+about 22:30): `version 6.4`, commit d6a8bd6 — and `ears.whisper: {size: null, why: "ChunkedEncodingError:
+('Connection broken: IncompleteRead(84578579 bytes read, 882416501 more expected)'…"}`. The model's first fetch
+broke at 84 MB of 967; `wh.ear()` keeps its first answer, so the server never tried again and rated every sung
+line as v6.3 did, for twenty hours. Nothing told David: the page works without the ear by design. (The hub's own
+retry does not catch this error — it retries a refused connection or a timeout, not a body cut short.)
+
+v6.5.1 (branch `v651`): `wh.load()` is what the server starts now. A load that fails is tried again — 30 tries, a
+wait of 15 s, 30 s, 45 s, then a minute before each (half an hour in all), the reason logged each time; a missing
+package and `DK_WHISPER=off` are not retried. The hub keeps the part of a file it has, so each try goes on where
+the last stopped: a line that drops every 84 MB gets there in twelve. `/health`: `ears.whisper` = `wh.state()`
+(`tries`, and `again` while it waits). `mac/ears.py` reads it and says one line; `mac/update.sh` ends with it
+(that takes effect the run AFTER the one that pulls it: a running script is not replaced).
+
+Checked: `t_wh.py` (a made-up Ear that fails n times: the tries, the waits, the log, the states; `ears.say` on the
+Mac's own answer of Dec 10) — and live on the dev server (`lab/w/live7.sh`): started with the model's folder
+missing, try 1 and try 2 fail (`OSError`), the folder is put in place, try 3 loads it 60 s after the start, and
+`/health` says each step. The 27 sung takes of §52's live check through that ear: every word's `said` and every
+Whisper gain the same as v6.5 answered (27 of 27, the largest difference 0.0000), `replay.py --live` 26 of 26, the
+page tests pass.
+
+Not done: an alert. `watch.yml` opens an issue when the Mac is down; "up, but an ear is missing" would have caught
+this in an hour. It mails David, so it is his to ask for.

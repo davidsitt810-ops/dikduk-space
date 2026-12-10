@@ -17,7 +17,7 @@ jobs:
           node-version: '22'
       - run: pip install numpy
       - name: python files compile
-        run: python -m compileall -q app.py rule.py order.py vowels.py nikud.py letters.py student.py words.py like.py wh.py tools
+        run: python -m compileall -q app.py rule.py order.py vowels.py nikud.py letters.py student.py words.py like.py wh.py mac/ears.py tools
       - name: the pages' scripts and the JSON files parse
         run: python -B tools/t_static.py
       - name: the word rule agrees in rule.py, index.html and embed.js
@@ -32,7 +32,7 @@ jobs:
         run: python -B tools/t_words.py
       - name: the take against the hazzan's own sound, frame by frame (v6.3)
         run: python -B tools/t_like.py
-      - name: Whisper's answers made into a word's facts, and the words as it is asked for them (v6.4; no model)
+      - name: Whisper's answers made into a word's facts, the words as it is asked for them, a load that fails tried again (v6.4, v6.5.1; no model)
         run: python -B tools/t_wh.py
       - name: the line score agrees in rule.py and embed.js
         run: python -B tools/t_score.py 3 20000

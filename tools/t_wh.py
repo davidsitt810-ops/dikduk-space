@@ -54,4 +54,72 @@ check('the Name is asked for by its sound', ww(['כתר', 'יתנו', 'לך', '�
 check('... written out too, and after a prefix', ww(['יהוה', 'ליי', 'וביהוה']) == [NAME, 'ל' + NAME, 'וב' + NAME], ww(['יהוה', 'ליי', 'וביהוה']))
 check('a word is asked for by its letters as written: no nikud, the final forms kept', ww(['מֶלֶךְ', 'שלום', 'קץ־']) == ['מלך', 'שלום', 'קץ'], ww(['מֶלֶךְ', 'שלום', 'קץ־']))
 
+# 5. (v6.5.1) a load that fails is tried again: on the Mac the model's fetch broke once (84 MB of 967) and the server
+#    ran a day without Whisper. No model here: Ear is replaced by one that fails as often as it is told to.
+class Net(Exception): pass
+def fake(fails, exc=Net('Connection broken: IncompleteRead')):
+    calls = []
+    class E:
+        def __init__(self, size=None):
+            calls.append(size)
+            if len(calls) <= fails: raise exc
+            self.size = size; self.layer = 10; self.rev = 'r'
+    return E, calls
+def fresh(size='small'):
+    WH._EAR = None; WH._WHY = None; WH._TRIED = 0; WH._AGAIN = False; WH.SIZE = size
+REAL = WH.Ear, WH.SIZE
+try:
+    fresh(); WH.Ear, calls = fake(2); naps = []; said = []
+    e = WH.load(tries=5, pause=10, sleep=naps.append, log=lambda *a, **k: said.append(a[0]))
+    check('load: a fetch that breaks twice is tried a third time, and the ear is there', e is not None and WH.ready() is e and len(calls) == 3 and WH.why() is None, (len(calls), WH.why()))
+    check('load: a longer wait before each new try', naps == [10.0, 20.0], naps)
+    check('load: each failure is said in the log, with its reason', len(said) == 2 and all('IncompleteRead' in x for x in said), said)
+    check('state: the ear that is loaded, and how many tries it took', WH.state() == {'size': 'small', 'layer': 10, 'rev': 'r', 'tries': 3}, WH.state())
+    fresh(); WH.Ear, calls = fake(4); naps = []
+    WH.load(tries=9, pause=25, sleep=naps.append, log=None)
+    check('load: ... but never longer than PAUSE_MAX', naps == [25.0, 50.0, 60.0, 60.0] and WH.PAUSE_MAX == 60.0, naps)
+    check('load: enough tries as it is set for a line that drops every 84 MB of the 967', WH.TRIES >= 12, WH.TRIES)
+    fresh(); WH.Ear, calls = fake(99); naps = []; said = []
+    e = WH.load(tries=4, pause=1, sleep=naps.append, log=lambda *a, **k: said.append(a[0]))
+    check('load: it gives up after `tries`, and says so', e is None and len(calls) == 4 and naps == [1.0, 2.0, 3.0] and 'NOT loaded after 4 tries' in said[-1], (len(calls), naps, said[-1:]))
+    check('state: why there is no ear, and that nobody is trying any more', WH.state()['size'] is None and 'IncompleteRead' in WH.state()['why'] and WH.state()['tries'] == 4 and WH.state()['again'] is False, WH.state())
+    seen = []
+    fresh(); WH.Ear, calls = fake(1); e = WH.load(tries=3, pause=1, sleep=lambda t: seen.append(dict(WH.state())), log=None)
+    check('state: while it waits to try again it says so, with the last reason', len(seen) == 1 and seen[0]['again'] is True and 'IncompleteRead' in seen[0]['why'] and e is not None, seen)
+    fresh(); WH.Ear, calls = fake(99, ImportError('No module named transformers')); naps = []
+    e = WH.load(tries=5, pause=1, sleep=naps.append, log=None)
+    check('load: a missing package is not tried again', e is None and len(calls) == 1 and naps == [], (len(calls), naps))
+    fresh('off'); WH.Ear, calls = fake(0); naps = []
+    e = WH.load(tries=5, pause=1, sleep=naps.append, log=None)
+    check('load: Whisper off is off (nothing loaded, nothing tried again, nothing said)', e is None and calls == [] and naps == [] and WH.why() == 'off' and WH.state()['tries'] == 0, (calls, naps, WH.why()))
+    fresh(); WH.Ear, calls = fake(0); naps = []
+    e = WH.load(tries=5, pause=1, sleep=naps.append, log=None)
+    check('load: a load that works is done once, with no wait', e is not None and len(calls) == 1 and naps == [], (len(calls), naps))
+    check('ear(): still one answer per start by itself (the retry is load\'s)', WH.ear() is e and len(calls) == 1)
+finally:
+    WH.Ear, WH.SIZE = REAL; WH._EAR = None; WH._WHY = None; WH._TRIED = 0; WH._AGAIN = False
+src = open(os.path.join(HERE, '..', 'app.py'), encoding='utf-8').read()
+check('the server starts the ear with load (not ear), in both of its ways', src.count('WH.load') >= 2 and 'target=WH.ear' not in src and "WH.ear()" not in src)
+check('/health reports the ear by wh.state()', "'whisper': WH.state()" in src)
+
+# 6. (v6.5.1) mac/ears.py: what the Mac's update says about the ear, from a /health answer (made up here; no server)
+sys.path.insert(0, os.path.join(HERE, '..', 'mac')); import ears as EARS
+H = lambda w: {'ok': True, 'ears': {'whisper': w}}
+check('ears: loaded', EARS.say(H({'size': 'small', 'layer': 10, 'rev': 'r', 'tries': 1})) == ('loaded', 'Whisper: loaded (small)'), EARS.say(H({'size': 'small'})))
+check('ears: loading', EARS.say(H({'size': None, 'why': 'loading', 'tries': 1, 'again': False}))[0] == 'trying')
+check('ears: a try failed and the server is at it again', EARS.say(H({'size': None, 'why': 'ChunkedEncodingError: broken', 'tries': 3, 'again': True}))[0] == 'trying' and 'try 3 failed' in EARS.say(H({'size': None, 'why': 'ChunkedEncodingError: broken', 'tries': 3, 'again': True}))[1])
+check('ears: given up', EARS.say(H({'size': None, 'why': 'ChunkedEncodingError: broken', 'tries': 30, 'again': False})) == ('failed', 'Whisper: NOT loaded after 30 tries (ChunkedEncodingError: broken)'), EARS.say(H({'size': None, 'why': 'x', 'tries': 30, 'again': False})))
+check('ears: the Mac as it was found on Dec 10 (v6.4: one try, no word of it) reads as failed', EARS.say(H({'size': None, 'why': "ChunkedEncodingError: ('Connection broken: IncompleteRead(84578579 bytes read, 882416501 more expected)'"}))[0] == 'failed')
+check('ears: off, and a server before Whisper', EARS.say(H({'size': None, 'why': 'off', 'tries': 0, 'again': False}))[0] == 'off' and EARS.say({'ok': True, 'ears': {'letter_head': True}})[0] == 'none' and EARS.say({})[0] == 'none')
+seq = [H({'size': None, 'why': 'loading'}), H({'size': None, 'why': 'E: x', 'tries': 1, 'again': True}), H({'size': None, 'why': 'loading', 'tries': 2}), H({'size': 'small', 'tries': 2})]
+now = [0.0]; said = []
+st = EARS.watch('u', 90, 5, read=lambda u: seq.pop(0), sleep=lambda t: now.__setitem__(0, now[0] + t), clock=lambda: now[0], out=lambda *a, **k: said.append(a[0]))
+check('ears: watch looks until the ear is there', st == ('loaded', 'Whisper: loaded (small)') and now[0] == 15.0 and len(said) == 3, (st, now, said))
+now = [0.0]; n = [0]
+def down(u): n[0] += 1; raise OSError('refused')
+st = EARS.watch('u', 20, 5, read=down, sleep=lambda t: now.__setitem__(0, now[0] + t), clock=lambda: now[0], out=lambda *a, **k: None)
+check('ears: watch stops after its time when the server does not answer', st[0] == 'down' and n[0] == 5 and now[0] == 20.0, (st, n, now))
+up = open(os.path.join(HERE, '..', 'mac', 'update.sh'), encoding='utf-8').read()
+check('update.sh ends by saying whether the ear is there, and cannot fail on it', 'mac/ears.py" 90 || true' in up)
+
 print('\nALL GOOD' if not bad else f'\nFAILED: {bad}'); sys.exit(1 if bad else 0)

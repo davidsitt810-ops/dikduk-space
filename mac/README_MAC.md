@@ -21,6 +21,9 @@ Three scripts, run in Terminal on the Mac, in this order. Each one can be run ag
 Afterwards:
 - `bash ~/dikduk/app/mac/update.sh` — pulls the newest server code and restarts (the pages, the booth and
   embed.js update by themselves from GitHub, like the Space).
+  It ends with one line on Whisper, the ear for sung lines: `Whisper: loaded (small)` is what you want. The first
+  load fetches 1 GB and can break on a home line; the server tries again by itself (v6.5.1), and
+  `~/dikduk/venv/bin/python ~/dikduk/app/mac/ears.py` says at any time where it stands.
 - Log: `tail -f ~/dikduk/logs/server.log`. Tunnel log: `sudo tail -50 /Library/Logs/com.cloudflare.cloudflared.err.log`.
 - Stop / start: `sudo launchctl bootout system/com.pizmonim.dikduk` / `sudo launchctl bootstrap system /Library/LaunchDaemons/com.pizmonim.dikduk.plist`.
 - Settings: `~/dikduk/env` (the booth key `DK_KEY` is in it: the Mac answers the public internet, so the booth's

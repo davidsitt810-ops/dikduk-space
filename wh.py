@@ -20,8 +20,11 @@ encoder's layers are run on the shorter input: a quarter of the time, the same f
 
 (v6.5, §50) Its opinion of the words needs no hazzan: a line that comes without nikud and without one is heard too
 (facts() with the take alone: 'g' and 'lp'; words.py's 'sungn'). And what it makes of the HAZZAN's clip under the
-page's words ('gh') is the server's guard against a clip that is not the line (words.hazzan_doubt)."""
-import os, threading
+page's words ('gh') is the server's guard against a clip that is not the line (words.hazzan_doubt).
+
+(v6.5.1) A load that fails is tried again (load()): the first start fetches the model, 1 GB for small, and a home
+line can drop it. On David's Mac it broke at 84 MB of 967 (Dec 9) and v6.4 ran a day with no Whisper."""
+import os, threading, time
 import numpy as np
 import like as LK
 
@@ -120,21 +123,53 @@ def facts(take, ref=None, nb=None, spf_ref=None, ref_words=None):
     return out
 
 
-_EAR = None; _WHY = None; _LOAD = threading.Lock()
+_EAR = None; _WHY = None; _LOAD = threading.Lock(); _TRIED = 0; _AGAIN = False
+TRIES = int(os.environ.get('DK_WHISPER_TRIES') or 30); PAUSE = float(os.environ.get('DK_WHISPER_PAUSE') or 15.0); PAUSE_MAX = 60.0
+NO_RETRY = ('ImportError', 'ModuleNotFoundError')   # a missing package does not mend itself
 
 def ear():
     """the ear, loaded on first use; None when Whisper is off or could not be loaded (why() says which)"""
-    global _EAR, _WHY
+    global _EAR, _WHY, _TRIED
     if _EAR is not None or _WHY is not None: return _EAR
     with _LOAD:
         if _EAR is None and _WHY is None:
             if SIZE in ('', 'off', '0', 'no', 'none'): _WHY = 'off'
             else:
+                _TRIED += 1
                 try: _EAR = Ear(SIZE)
                 except Exception as e: _WHY = f'{type(e).__name__}: {str(e)[:200]}'
     return _EAR
 
+def load(tries=None, pause=None, sleep=time.sleep, log=print):
+    """(v6.5.1) the server's start: the ear, and a load that FAILED is tried again — `tries` times in all, a longer
+    wait before each (pause, 2 x pause, ... up to PAUSE_MAX: half an hour of trying as it is set). ear() keeps its
+    first answer, and that was the fault: a fetch that broke once left the server without Whisper until its next
+    start, and only /health said so. A fetch that is tried again goes on where it stopped (the hub keeps the part
+    it has), so many tries are worth having: a line that drops every 84 MB needs twelve of them for the 967.
+    Not tried again: Whisper off, a missing package. A check that comes while it waits is answered without Whisper."""
+    global _WHY, _AGAIN
+    tries = TRIES if tries is None else int(tries); pause = PAUSE if pause is None else float(pause)
+    try:
+        for k in range(max(1, tries)):
+            e = ear()
+            if e is not None or _WHY == 'off' or (_WHY or '').startswith(NO_RETRY) or k + 1 >= tries: break
+            _AGAIN = True
+            nap = min(pause * (k + 1), max(pause, PAUSE_MAX))
+            if log: log(f'whisper: not loaded ({_WHY}); try {k + 2} of {tries} in {nap:.0f} s', flush=True)
+            sleep(nap)
+            with _LOAD:
+                if _EAR is None: _WHY = None
+    finally: _AGAIN = False
+    if log and _EAR is None and _WHY != 'off': log(f'whisper: NOT loaded after {_TRIED} tries ({_WHY}); the server answers without it', flush=True)
+    return _EAR
+
 def why(): return _WHY
+
+def state():
+    """for /health: the ear that is loaded, or why there is none (and whether load() is still at it)"""
+    e = _EAR
+    if e is not None: return {'size': e.size, 'layer': e.layer, 'rev': e.rev, 'tries': _TRIED}
+    return {'size': None, 'why': _WHY or 'loading', 'tries': _TRIED, 'again': bool(_AGAIN)}
 
 def ready():
     """the ear if it is loaded already (a server answers the checks that come before it is, without it)"""
