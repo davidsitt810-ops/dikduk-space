@@ -10,6 +10,10 @@ ENV HF_HOME=/app/hf HF_HUB_DISABLE_TELEMETRY=1
 RUN python -c "from transformers import Wav2Vec2ForCTC, Wav2Vec2FeatureExtractor, Wav2Vec2Processor; from huggingface_hub import hf_hub_download; \
 m='facebook/wav2vec2-xlsr-53-espeak-cv-ft'; Wav2Vec2FeatureExtractor.from_pretrained(m); Wav2Vec2ForCTC.from_pretrained(m); hf_hub_download(m,'vocab.json'); \
 a='jonatasgrosman/wav2vec2-large-xlsr-53-arabic'; Wav2Vec2Processor.from_pretrained(a); Wav2Vec2ForCTC.from_pretrained(a)"
+# (v6.4) Whisper small, the fourth ear on sung lines (1 GB): fetched here too, so the server does not fetch it at every cold
+# start (without this line it still does — beside its start, answering as v6.3 until the model is there). DK_WHISPER=off: none
+RUN python -c "from transformers import WhisperFeatureExtractor, WhisperTokenizer, WhisperForConditionalGeneration; \
+w='openai/whisper-small'; WhisperFeatureExtractor.from_pretrained(w); WhisperTokenizer.from_pretrained(w); WhisperForConditionalGeneration.from_pretrained(w)"
 # whatever is in the Space itself (at least this Dockerfile and README.md)
 COPY . .
 # The code, the trained heads (letter_head.pt, full_head.pt), the classifiers, lyrics_tehillim.json and static/ (the

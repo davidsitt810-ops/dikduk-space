@@ -2,7 +2,7 @@
 server's own lines (wh.py: encode, heard, facts; app.whisper_words) on the same audio the exam sent, and written
 into a copy of the exam, so wordfit.py, wordmarks.py and replay.py read it as the answers of a v6.4 server.
 
-    wh_exam.py <second recordings dir> <the server's cache dir> <feat dir> <exam>[:<DEGRADE as it was run>][=<out name>] ...
+    wh_exam.py <second recordings dir> <the server's cache dir> <feat dir> '<exam>[:<DEGRADE as it was run>][><out name>]' ...
 
 <feat dir>: like_lab.py feat's (the hazzan's sound per frame of the phone model: 'post', 'blank', 'spf' of H_<key>.npz;
 a hazzan line without it is weighed evenly). The out name is the exam's with pz3 -> pz4 unless given. A take already
@@ -20,7 +20,7 @@ def main(mp3, cache, FD, specs):
     print(f'Whisper {E.size} (layer {E.layer}; rev {str(E.rev)[:8]})', flush=True)
     jobs = []
     for spec in specs:
-        spec, _, out = spec.partition('='); name, _, dg = spec.partition(':'); out = out or name.replace('pz3', 'pz4')
+        spec, _, out = spec.partition('>'); name, _, dg = spec.partition(':'); out = out or name.replace('pz3', 'pz4')
         assert out != name, 'the out name must differ from the exam\'s'
         P = os.path.join(V, f'exam_{out}.full.jsonl'); have = set()
         if os.path.exists(P):

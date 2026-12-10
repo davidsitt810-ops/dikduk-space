@@ -8,6 +8,7 @@ made-up takes whose answers follow from the design:
     heard half-well and ahead of every other line of the pizmon or the perek);
   - a line with no hazzan is judged by the other facts; a server with no weights rates nothing, and the page keeps
     the rule of v6.0 under the new words;
+  - (v6.4) where Whisper heard the sung take too (wh.py), the sung logistic fitted with its facts answers (MODEL['sungw'])
   - (v6.3) a sung line with its hazzan has a logistic of its own for the tick, with the take's likeness to his own
     sound among its facts: it adds ticks to the reading logistic's, judges alone a word that is unlike the hazzan's
     in a take that is like him, never calls a word missing (a word like the hazzan's is not missing), and a line
@@ -178,6 +179,34 @@ def gone_of(like, notes=None):
     return WD.rate_words(a)['take']['words'][2]['gone']
 need(gone_of(LG - .1) >= rule.RULE['gone'] and gone_of(LG + .05) == 0, 'the hole of the clear line: missing while it is unlike the hazzan\'s word, not missing when it is like it (a sung line)', gone_of(LG - .1), gone_of(LG + .05))
 need(gone_of(LG + .05, notes={}) >= rule.RULE['gone'], '... on a line with nikud the likeness is not asked: missing as before', gone_of(LG + .05, notes={}))
+
+print('(v6.4) Whisper heard the sung take too (wh.py): its facts, and the sung logistic that was fitted with them (MODEL["sungw"]):')
+SW = WD.MODEL.get('sungw')
+need(bool(SW) and all(k in WD.FEATS for k in SW['names']) and set(SG['names']) < set(SW['names']) and {'wg', 'm_wg', 'wgh', 'wl', 'm_wl'} <= set(SW['names']),
+     'the logistic with Whisper\'s facts is there: v6.3\'s fifteen and Whisper\'s word and frames', SW and SW['names'])
+def wh_of(g, like, gh=None): return {'g': g, 'gh': gh or [3.0] * len(g), 'lp': [None if v is None else -4.0 + v for v in g], 'like': [({'like': v, 'c': round(v - .05, 3), 'st': 1.0} if v is not None else {'like': None}) for v in like]}
+F6 = WD.take_facts(answer(sung)['take']['words'], None, None, None, -.1, wh_of([3.0, 2.0, None, 1.0, -0.5], [.7, .5, None, .6, .2]))
+need(F6[0]['wg'] == 3.0 and F6[0]['m_wg'] == 1.0 and F6[2]['wg'] is None and F6[0]['wgh'] == 3.0 and F6[0]['wlp'] == -1.0 and F6[0]['wl'] == .7 and F6[0]['m_wl'] == .5 and F6[4]['wlc'] == .15 and F6[1]['wlst'] == 1.0,
+     'the facts of a word: what the sound adds to it, the take\'s other words\' (the median), the hazzan\'s own, its frames against his', F6[0])
+need(all(F5[0].get(k) is None for k in ('wg', 'm_wg', 'wgh', 'wlp', 'wl', 'm_wl', 'wlc', 'wlst')), 'an answer without Whisper: none of its facts', {k: F5[0].get(k) for k in ('wg', 'wl')})
+def sungw_words(likes, g, wl, rival=-.02, notes=None, rows=None, st=None):
+    a = answer(rows or sung, notes=notes, vow=[2] * 5 if notes is not None else None); a['take']['rival'] = {'gain': rival}
+    a['like'] = [{'like': v, 'c': round(v - .05, 3), 'st': (st or [1.0] * 5)[i]} for i, v in enumerate(likes)]
+    if g is not None: a['wh'] = wh_of(g, wl)
+    return WD.rate_words(a)['take']['words']
+# a take the phone model's frames find only half like the hazzan (another voice, another key): v6.3 leaves its words unticked
+mid = [.3, .32, .28, .31, .29]; v63 = sungw_words(mid, None, None)
+need(sum(t['said'] >= .5 for t in v63) <= 2, '(a sung take a third like the hazzan on the phone model\'s frames — another voice, another key: v6.3\'s logistic ticks two of its five words at most)', [t['said'] for t in v63])
+heard = sungw_words(mid, [3.0, 2.5, 2.8, 3.2, 2.6], [.6, .62, .58, .65, .6])
+need(all(t['said'] >= .5 for t in heard), 'the same take with Whisper hearing every word (the sound adds 2.5 to 3 nats to each, its frames like the hazzan\'s): every word ticked', [t['said'] for t in heard])
+deaf = sungw_words(mid, [0.0, -.2, .1, -.1, 0.0], [.2, .22, .18, .25, .2], rival=.15, rows=wrong)
+need(all(t['said'] < .5 for t in deaf), 'another line sung, and Whisper finds none of the page\'s words in it: no tick', [t['said'] for t in deaf])
+one = sungw_words(mid, [3.0, 2.5, -.3, 3.2, 2.6], [.6, .62, .15, .65, .6], st=[1.0, 1.0, .2, 1.0, 1.0], rows=gap)
+need(one[2]['said'] < .5 <= min(one[i]['said'] for i in (0, 1, 3, 4)), 'a word that is not there (nothing heard, the sound adds nothing to it, squeezed): not ticked, the line\'s other words are', [t['said'] for t in one])
+need(all(t['said'] == 0 for t in sungw_words([.75, .8, .7, .78, .72], [3.0] * 5, [.6] * 5, notes={})), 'a line WITH nikud is not asked of the sung logistics, Whisper or no Whisper', None)
+xw = {**x0, 'lk': .45, 'm_lk': .45, 'lkc': .4, 'lkst': 1.0, 'wg': 3.0, 'm_wg': 3.0, 'wgh': 3.0, 'wlp': -1.0, 'wl': .6, 'm_wl': .6, 'wlc': .5, 'wlst': 1.0}
+need(WD.rate(xw)[0] == max(WD.logit(xw, WD.MODEL['said']) if (xw['best'] >= WD.MODEL['hear'] and xw['m_best'] >= WD.MODEL['line']) else 0.0, WD.logit(xw, SW)), 'with Whisper\'s facts the tick is the reading logistic\'s or sungw\'s, whichever says more', WD.rate(xw)[0], WD.logit(xw, SW))
+need(WD.rate({**xw, 'wg': None})[0] == max(WD.logit(xw, WD.MODEL['said']) if (xw['best'] >= WD.MODEL['hear'] and xw['m_best'] >= WD.MODEL['line']) else 0.0, WD.logit(xw, SG)), '... and without them (Whisper not loaded, a clip over its window) v6.3\'s sung logistic answers', WD.rate({**xw, 'wg': None})[0], WD.logit(xw, SG))
 
 print('the rule for a rated word (rule.rated_mark): the two bars, and the tick of v6.0 kept:')
 S, G = rule.RULE['said'], rule.RULE['gone']

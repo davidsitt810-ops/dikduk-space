@@ -33,7 +33,10 @@ def words_suite(R, rated=False):
                 if isinstance(t.get('cons'), str): t['cons'] = [{'c': c} for c in t['cons']]
                 if isinstance(t.get('phones'), str): t['phones'] = t['phones'].split(' ') if t['phones'] else []
             like = [{'like': t.get('lk'), 'c': t.get('lkc'), 'st': t.get('lkst')} for t in TW] if any(t.get('lk') is not None for t in TW) else None
-            TW = WD.rate_words({'take': {'words': W2, 'rival': rival}, 'fit': F, 'like': like})['take']['words']
+            # (v6.4: ... and Whisper's facts — 'wg', 'wgh', 'wlp', 'wl', 'wlc', 'wlst' — where the answer had them)
+            wh = {'g': [t.get('wg') for t in TW], 'gh': [t.get('wgh') for t in TW], 'lp': [t.get('wlp') for t in TW],
+                  'like': [{'like': t.get('wl'), 'c': t.get('wlc'), 'st': t.get('wlst')} for t in TW]} if any(t.get('wg') is not None for t in TW) else None
+            TW = WD.rate_words({'take': {'words': W2, 'rival': rival}, 'fit': F, 'like': like, 'wh': wh})['take']['words']
         clean = rule.clean_of(TW); marks, why, lw, cant = rule.marks_of(TW, F, TW[0].get('gap'), clean, rival)
         c = out.setdefault(TW[0]['case'], {'takes': 0, 'clean': 0, 'vclean': 0, 'line_wrong': 0, 'cant_hear': 0, 'right': collections.Counter(), 'wrong': collections.Counter()})
         c['takes'] += 1; c['clean'] += clean; c['vclean'] += rule.vclean_of(TW, TW[0].get('gap'), clean, True) and not cant; c['line_wrong'] += lw; c['cant_hear'] += cant   # vclean: as if the line had nikud (the lower bar's reach)

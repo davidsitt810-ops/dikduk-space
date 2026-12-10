@@ -83,7 +83,7 @@ echo "$(grep -c 'BEGIN CERTIFICATE' "$CA") certificates in $CA"
 # HF_HUB_DISABLE_XET: Hugging Face's fast downloader could not get through the filter; the plain one can
 for kv in "SSL_CERT_FILE=$CA" "REQUESTS_CA_BUNDLE=$CA" "HF_HUB_DISABLE_XET=1"; do grep -q "^${kv%%=*}=" "$ENVF" || echo "$kv" >> "$ENVF"; done
 
-say "the two models (about 2.6 GB, once)"
+say "the three models (about 3.6 GB, once)"
 set -a; . "$ENVF"; set +a
 mkdir -p "$HF_HOME" "$DK_CACHE"
 "$VENV/bin/python" - <<'EOF'
@@ -91,6 +91,9 @@ from transformers import Wav2Vec2ForCTC, Wav2Vec2FeatureExtractor, Wav2Vec2Proce
 from huggingface_hub import hf_hub_download
 m = 'facebook/wav2vec2-xlsr-53-espeak-cv-ft'; Wav2Vec2FeatureExtractor.from_pretrained(m); Wav2Vec2ForCTC.from_pretrained(m); hf_hub_download(m, 'vocab.json')
 a = 'jonatasgrosman/wav2vec2-large-xlsr-53-arabic'; Wav2Vec2Processor.from_pretrained(a); Wav2Vec2ForCTC.from_pretrained(a)
+# (v6.4) Whisper small, the fourth ear on sung lines (1 GB). A server updated from v6.3 fetches it by itself, beside its start
+from transformers import WhisperFeatureExtractor, WhisperTokenizer, WhisperForConditionalGeneration
+w = 'openai/whisper-small'; WhisperFeatureExtractor.from_pretrained(w); WhisperTokenizer.from_pretrained(w); WhisperForConditionalGeneration.from_pretrained(w)
 print('models ready')
 EOF
 
