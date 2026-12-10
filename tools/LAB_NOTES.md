@@ -2635,4 +2635,80 @@ come when the facts are in `words.py`.
 **The cost** (one thread of this bench, the scan running beside it; an 8.6-second line): base — encoder 0.8 s, a
 decoder pass 0.2 s; small — 2.8 s and 0.5 s. Whisper's window is 30 s whatever the clip; cut to the clip (+1 s of
 the padding's silence, at least 6 s; the encoder's own layers on the shorter input): base 0.22 s + 0.08 s, small
-0.69 s + 0.23 s. Whether the cut window gives the same facts: below.
+0.69 s + 0.23 s.
+
+**Three things settled before it was built** (small):
+
+- *The cut window gives the same facts.* What the sound adds to a word, the full window against the cut one, on the
+  takes done both ways (292 said words): r = .971, medians +2.45 and +2.47, over 0.5 in both or in neither 97.9%
+  (the hazzan's own lines: r = .982, medians +2.62 both). The fit below is on the cut window's facts.
+- *The Name.* It is written יי and sung "Adonai", and asked for the letters יי Whisper cannot find them in the
+  sound: the sound adds −0.2 nats to the Name on the takes and −1.1 on the hazzan's own lines (8 lines of the right
+  exam hold it), where the line's other words get +2 and +3. Asked for by its sound: אדני +1.3 / +0.9, אדוני
+  +1.9 / +1.8, **אדונאי +2.6 / +2.4** (over 0.5 on 8 of 8 takes and 7 of 8 hazzan lines), השם −0.7. So Whisper is
+  asked for אדונאי, after the Name's prefix (`app.whisper_words`; the other ears go on listening for אדני).
+- *The letters as written.* The other ears are asked for sounds, and a final letter is its plain form to them;
+  Whisper reads words, and is asked for them with their final letters (לך, not לכ — a test caught the first run of
+  the facts being made with `he_letters`).
+
+### v6.4 (on branch `v64`, not merged): Whisper in the server, and the sung logistic fitted with its facts
+
+`wh.py` is the ear (the model loaded beside the server's start; `DK_WHISPER=small | base | off`; a check that comes
+before it is there, a clip over 30 s, a server without it: answered as v6.3). On a sung line with a hazzan —
+no nikud — `run_check` asks it for the take (`wh.Ear.hear`: its layer-10 frames as `like.feat` keeps them, the
+words' log-probabilities with the sound and without) and for the hazzan's line (kept beside his analysis:
+`ref_<hash>.wh_small.npz`), and sends `out['wh']` = `wh.facts`: `g` (what the sound adds to each word in the take),
+`gh` (in the hazzan's own line), `lp`, and `like` (the word against the hazzan on Whisper's frames: like, c, st —
+`like.against` on the two clips' frames, the hazzan's sound read at Whisper's 50 frames a second). `words.py`:
+eight more facts (`wg`, `m_wg`, `wgh`, `wlp`, `wl`, `m_wl`, `wlc`, `wlst`) and `MODEL['sungw']`, the sung logistic
+over v6.3's fifteen and these, used where the answer carries Whisper's facts (else `MODEL['sung']`, untouched).
+The hole rule and "not missing when like the hazzan" are v6.3's, on the phone model's likeness.
+
+The facts for the fit were made from the kept exams without running them again: `bench/wh_exam.py` rebuilds the
+audio each take was sent with (the cut, the spliced word, the phone's degradation by the same seed) and calls the
+server's own lines (`wh.Ear.encode / heard`, `wh.facts`, `app.whisper_words`) — exams `pz4_*` = `pz3_*` + `wh`.
+(The rebuilt degraded audio is the audio that was sent: on it the phone model's likeness comes out as the kept
+answers have it — max difference .05 for the phone, .03 and .015 for the two pitch shifts, and .07 to .12 for a
+shift of one semitone less.)
+
+**The fit** (`WH=1 wordfit.py sung`: the same recipe as v6.3's — certain plants ×8, the bar where 2% of another
+line's words pass, L2 1, 8 folds by pizmon; 2,015 words of 32 pizmonim). Out of fold, over the bar: said words
+79.4% of 1,295 (v6.3's facts on the same rows: 60.4%), another line's 2.3% (2.3%), a cut word 6.5% of 62 (1.6%), a
+replaced word 5.4% of 92 (3.3%). The weights: `wg` +4.02 and `wl` +4.05 lead, with `wlc` +3.07, `lkc` +3.00,
+`lk` +2.56 (it was +4.99), `m_lk` −2.49, `best` −2.12, `m_wl` −1.71, `ph` +1.69, `xtra` −1.50, `wgh` −1.39 (a
+word the hazzan's own line gives Whisper easily counts for less in the take), `vskel` +1.28.
+
+**What the page shows** (`wordmarks.py`, each take rated by the logistic fitted without its pizmon):
+
+| the sung exam (second recordings against the main one) | v6.3 | v6.4 |
+|---|---|---|
+| right takes (151; 677 said words): ticked | 70.6% | **82.6%** |
+| ... "couldn't hear" / called missing | 29.0% / 3 words | 17.0% / 3 words |
+| ... takes with every word ticked | 59 | **93** |
+| another line (150 takes): "not this line" | 27 | 27 |
+| ... its words ticked where the line is not told (568) | 10.4% | 10.7% |
+| a word cut out (109; 62 certain): ticked / of the certain | 4.6% / 1 | 11.0% / 4 |
+| ... called missing, of the certain | 13 | 13 |
+| another word in its place (149; 92 certain): ticked / of the certain | 10.1% / 7 | 14.1% / 6 |
+| ... called missing, of the certain | 9 | 9 |
+
+(The shipped weights, in sample: 82.9% ticked, 3 called missing; a certain cut word ticked 2 of 62, a replaced one
+5 of 92.) The price of twelve more ticks in a hundred is the cut word: 4 of 62 certain plants ticked where v6.3
+ticked 1 (all plants: 12 of 109 against 5). The replaced word is where it was. Stricter fits were counted
+(`CUTW`, `MISS`): plants ×16 with the bar at 1% ticks 76.8% and no certain cut word (5 replaced), plants ×8 at 1%
+ticks 79.3% and 2 cut words — and both call 4 or 5 said words missing instead of 3 (a word the sung logistic no
+longer ticks falls to the reading's "missing"). The recipe of v6.3 was kept: David's first complaint is the said
+word that gets no tick.
+
+**Does it hold away from home?** The same 82 takes as they were, as a phone sends them, four semitones down and up
+(out of fold; said words ticked): v6.3 68.3 / 59.9 / 41.4 / 52.0% → v6.4 **79.9 / 73.4 / 65.7 / 70.8%** — the
+pitch that cost v6.3 a third of its ticks costs v6.4 a sixth; another line's words ticked where the line is not
+told: 9.7% → 9.4%, on the phone 6.9% → 7.3%. And a voice the fit never heard (`loho.py`: each second-recording
+hazzan rated by a logistic fitted on the other six; the logistic alone): said words over the bar 63.2% → **78.0%**
+of 677, another line's 2.1% → 2.7%, cut 2 → 3 of 62, replaced 4 → 5 of 92; every one of the seven gains
+(Shrem 65 → 77, Menaged 43 → 54, Sayegh 75 → 85, Cabasso 64 → 84, Archives 78 → 93, Kairey 73 → 93, Tawil 28 → 72).
+
+The said words that are still called missing were looked at with Whisper's facts: on all of them the sound adds
+nothing either (−0.2 to +0.1 nats, in takes whose other words get +1 to +4) — Whisper does not hear them, the
+ears do not, and they may not have been sung at all (a second recording does not always sing every word the main
+one does; a clip may begin a word late). No veto of "missing" by Whisper was built on them.

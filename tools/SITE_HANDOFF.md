@@ -194,6 +194,21 @@ Base: `https://davidsitt-pizmonim-dikduk.hf.space`. All JSON, CORS `*`. No keys.
   site's copy of `embed.js` needs copying again** (one number in its rule); if the site loads it from jsDelivr
   `@main`, it updates by itself once v5.6 is merged.
 
+## v6.4 (on branch `v64`, NOT merged — nothing to do until David says merge)
+
+Server only — **nothing for the site to do**, `embed.js` is still the file of v6.1. On a sung pizmon line the
+checker gets a fourth ear, OpenAI's Whisper (the "small" model, on the checker's own server — no recording leaves
+it): asked how likely each of the line's words is given the visitor's sound. Of the words a second hazzan really
+sang, 83 in 100 are ticked (v6.3: 71); a sung word called "missing": 3 in 677, as before. A word that was skipped
+is ticked a little more often than before (4 of 62 against 1). It needs from the site what v6.3 needs: the hazzan's
+recording and the line's times with every check of a pizmon line, and NO `nikud` on a sung line.
+- New in the result, on sung lines: `wh: {g: [...], gh: [...], lp: [...], like: [{like, c, st}]}`, one entry per
+  word — `g`: what the sound adds to the word (nats; a sung word about +2.5, a word that is not there about 0),
+  `gh`: the same in the hazzan's own line, `like`: the word against the hazzan on Whisper's frames. The embed does
+  not read it. `wh_err` when Whisper failed on a take (the check is then v6.3's).
+- `/health` → `ears.whisper`: `{size: "small", ...}` once it is loaded (a minute or more after the server's start,
+  the first time longer: it fetches 1 GB), `{size: null, why: ...}` while it is not, or when it is off.
+
 ## v6.3 (merged Dec 9: David said merge)
 
 Server only — **nothing for the site to do**, `embed.js` is the file of v6.1. On a sung pizmon line the checker now

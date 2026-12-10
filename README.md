@@ -333,6 +333,23 @@ exam plants replaced words and knows which of its plants are certain; three more
 wrong line — by sound — and left out; and some of the site's line times are off by a line in main recordings too
 (§46). Server only: `embed.js` as it was; the lab page's details show each word's likeness.
 
+v6.4 (Dec 9, on branch `v64` — NOT merged: David decides): **Whisper as a fourth ear on sung lines** (LAB_NOTES
+§48). OpenAI's Whisper (small; Apache-2.0) reads Hebrew, so it can be asked what none of the three ears can: handed
+the line's own words, how likely is each GIVEN THE SOUND — against how likely the words alone make it. What the
+sound adds to a word (`wg`) tells a sung word that was said from another line's at AUC .90 (the best ear .81, the
+likeness of v6.3 .84), and its frames, compared with the hazzan's along `like.py`'s path, at .89. `wh.py` is the
+ear (the model loaded beside the server's start, 1 GB fetched once; `DK_WHISPER=small | base | off`; its 30-second
+window cut to the clip: 0.7 s for a line on one thread); on a pizmon line with a hazzan the server sends `wh` (per
+word: `g`, the hazzan's own `gh`, `lp`, and `like` on Whisper's frames) and `words.MODEL['sungw']`, the sung
+logistic over v6.3's fifteen facts and eight of Whisper's, gives the tick where the answer carries them (without
+Whisper: v6.3's, untouched). The Name is asked for by its sound, the words with their final letters. The same 151
+sung lines, each rated by weights fitted without its pizmon: said words ticked 70.6% → **82.6%**, lines with every
+word ticked 59 → 93, called missing 3 → 3, another line's words ticked 10.4% → 10.7%; the price: a word cut out is
+ticked on 4 of 62 certain plants (1), a replaced word on 6 of 92 (7). On a phone 59.9% → 73.4% ticked, four
+semitones down 41.4% → 65.7%, up 52.0% → 70.8%; a hazzan the fit never heard: 63% → 78% of his sung words over the
+bar. Read lines (nikud) are not asked. Server only: `embed.js` as it was; the lab page's details show Whisper's
+two numbers per word.
+
 A third reader the weights never saw (Dec 9, LAB_NOTES §47: Abraham Shmuelof's Tehillim, 50 perakim, five exams),
 v6.0 → v6.1 (v6.2 and v6.3 leave a line with nikud as it was): his correct reading on a phone — said words not
 ticked 5.4% → 1.5%, takes with one 33.0% → 9.0%, called missing 6 → 0; a word cut out told 63.3% → 83.3%; another
