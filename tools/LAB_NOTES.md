@@ -2784,3 +2784,61 @@ by side use two cores better than one model on two threads).
 **Caveat kept:** the scan asked Whisper for the Name as it is written (יי), which it cannot find in the sound
 (§48) — a line that ends in the Name loses a little of its own margin; the bars are far enough for one word in a
 line, but a two-word line with the Name is the weakest case.
+
+**What the scan found** (Dec 9, 21:35; `sync_scan.py report`; the findings: `tools/sync_findings.json` and `.md`).
+1,121 recordings of 445 pizmonim, 16,649 line events — 6,063 of them the checker's own clips (the main recording,
+the line's first event). 16,471 clips heard.
+
+| | events | in main recordings | the checker's clips |
+|---|---|---|---|
+| **another line in the clip** (both ears) | **787** (4.7%) | 325 | 282 |
+| ... sure: both name the same line and Whisper hears it there (+1 nat a word) | 336 | 157 | 145 |
+| **too short to hold a line** (under 1.5 s) | **178** (1.1%) | 72 | 61 |
+| the line not heard (Whisper alone — counted, not a finding) | 575 (3.5%) | 187 | 164 |
+
+**343 of the 6,063 lines the checker can be asked about with the main recording (5.7%) have a clip that holds another
+line or is too short** — one line in eighteen is checked against a hazzan who is singing something else. A finding in
+431 of the 1,121 recordings and in 246 of the 445 pizmonim.
+
+On the way there: Whisper gave a neighbour more than the own line on 1,941 clips (11.8%), by its bar or to a line
+farther off on 1,498 (9.1%); the phone ear, asked about those, has a neighbour ahead on 1,065 (71%), and by its own
+bar on the 787. The shape of the 787 says they are not noise: the line named is the line AFTER 239 times and the line
+before 45 (of the sure ones; noise would not take sides) — an event set a line late, or a first line sung before the
+first event; 17% are a recording's first event or a pizmon's first line; 28% stand in runs of two to five consecutive
+events with the same shift (a stretch of times moved together: `133 el norah.mp3` 10 of 22 events, `485 Shrem2` 11 of
+25, `142 md cd01 09` 10 of 19, `464 Eliyahou` 10 of 24, `420 yaheed umyuhad corrected` 10 of 19); their clips are
+short (a median of 3.5 s against 5.4 s; under 3 s: 35% against 13%). Main recordings and the others alike (4.6% and
+4.9% of their heard events). Three or more in 103 recordings.
+
+**Against what was known before.** The eight second-recording takes the bench had left out as filed under the wrong
+line (§45, §46 — found by ear and by sound, one at a time): the scan calls six of them another line (four sure, two
+probable) and the other two not heard. The six main-recording clips §46 had noted as "probably" mis-timed (the ears
+found almost none of the line's words in them): two are findings (45 line 2: sure, it holds line 3; 260 line 1); in
+two more Whisper hears the line well in its clip (69 line 17: the sound adds 1.5 nats a word; 20 line 4: 1.1) — the
+suspicion there was the ears' deafness, not the time; the last two are under no bar. And the sung exam's own takes:
+the scan doubts the hazzan's clip of 6 of the 151 right takes and the take's clip of 2 (7 takes) — the page's count
+without them: said words ticked 70.0% (v6.3) and 82.3% (v6.4), against 70.6% and 82.6% with them (`hygiene.py`).
+The exam was not standing on bad clips.
+
+**Not a finding: the first word.** In a clip whose line is clearly heard, the sound adds nothing to the FIRST word
+13% of the time, to a middle word 5% and to the last 5.5% — which would look like times set a little late. But the
+sung exam's takes, cut a quarter of a second BEFORE the time, show the same (14.4% against 3.9%): Whisper's decoder
+is weaker on the word it starts with. (Told which word is first, the sung logistic of v6.4 gains nothing: 79.4% →
+79.5% over the bar.)
+
+**What it is for.** (1) The site's data: each finding is an event of `lyrics.json` — its recording, its index, its
+time, the line it is filed under and the line it sounds like. A human ear decides; David has a page of them with
+the clip one tap away and three buttons (the Artifact "Line-Time Suspects"; its marks are kept in the page's own
+store and can be read back; its source: `tools/bench/sync_page/`). (2) The checker: on a line with a doubted clip the
+student is measured against another line's sound — a share of "the checker is wrong on a sung line" is this. With
+v6.4 the server itself knows, at check time, what Whisper makes of the hazzan's clip (`wh.gh`): a hazzan line the
+sound adds nothing to could be set aside before it is used. Not built. (3) Lines with no hazzan at all: a sung
+logistic over the ears and Whisper's word opinion alone — nothing of a hazzan — ticks 75.5% of the said words out
+of fold (with the hazzan: 79.4%; the ears alone: 54.2%), at the price of the planted words (cut 11%, replaced 12%).
+Not built either; counted for the next round.
+
+The lab's scripts behind these two sections (not general enough for `tools/bench`): `whfeat.py`, `wh2fit.py`,
+`whpick.py`, `whpick2.py`, `whname.py`, `linepick_ph.py`, `offroc.py`, `fit4.sh`, `loho.py`, `hygiene.py`,
+`livecmp4.py` — kept with the bench's other files (`lab_w_scripts_dec9b.tgz`), with the scan's raw answers
+(`scan_dec9.tgz`: one file per recording, both ears) and the fitted models (`model_v64.json`, `sungw.json`,
+`folds_sungw.json`).

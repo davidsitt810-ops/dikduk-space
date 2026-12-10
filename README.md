@@ -350,6 +350,14 @@ semitones down 41.4% → 65.7%, up 52.0% → 70.8%; a hazzan the fit never heard
 bar. Read lines (nikud) are not asked. Server only: `embed.js` as it was; the lab page's details show Whisper's
 two numbers per word.
 
+The archive's line times, scanned (Dec 9, on branch `v64`; LAB_NOTES §49; `bench/sync_scan.py`). The checker cuts
+the hazzan's line by the site's sync events, and some events point at another line. Every line event of every
+synced recording (1,121 recordings of 445 pizmonim, 16,649 events; David approved the download into the bench) was
+heard by two ears — Whisper's opinion of the line's words against its neighbours', then the server's own phone ear
+where Whisper doubted: 787 events (4.7%) hold another line (336 sure), 178 are too short to hold a line; of the
+6,063 lines the checker can be asked about with the main recording, 343 (5.7%) have such a clip. The list is
+`tools/sync_findings.json` / `.md` (for the site's data, after a human ear: David has a page of them).
+
 A third reader the weights never saw (Dec 9, LAB_NOTES §47: Abraham Shmuelof's Tehillim, 50 perakim, five exams),
 v6.0 → v6.1 (v6.2 and v6.3 leave a line with nikud as it was): his correct reading on a phone — said words not
 ticked 5.4% → 1.5%, takes with one 33.0% → 9.0%, called missing 6 → 0; a word cut out told 63.3% → 83.3%; another

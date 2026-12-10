@@ -194,6 +194,25 @@ Base: `https://davidsitt-pizmonim-dikduk.hf.space`. All JSON, CORS `*`. No keys.
   site's copy of `embed.js` needs copying again** (one number in its rule); if the site loads it from jsDelivr
   `@main`, it updates by itself once v5.6 is merged.
 
+## The archive's line times: a scan of all of them (Dec 9; on branch `v64` with v6.4)
+
+Every timed line of every synced recording was listened to (1,121 recordings, 16,649 line events), by two different
+ears, each asked: do the words of THIS line fit this clip better than the words of the lines around it?
+- **787 events (4.7%) hold another line** — 336 of them sure (both ears name the same line, and its words are
+  clearly heard in the clip); mostly the line AFTER (an event set a line late, a first line sung before the first
+  event), often several events in a row.
+- **178 events (1.1%) are under 1.5 seconds** — too short to hold a line (the next event comes too soon).
+- For the dikduk checker: **343 of the 6,063 lines (5.7%)** have such a clip as their hazzan (the main recording's
+  first event of the line). On those lines a visitor hears, and is measured against, the wrong sound.
+- The list: `tools/sync_findings.json` (`findings`: `pid`, `f` = the recording, `e` = the event's index in its
+  `t` string counting from 0, `k` = the line it is filed under, `t0`, `t1`, `kind` = `other` | `short`, `sure`,
+  `like` = the line it sounds like — all line numbers from 0, as in `lyrics.json`) and `tools/sync_findings.md` (the
+  same as tables, lines from 1). **Nothing is to be changed from the list alone:** each one needs an ear. David has
+  a page of them (the clip one tap away, "scan is right / wrong"); what he confirms is what to fix. The usual fix
+  for "another line" is the event's line index (`k` → `like`), not its time; for "too short", the time of the event
+  after it.
+- This replaces the short list under v6.3 below (those 32 pizmonim were the first look).
+
 ## v6.4 (on branch `v64`, NOT merged — nothing to do until David says merge)
 
 Server only — **nothing for the site to do**, `embed.js` is still the file of v6.1. On a sung pizmon line the

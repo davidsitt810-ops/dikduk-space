@@ -14,7 +14,7 @@ his hazzan. The sung exams met such clips one by one, by ear (replay.PZ_BAD, LAB
     sync_scan.py second <lyrics.json> <recordings dir> <out dir>
         a second opinion where a neighbour won: the PHONE ear (the server's own; app.py's consonant skeletons read
         without loading the server: srvtext.py) — the best CTC path of the own line against its neighbours', per frame.
-        PART=i/n  THREADS  STOP_AFTER=<seconds>
+        PART=i/n  THREADS  STOP_AFTER=<seconds>  ASK=<Whisper's margin under which it is asked; default: its bar>
     sync_scan.py report <lyrics.json> <out dir> [findings.json [findings.md]]
         the events with something against their time, the surest first: ANOTHER LINE in the clip (both ears), a clip TOO
         SHORT to hold a line, a line NOT HEARD in its clip (Whisper alone: weak); how many are the checker's own clips
@@ -152,12 +152,20 @@ def load(OUT, LY=None):
     return R
 
 # ---------------------------------------------------------------- second
+def asked(r, bar=None):
+    """is the phone ear asked about this event: where Whisper's verdict could become a finding — its margin under its bar
+       (W_BAR; bar: another), or a line farther off ahead of the own line by FAR_W"""
+    m = margin(r)
+    if m is None: return False
+    far = r.get('far')
+    return m < (W_BAR if bar is None else bar) or bool(far and far[1] - r['g'][0] >= FAR_W)
+
 def cmd_second(ly, mp3, OUT):
     import torch, srvtext, order as OR
     from transformers import Wav2Vec2FeatureExtractor, Wav2Vec2ForCTC
     torch.set_num_threads(int(os.environ.get('THREADS', '2'))); T = srvtext.load(); he_words, skeleton, VOCAB = T['he_words'], T['skeleton'], T['VOCAB']; PAD = VOCAB.get('<pad>', 0)
     PH = os.environ.get('DK_PHONE_MODEL', 'facebook/wav2vec2-xlsr-53-espeak-cv-ft'); FE = Wav2Vec2FeatureExtractor.from_pretrained(PH); M = Wav2Vec2ForCTC.from_pretrained(PH).eval()
-    LY = json.load(open(ly, encoding='utf-8'))['s']; t0 = time.time(); heard = 0; ASK = float(os.environ.get('ASK', 0)); STOP = float(os.environ.get('STOP_AFTER', 0))
+    LY = json.load(open(ly, encoding='utf-8'))['s']; t0 = time.time(); heard = 0; ASK = float(os.environ['ASK']) if os.environ.get('ASK') else None; STOP = float(os.environ.get('STOP_AFTER', 0))
     def score(lp, lines):
         sets, keyd, per = [], {}, []
         for words in lines:
@@ -176,7 +184,7 @@ def cmd_second(ly, mp3, OUT):
         out = os.path.join(OUT, 'p_' + fn[2:])
         if os.path.exists(out): continue
         if STOP and time.time() - t0 > STOP: break
-        rec = json.load(open(os.path.join(OUT, fn))); ask = [r for r in rec['ev'] if margin(r) is not None and margin(r) < ASK]; P = {}
+        rec = json.load(open(os.path.join(OUT, fn))); ask = [r for r in rec['ev'] if asked(r, ASK)]; P = {}
         if ask:
             lines = [he_words(l) for l in LY[rec['pid']]['l']]; x = audio(os.path.join(mp3, rec['f']))
             for r in ask:
@@ -197,20 +205,24 @@ def pmargin(row):
 W_BAR = -0.3; P_BAR = -0.02   # both ears must give a neighbour this much more than the own line (measured: LAB_NOTES §49)
 FAR_W = 0.5; FAR_P = 0.02     # ... or a line farther off: Whisper by this much over the own line and over every neighbour, the phone ear over the own line
 DEAF = 0.0                    # "not heard": the sound adds nothing to the own line's words (and no other line is named)
+SURE_G = 1.0                  # the line an event "sounds like" is named for sure when the sound adds this much a word to it (a wrong
+                              # line on a clip: a median of -0.1, 95% under +0.4, 99% under +1.3 — the sung exam's clips)
 
 def verdict(r):
-    """an event the scan heard -> None (nothing against its time) or {'kind', 'sure', 'like' (the line it sounds like), 'w', 'p'}:
-         'other'     both ears give ANOTHER line more than the event's own ('sure': they name the same one)
+    """an event the scan heard -> None (nothing against its time) or {'kind', 'sure', 'like' (the line it sounds like), 'w', 'p', 'lg'}:
+         'other'     both ears give ANOTHER line more than the event's own. 'sure': they name the same line, and Whisper
+                     HEARS that line in the clip (the sound adds SURE_G a word or more to it: 'lg') — a neighbour that is
+                     merely less unlikely than the own line names nothing
          'unheard'   Whisper finds none of the own line's words in the clip, and no other line of the pizmon either"""
     g = r.get('g')
     if not g: return None
     c = r['c']; m = margin(r); pm = pmargin(r); p = r.get('p') or []
     far = r.get('far')
-    if far and far[1] - g[0] >= FAR_W and len(p) > len(c) and p[len(c)] is not None and p[0] is not None and p[len(c)] - p[0] >= FAR_P:
-        return {'kind': 'other', 'sure': all(v is None or p[len(c)] >= v for v in p[1:len(c)]), 'like': far[0], 'w': round(g[0] - far[1], 2), 'p': round(p[0] - p[len(c)], 3)}
+    if far and far[1] >= SURE_G and far[1] - g[0] >= FAR_W and len(p) > len(c) and p[len(c)] is not None and p[0] is not None and p[len(c)] - p[0] >= FAR_P:
+        return {'kind': 'other', 'sure': all(v is None or p[len(c)] >= v for v in p[1:len(c)]), 'like': far[0], 'w': round(g[0] - far[1], 2), 'p': round(p[0] - p[len(c)], 3), 'lg': far[1]}
     if m is not None and pm is not None and m < W_BAR and pm < P_BAR:
-        j = c[1 + int(np.argmax(g[1:]))]; pj = c[1 + int(np.argmax([v if v is not None else -9 for v in p[1:len(c)]]))]
-        return {'kind': 'other', 'sure': j == pj, 'like': j, 'w': round(m, 2), 'p': round(pm, 3)}
+        i = 1 + int(np.argmax(g[1:])); j = c[i]; pj = c[1 + int(np.argmax([v if v is not None else -9 for v in p[1:len(c)]]))]
+        return {'kind': 'other', 'sure': j == pj and g[i] >= SURE_G, 'like': j, 'w': round(m, 2), 'p': round(pm, 3), 'lg': g[i]}
     if g[0] < DEAF and (m is None or m >= 0 or pm is None or pm >= 0): return {'kind': 'unheard', 'sure': False, 'like': None, 'w': round(g[0], 2), 'p': None}
     return None
 
@@ -235,13 +247,13 @@ def cmd_report(ly, OUT, out_json=None, out_md=None):
     chk = lambda rec, r: rec['main'] and r['first']   # the checker's own clip: the main recording, the line's first event
     print(f'{len(R)} recordings ({sum(r["main"] for r in R)} main) of {len({r["pid"] for r in R})} pizmonim; {len(ev)} line events ({sum(chk(a, b) for a, b in ev)} are the checker\'s clips); heard {len(heard)}; '
           f'past the end of the recording {sum(r.get("skip") == "past the end" for _, r in ev)}; no such line {sum(r.get("skip") == "no such line" for _, r in ev)}')
-    cmp_ = [(rec, r, margin(r)) for rec, r in heard if margin(r) is not None]; neg = [t for t in cmp_ if t[2] < 0]; asked = [t for t in neg if t[1].get('p')]
-    print(f'with a neighbour to compare: {len(cmp_)}; Whisper gives a neighbour more than the own line on {len(neg)} ({100 * len(neg) / max(1, len(cmp_)):.1f}%); the phone ear was asked on {len(asked)} of them and agrees (a neighbour ahead) on {sum(1 for t in asked if (pmargin(t[1]) or 0) < 0)}')
+    cmp_ = [(rec, r, margin(r)) for rec, r in heard if margin(r) is not None]; neg = [t for t in cmp_ if t[2] < 0]; under = [t for t in cmp_ if asked(t[1])]; got = [t for t in under if t[1].get('p')]
+    print(f'with a neighbour to compare: {len(cmp_)}; Whisper gives a neighbour more than the own line on {len(neg)} ({100 * len(neg) / max(1, len(cmp_)):.1f}%), by its bar or to a line farther off on {len(under)} ({100 * len(under) / max(1, len(cmp_)):.1f}%); the phone ear has heard {len(got)} of those and agrees (a neighbour ahead) on {sum(1 for t in got if (pmargin(t[1]) or 0) < 0)}')
     F = findings(R, LY); n = lambda kind, f=lambda x: True: sum(1 for x in F if x['kind'] == kind and f(x))
     c = lambda x: x['main'] and x['first']
-    print(f'ANOTHER LINE in the clip (Whisper < {W_BAR} and the phone ear < {P_BAR}, or a line farther off): {n("other")} events — both ears name the same line on {n("other", lambda x: x["sure"])} '
+    print(f'ANOTHER LINE in the clip (Whisper < {W_BAR} and the phone ear < {P_BAR}, or a line farther off): {n("other")} events — both ears name the same line and Whisper hears it there (sure) on {n("other", lambda x: x["sure"])} '
           f'(the line after: {n("other", lambda x: x["sure"] and x["like"] == x["k"] + 1)}, before: {n("other", lambda x: x["sure"] and x["like"] == x["k"] - 1)}, two off: {n("other", lambda x: x["sure"] and abs(x["like"] - x["k"]) == 2)}, farther: {n("other", lambda x: x["sure"] and abs(x["like"] - x["k"]) > 2)}); '
-          f'in main recordings {n("other", lambda x: x["main"])}; the checker\'s clips {n("other", c)} (same line named: {n("other", lambda x: c(x) and x["sure"])})')
+          f'in main recordings {n("other", lambda x: x["main"])}; the checker\'s clips {n("other", c)} (sure: {n("other", lambda x: c(x) and x["sure"])})')
     print(f'TOO SHORT to hold a line (under {MIN_S} s): {n("short")} events; in main recordings {n("short", lambda x: x["main"])}; the checker\'s clips {n("short", c)}')
     print(f'NOT HEARD (the sound adds nothing to the line\'s words, by Whisper alone — one ear, weak): {n("unheard")} events; in main recordings {n("unheard", lambda x: x["main"])}; the checker\'s clips {n("unheard", c)}')
     byrec = collections.Counter((x['pid'], x['f']) for x in F if x['kind'] == 'other'); nev = collections.Counter((rec['pid'], rec['f']) for rec, r in heard)
@@ -255,10 +267,10 @@ def cmd_report(ly, OUT, out_json=None, out_md=None):
         tm = lambda t: f'{int(t // 60)}:{t % 60:04.1f}'
         with open(out_md, 'w', encoding='utf-8') as fh:
             fh.write(f'Line times the scan doubts ({len(R)} recordings, {len(heard)} clips heard; sync_scan.py report). The checker\'s clip = the main recording, the line\'s first event.\n\n')
-            fh.write('## Another line in the clip (both ears name the same line)\n\n| pizmon | recording | line | at | sounds like line | Whisper | phone ear | checker\'s clip |\n|---|---|---|---|---|---|---|---|\n')
+            fh.write('## Another line in the clip — sure (both ears name the same line, and Whisper hears that line there)\n\n| pizmon | recording | line | at | sounds like line | Whisper | phone ear | checker\'s clip |\n|---|---|---|---|---|---|---|---|\n')
             for x in F:
                 if x['kind'] == 'other' and x['sure']: fh.write(f"| {x['pid']} | {x['f']} | {x['k'] + 1} | {tm(x['t0'])} | {x['like'] + 1} | {x['w']:+.2f} | {x['p']:+.3f} | {'yes' if c(x) else ''} |\n")
-            fh.write('\n## Another line in the clip (the two ears name different lines)\n\n| pizmon | recording | line | at | Whisper says line | Whisper | phone ear | checker\'s clip |\n|---|---|---|---|---|---|---|---|\n')
+            fh.write('\n## Another line in the clip — probable (both ears prefer another line; which one is less clear)\n\n| pizmon | recording | line | at | perhaps line | Whisper | phone ear | checker\'s clip |\n|---|---|---|---|---|---|---|---|\n')
             for x in F:
                 if x['kind'] == 'other' and not x['sure']: fh.write(f"| {x['pid']} | {x['f']} | {x['k'] + 1} | {tm(x['t0'])} | {x['like'] + 1} | {x['w']:+.2f} | {x['p']:+.3f} | {'yes' if c(x) else ''} |\n")
             fh.write(f'\n## Too short to hold a line (under {MIN_S} s)\n\n| pizmon | recording | line | at | seconds | checker\'s clip |\n|---|---|---|---|---|---|\n')

@@ -1,0 +1,180 @@
+<title>Line-Time Suspects</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Assistant:wght@400;600;700&family=Frank+Ruhl+Libre:wght@400;500;700&display=swap">
+<style>
+:root{
+  --bg:#f6f1e8; --card:#fffdf9; --fg:#241b17; --muted:#6d6057; --line:#e0d5c5; --soft:#efe7da;
+  --accent:#8a2233; --accent-fg:#fffaf5; --accent-soft:#f3dfe0; --ink:#3b2f29; --ink-fg:#fbf6ee; --chip:#ece3d4;
+  --shadow:0 1px 2px rgba(60,40,20,.07),0 6px 18px rgba(60,40,20,.05);
+  --he:"Frank Ruhl Libre","SBL Hebrew","Times New Roman",serif; --ui:"Assistant",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
+}
+@media (prefers-color-scheme: dark){ :root:not([data-theme="light"]){
+  --bg:#191412; --card:#221c19; --fg:#efe5d8; --muted:#a99b8e; --line:#3b312b; --soft:#2a2320;
+  --accent:#e08a93; --accent-fg:#2a0f14; --accent-soft:#44252a; --ink:#e9dece; --ink-fg:#1f1815; --chip:#30282433;
+  --shadow:0 1px 2px rgba(0,0,0,.4); color-scheme:dark } }
+:root[data-theme="dark"]{
+  --bg:#191412; --card:#221c19; --fg:#efe5d8; --muted:#a99b8e; --line:#3b312b; --soft:#2a2320;
+  --accent:#e08a93; --accent-fg:#2a0f14; --accent-soft:#44252a; --ink:#e9dece; --ink-fg:#1f1815; --chip:#30282433;
+  --shadow:0 1px 2px rgba(0,0,0,.4); color-scheme:dark }
+*{box-sizing:border-box}
+body{background:var(--bg);color:var(--fg);font-family:var(--ui);font-size:16px;line-height:1.45}
+body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset-top,0px);background:var(--bg);z-index:10}
+.wrap{max-width:780px;margin:0 auto;padding-block:20px 56px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+h1{font-family:var(--he);font-weight:700;font-size:clamp(1.7rem,5vw,2.3rem);line-height:1.1;margin:8px 0 6px;letter-spacing:-.01em;text-wrap:balance}
+.lede{color:var(--muted);margin:0 0 16px;max-width:62ch}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin:0 0 14px}
+.stat{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:10px 12px;min-width:0}
+.stat b{display:block;font-family:var(--he);font-size:1.55rem;font-weight:700;line-height:1.1}
+.stat span{color:var(--muted);font-size:.86rem}
+.how{background:var(--soft);border-radius:12px;padding:10px 14px;margin:0 0 14px;font-size:.95rem}
+.how ol{margin:6px 0 0;padding-left:1.2em}
+.bar{position:sticky;top:env(safe-area-inset-top,0px);z-index:5;background:var(--bg);padding:8px 0 10px;border-bottom:1px solid var(--line);margin-bottom:14px;display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.chip{font:inherit;font-size:.92rem;font-weight:600;border:1px solid var(--line);background:var(--card);color:var(--fg);border-radius:999px;padding:6px 12px;cursor:pointer}
+.chip[aria-pressed="true"]{background:var(--ink);color:var(--ink-fg);border-color:var(--ink)}
+.search{font:inherit;font-size:.95rem;flex:1 1 130px;min-width:0;border:1px solid var(--line);background:var(--card);color:var(--fg);border-radius:999px;padding:6px 12px}
+.count{color:var(--muted);font-size:.9rem;margin:0 0 10px}
+.list{display:flex;flex-direction:column;gap:12px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px 14px 12px;box-shadow:var(--shadow);min-width:0}
+.card.done{border-color:var(--accent)}
+.top{display:flex;flex-wrap:wrap;gap:6px 10px;align-items:baseline;justify-content:space-between}
+.pz{font-weight:700}
+.pz .t{font-family:var(--he);font-weight:500;font-size:1.08rem;unicode-bidi:isolate}
+.tags{display:flex;gap:6px;flex-wrap:wrap}
+.tag{font-size:.74rem;font-weight:700;letter-spacing:.04em;text-transform:uppercase;background:var(--chip);border-radius:6px;padding:2px 7px;color:var(--muted)}
+.tag.key{background:var(--accent-soft);color:var(--accent)}
+.meta{color:var(--muted);font-size:.9rem;margin:2px 0 10px;overflow-wrap:anywhere}
+.lbl{font-size:.78rem;font-weight:700;letter-spacing:.05em;text-transform:uppercase;color:var(--muted);margin:8px 0 2px}
+.he{font-family:var(--he);font-size:1.4rem;line-height:1.5;direction:rtl;text-align:right;margin:0;overflow-wrap:anywhere}
+.he.alt{color:var(--accent)}
+.why{color:var(--muted);font-size:.88rem;margin:8px 0 0}
+.acts{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px;align-items:center}
+.listen{display:inline-flex;align-items:center;gap:6px;font-weight:700;text-decoration:none;background:var(--accent);color:var(--accent-fg);border-radius:10px;padding:8px 14px}
+.listen:focus-visible,.chip:focus-visible,.j:focus-visible,.more:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+.j{font:inherit;font-size:.93rem;font-weight:600;border:1px solid var(--line);background:transparent;color:var(--fg);border-radius:10px;padding:8px 12px;cursor:pointer}
+.j[aria-pressed="true"]{background:var(--ink);color:var(--ink-fg);border-color:var(--ink)}
+.j:disabled{opacity:.55;cursor:default}
+.note{font-size:.88rem;color:var(--muted);margin:0 0 10px}
+.note.warn{color:var(--accent);font-weight:600}
+.more{font:inherit;font-weight:700;margin:16px auto 0;display:block;border:1px solid var(--line);background:var(--card);color:var(--fg);border-radius:10px;padding:10px 18px;cursor:pointer}
+.empty{color:var(--muted);text-align:center;padding:28px 0}
+footer{color:var(--muted);font-size:.85rem;margin-top:28px;border-top:1px solid var(--line);padding-top:12px}
+</style>
+
+<div class="wrap">
+  <h1>Line-Time Suspects</h1>
+  <p class="lede" id="lede"></p>
+  <div class="stats" id="stats"></div>
+  <div class="how">
+    <b>How to check one</b>
+    <ol>
+      <li>Tap <b>Listen</b>. The recording opens on pizmonim.org at the time the site has for the line. If it starts from the beginning, move to the time on the card.</li>
+      <li>Hear which words are sung there: the line the site shows, or the line the scan names.</li>
+      <li>Come back and tap what you heard. Your taps are saved.</li>
+    </ol>
+  </div>
+  <p class="note" id="dbnote" hidden></p>
+  <div class="bar" role="group" aria-label="Filters">
+    <button class="chip" id="f-all" type="button" aria-pressed="true">All</button>
+    <button class="chip" id="f-o" type="button" aria-pressed="false">Another line</button>
+    <button class="chip" id="f-sure" type="button" aria-pressed="false">Sure only</button>
+    <button class="chip" id="f-s" type="button" aria-pressed="false">Too short</button>
+    <button class="chip" id="f-key" type="button" aria-pressed="false">Checker’s clips</button>
+    <button class="chip" id="f-todo" type="button" aria-pressed="false">Not judged</button>
+    <input class="search" id="q" type="search" placeholder="Pizmon number or file" aria-label="Search by pizmon number or file name">
+  </div>
+  <p class="count" id="count"></p>
+  <div class="list" id="list"></div>
+  <button class="more" id="more" type="button" hidden>Show more</button>
+  <footer id="foot"></footer>
+</div>
+
+<script type="application/json" id="data">/*DATA*/</script>
+<script>
+(function(){
+  var D = JSON.parse(document.getElementById('data').textContent), F = D.f, M = {}, pending = {}, canWrite = true, db = null, shown = 30;
+  var S = {kind:'all', key:false, todo:false, sure:false, q:''};
+  try { var s = JSON.parse(localStorage.getItem('lts-filters') || 'null'); if (s && typeof s === 'object') { S.kind = s.kind || 'all'; S.key = !!s.key; S.todo = !!s.todo; S.sure = !!s.sure; } } catch (e) {}
+  function $(id){ return document.getElementById(id); }
+  function el(tag, cls, text){ var n = document.createElement(tag); if (cls) n.className = cls; if (text != null) n.textContent = text; return n; }
+  function tm(t){ var m = Math.floor(t / 60), s = t - m * 60; return m + ':' + (s < 10 ? '0' : '') + s.toFixed(1); }
+  function num(n){ return n.toLocaleString('en-US'); }
+  $('lede').textContent = 'A scan of every timed line in the pizmonim archive, done by ear twice. These are the line times it doubts. Nothing here is fixed yet: each one needs a human ear.';
+  var st = [[num(D.n.rec), 'recordings scanned'], [num(D.n.heard), 'line times heard'], [num(D.n.other), 'hold another line (' + num(D.n.sure) + ' sure)'], [num(D.n.short), 'too short for a line'], [num(D.n.key_bad) + ' of ' + num(D.n.key), 'checker’s clips doubted']];
+  st.forEach(function(x){ var d = el('div', 'stat'); d.appendChild(el('b', null, x[0])); d.appendChild(el('span', null, x[1])); $('stats').appendChild(d); });
+  $('foot').textContent = 'Scanned ' + D.when + '. “Another line”: two different ears (Whisper and the checker’s own phone ear) both find that another line’s words fit the clip better; “sure” when they name the same line and its words are clearly heard. “Too short”: the clip is under 1.5 seconds. “Checker’s clip”: the main recording’s first time for the line, which the dikduk checker plays as the hazzan. Line numbers count from 1.';
+
+  function match(x){
+    if (S.kind !== 'all' && x.kind !== S.kind) return false;
+    if (S.key && !x.c) return false;
+    if (S.sure && !x.sure) return false;
+    if (S.todo && M[x.i]) return false;
+    if (S.q) { var q = S.q.toLowerCase(); if (String(x.p).toLowerCase() !== q && x.f.toLowerCase().indexOf(q) < 0) return false; }
+    return true;
+  }
+  function card(x){
+    var c = el('article', 'card'); c.dataset.id = x.i;
+    var top = el('div', 'top'), pz = el('div', 'pz'); pz.appendChild(document.createTextNode('Pizmon ' + x.p + ' · ')); var t = el('span', 't', x.t); t.lang = 'he'; t.dir = 'rtl'; pz.appendChild(t); top.appendChild(pz);
+    var tags = el('div', 'tags'); if (x.c) tags.appendChild(el('span', 'tag key', 'Checker’s clip')); else if (x.m) tags.appendChild(el('span', 'tag', 'Main recording')); tags.appendChild(el('span', 'tag', x.kind === 's' ? 'Too short' : (x.sure ? 'Another line' : 'Another line?'))); top.appendChild(tags); c.appendChild(top);
+    c.appendChild(el('p', 'meta', x.f + ' · line ' + (x.k + 1) + ' · ' + tm(x.a) + ' to ' + tm(x.b)));
+    c.appendChild(el('div', 'lbl', 'The site says this line starts here')); var l1 = el('p', 'he', x.line); l1.lang = 'he'; c.appendChild(l1);
+    if (x.kind === 'o') {
+      c.appendChild(el('div', 'lbl', x.sure ? 'The scan hears line ' + (x.like + 1) + ' instead' : 'The scan hears another line, perhaps line ' + (x.like + 1))); var l2 = el('p', 'he alt', x.ll); l2.lang = 'he'; c.appendChild(l2);
+      c.appendChild(el('p', 'why', x.sure ? 'Both ears name this same line, and its words are clearly there.' : 'Both ears say the site’s line fits worse than a line next to it. Which line it is, is less clear.'));
+    } else c.appendChild(el('p', 'why', 'The clip is ' + (x.b - x.a).toFixed(1) + ' seconds long. The next line’s time comes too soon, or this one comes too late.'));
+    var acts = el('div', 'acts'), a = el('a', 'listen', '▶ Listen'); a.href = 'https://www.pizmonim.org/MP3/' + encodeURIComponent(x.f) + '#t=' + Math.max(0, x.a - 0.3).toFixed(1) + ',' + (x.b + 0.3).toFixed(1); a.target = '_blank'; a.rel = 'noopener';
+    a.setAttribute('aria-label', 'Listen to pizmon ' + x.p + ' line ' + (x.k + 1) + ' on pizmonim.org'); acts.appendChild(a);
+    [['right', x.kind === 's' ? 'Yes, cut short' : 'Scan is right'], ['wrong', x.kind === 's' ? 'No, the line fits' : 'Scan is wrong'], ['unsure', 'Can’t tell']].forEach(function(b){
+      var j = el('button', 'j', b[1]); j.type = 'button'; j.dataset.v = b[0]; j.addEventListener('click', function(){ judge(x, b[0]); }); acts.appendChild(j); });
+    c.appendChild(acts); paint(c, x); return c;
+  }
+  function paint(c, x){
+    var m = M[x.i], v = m && m.v; c.classList.toggle('done', !!v);
+    c.querySelectorAll('.j').forEach(function(j){ j.setAttribute('aria-pressed', j.dataset.v === v ? 'true' : 'false'); j.disabled = !canWrite || !!pending[x.i]; });
+  }
+  function render(){
+    var L = F.filter(match), list = $('list'); list.textContent = '';
+    L.slice(0, shown).forEach(function(x){ list.appendChild(card(x)); });
+    if (!L.length) list.appendChild(el('p', 'empty', F.length ? 'Nothing matches these filters.' : 'The scan found nothing to doubt.'));
+    $('more').hidden = L.length <= shown; if (L.length > shown) $('more').textContent = 'Show more (' + num(L.length - shown) + ' left)';
+    var done = F.filter(function(x){ return M[x.i]; }), r = done.filter(function(x){ return M[x.i].v === 'right'; }).length, w = done.filter(function(x){ return M[x.i].v === 'wrong'; }).length;
+    $('count').textContent = num(L.length) + ' shown of ' + num(F.length) + ' · judged ' + done.length + (done.length ? ' (scan right ' + r + ', wrong ' + w + ', can’t tell ' + (done.length - r - w) + ')' : '');
+    [['f-all', S.kind === 'all'], ['f-o', S.kind === 'o'], ['f-s', S.kind === 's'], ['f-key', S.key], ['f-todo', S.todo], ['f-sure', S.sure]].forEach(function(p){ $(p[0]).setAttribute('aria-pressed', p[1] ? 'true' : 'false'); });
+  }
+  function repaint(){ document.querySelectorAll('.card').forEach(function(c){ var x = BY[c.dataset.id]; if (x) paint(c, x); }); }
+  var BY = {}; F.forEach(function(x){ BY[x.i] = x; });
+  function save(){ try { localStorage.setItem('lts-filters', JSON.stringify({kind:S.kind, key:S.key, todo:S.todo, sure:S.sure})); } catch (e) {} }
+  function setKind(k){ S.kind = k; shown = 30; save(); render(); }
+  $('f-all').addEventListener('click', function(){ setKind('all'); }); $('f-o').addEventListener('click', function(){ setKind('o'); }); $('f-s').addEventListener('click', function(){ setKind('s'); });
+  $('f-key').addEventListener('click', function(){ S.key = !S.key; shown = 30; save(); render(); });
+  $('f-todo').addEventListener('click', function(){ S.todo = !S.todo; shown = 30; save(); render(); });
+  $('f-sure').addEventListener('click', function(){ S.sure = !S.sure; shown = 30; save(); render(); });
+  $('q').addEventListener('input', function(e){ S.q = e.target.value.trim(); shown = 30; render(); });
+  $('more').addEventListener('click', function(){ shown += 40; render(); });
+  function note(text, warn){ var n = $('dbnote'); n.hidden = !text; n.textContent = text || ''; n.className = 'note' + (warn ? ' warn' : ''); }
+  function judge(x, v){
+    if (!canWrite || pending[x.i]) return;
+    var cur = M[x.i] && M[x.i].v, next = cur === v ? null : v, before = M[x.i];
+    if (next) M[x.i] = {v: next}; else delete M[x.i];
+    if (!db) { render(); return; }
+    pending[x.i] = true; repaint();
+    var ref = db.collection('marks').doc(x.i);
+    (next ? ref.set({v: next, p: String(x.p), f: x.f, k: x.k, a: x.a, kind: x.kind, like: x.like == null ? null : x.like, at: new Date().toISOString()}) : ref.delete()).then(function(){ delete pending[x.i]; render(); }, function(e){
+      delete pending[x.i]; if (before) M[x.i] = before; else delete M[x.i];
+      if (e && e.code === 'invalid_argument') { canWrite = false; note('This view can read the marks but not save new ones.', true); } else note('That tap was not saved. Try again in a moment.', true);
+      render(); });
+  }
+  render();
+  if (window.claude && window.claude.use) {
+    window.claude.use('user').then(function(u){ return u ? u.can('data.write') : null; }).then(function(ok){ if (ok === false) { canWrite = false; note('You can see the marks here. Only people who can edit this page can add them.'); repaint(); } }, function(){});
+    window.claude.use('db').then(function(d){
+      if (!d) { note('Marks are not being saved in this view. Open the page signed in to keep them.', true); return; }
+      db = d; var timer = setTimeout(function(){ note('Saved marks can’t be reached yet. What you see may be out of date.', true); }, 10000);
+      d.collection('marks').onSnapshot(function(snap){
+        if (!snap.metadata.fromCache) { clearTimeout(timer); if ($('dbnote').className.indexOf('warn') >= 0 && canWrite) note(''); }
+        var N = {}; snap.docs.forEach(function(doc){ var v = doc.data(); if (v && typeof v.v === 'string' && !pending[doc.id]) N[doc.id] = {v: v.v}; });
+        Object.keys(pending).forEach(function(k){ if (M[k]) N[k] = M[k]; }); M = N; render();
+      }, function(e){ clearTimeout(timer); db = null; note('Marks are unavailable right now. Taps will not be saved.', true); });
+    }, function(){});
+  } else note('Marks are not being saved in this view.', true);
+})();
+</script>
