@@ -28,6 +28,8 @@ h1{font-family:var(--he);font-weight:700;font-size:clamp(1.7rem,5vw,2.3rem);line
 .stat span{color:var(--muted);font-size:.86rem}
 .how{background:var(--soft);border-radius:12px;padding:10px 14px;margin:0 0 14px;font-size:.95rem}
 .how ol{margin:6px 0 0;padding-left:1.2em}
+.how .first{margin:4px 0 6px}
+.done-note{background:var(--accent-soft);color:var(--fg);border-radius:12px;padding:10px 14px;margin:0 0 12px;font-weight:600}
 .bar{position:sticky;top:env(safe-area-inset-top,0px);z-index:5;background:var(--bg);padding:8px 0 10px;border-bottom:1px solid var(--line);margin-bottom:14px;display:flex;flex-wrap:wrap;gap:8px;align-items:center}
 .chip{font:inherit;font-size:.92rem;font-weight:600;border:1px solid var(--line);background:var(--card);color:var(--fg);border-radius:999px;padding:6px 12px;cursor:pointer}
 .chip[aria-pressed="true"]{background:var(--ink);color:var(--ink-fg);border-color:var(--ink)}
@@ -65,7 +67,8 @@ footer{color:var(--muted);font-size:.85rem;margin-top:28px;border-top:1px solid 
   <p class="lede" id="lede"></p>
   <div class="stats" id="stats"></div>
   <div class="how">
-    <b>How to check one</b>
+    <b>Start with ten</b>
+    <p class="first">Not sure where to begin? Do the ten under <b>Start here</b>. About five minutes. That is enough to tell how good the scan is.</p>
     <ol>
       <li>Tap <b>Listen</b>. The recording opens on pizmonim.org at the time the site has for the line. If it starts from the beginning, move to the time on the card.</li>
       <li>Hear which words are sung there: the line the site shows, or the line the scan names.</li>
@@ -74,7 +77,8 @@ footer{color:var(--muted);font-size:.85rem;margin-top:28px;border-top:1px solid 
   </div>
   <p class="note" id="dbnote" hidden></p>
   <div class="bar" role="group" aria-label="Filters">
-    <button class="chip" id="f-all" type="button" aria-pressed="true">All</button>
+    <button class="chip" id="f-start" type="button" aria-pressed="true">Start here</button>
+    <button class="chip" id="f-all" type="button" aria-pressed="false">All</button>
     <button class="chip" id="f-o" type="button" aria-pressed="false">Another line</button>
     <button class="chip" id="f-sure" type="button" aria-pressed="false">Sure only</button>
     <button class="chip" id="f-s" type="button" aria-pressed="false">Too short</button>
@@ -83,6 +87,7 @@ footer{color:var(--muted);font-size:.85rem;margin-top:28px;border-top:1px solid 
     <input class="search" id="q" type="search" placeholder="Pizmon number or file" aria-label="Search by pizmon number or file name">
   </div>
   <p class="count" id="count"></p>
+  <p class="done-note" id="donenote" hidden>All ten are judged. Thank you. That is all the scan needs from you for now: tell Claude you are done.</p>
   <div class="list" id="list"></div>
   <button class="more" id="more" type="button" hidden>Show more</button>
   <footer id="foot"></footer>
@@ -92,8 +97,9 @@ footer{color:var(--muted);font-size:.85rem;margin-top:28px;border-top:1px solid 
 <script>
 (function(){
   var D = JSON.parse(document.getElementById('data').textContent), F = D.f, M = {}, pending = {}, canWrite = true, db = null, shown = 30;
-  var S = {kind:'all', key:false, todo:false, sure:false, q:''};
-  try { var s = JSON.parse(localStorage.getItem('lts-filters') || 'null'); if (s && typeof s === 'object') { S.kind = s.kind || 'all'; S.key = !!s.key; S.todo = !!s.todo; S.sure = !!s.sure; } } catch (e) {}
+  var HAS = F.some(function(x){ return x.s; }), S = {kind: HAS ? 'start' : 'all', key:false, todo:false, sure:false, q:''};
+  try { var s = JSON.parse(localStorage.getItem('lts-filters-2') || 'null'); if (s && typeof s === 'object') { S.kind = s.kind || S.kind; S.key = !!s.key; S.todo = !!s.todo; S.sure = !!s.sure; } } catch (e) {}
+  if (S.kind === 'start' && !HAS) S.kind = 'all';
   function $(id){ return document.getElementById(id); }
   function el(tag, cls, text){ var n = document.createElement(tag); if (cls) n.className = cls; if (text != null) n.textContent = text; return n; }
   function tm(t){ var m = Math.floor(t / 60), s = t - m * 60; return m + ':' + (s < 10 ? '0' : '') + s.toFixed(1); }
@@ -104,6 +110,7 @@ footer{color:var(--muted);font-size:.85rem;margin-top:28px;border-top:1px solid 
   $('foot').textContent = 'Scanned ' + D.when + '. “Another line”: two different ears (Whisper and the checker’s own phone ear) both find that another line’s words fit the clip better; “sure” when they name the same line and its words are clearly heard. “Too short”: the clip is under 1.5 seconds. “Checker’s clip”: the main recording’s first time for the line, which the dikduk checker plays as the hazzan. Line numbers count from 1.';
 
   function match(x){
+    if (S.kind === 'start') return !!x.s && !(S.todo && M[x.i]);
     if (S.kind !== 'all' && x.kind !== S.kind) return false;
     if (S.key && !x.c) return false;
     if (S.sure && !x.sure) return false;
@@ -138,17 +145,20 @@ footer{color:var(--muted);font-size:.85rem;margin-top:28px;border-top:1px solid 
     $('more').hidden = L.length <= shown; if (L.length > shown) $('more').textContent = 'Show more (' + num(L.length - shown) + ' left)';
     var done = F.filter(function(x){ return M[x.i]; }), r = done.filter(function(x){ return M[x.i].v === 'right'; }).length, w = done.filter(function(x){ return M[x.i].v === 'wrong'; }).length;
     $('count').textContent = num(L.length) + ' shown of ' + num(F.length) + ' · judged ' + done.length + (done.length ? ' (scan right ' + r + ', wrong ' + w + ', can’t tell ' + (done.length - r - w) + ')' : '');
-    [['f-all', S.kind === 'all'], ['f-o', S.kind === 'o'], ['f-s', S.kind === 's'], ['f-key', S.key], ['f-todo', S.todo], ['f-sure', S.sure]].forEach(function(p){ $(p[0]).setAttribute('aria-pressed', p[1] ? 'true' : 'false'); });
+    var st = F.filter(function(x){ return x.s; }); $('donenote').hidden = !(S.kind === 'start' && st.length && st.every(function(x){ return M[x.i]; }));
+    $('f-start').hidden = !HAS;
+    [['f-start', S.kind === 'start'], ['f-all', S.kind === 'all'], ['f-o', S.kind === 'o'], ['f-s', S.kind === 's'], ['f-key', S.key && S.kind !== 'start'], ['f-todo', S.todo], ['f-sure', S.sure && S.kind !== 'start']].forEach(function(p){ $(p[0]).setAttribute('aria-pressed', p[1] ? 'true' : 'false'); });
   }
   function repaint(){ document.querySelectorAll('.card').forEach(function(c){ var x = BY[c.dataset.id]; if (x) paint(c, x); }); }
   var BY = {}; F.forEach(function(x){ BY[x.i] = x; });
-  function save(){ try { localStorage.setItem('lts-filters', JSON.stringify({kind:S.kind, key:S.key, todo:S.todo, sure:S.sure})); } catch (e) {} }
+  function save(){ try { localStorage.setItem('lts-filters-2', JSON.stringify({kind:S.kind, key:S.key, todo:S.todo, sure:S.sure})); } catch (e) {} }
   function setKind(k){ S.kind = k; shown = 30; save(); render(); }
+  $('f-start').addEventListener('click', function(){ setKind('start'); });
   $('f-all').addEventListener('click', function(){ setKind('all'); }); $('f-o').addEventListener('click', function(){ setKind('o'); }); $('f-s').addEventListener('click', function(){ setKind('s'); });
-  $('f-key').addEventListener('click', function(){ S.key = !S.key; shown = 30; save(); render(); });
+  $('f-key').addEventListener('click', function(){ if (S.kind === 'start') S.kind = 'all'; S.key = !S.key; shown = 30; save(); render(); });
   $('f-todo').addEventListener('click', function(){ S.todo = !S.todo; shown = 30; save(); render(); });
-  $('f-sure').addEventListener('click', function(){ S.sure = !S.sure; shown = 30; save(); render(); });
-  $('q').addEventListener('input', function(e){ S.q = e.target.value.trim(); shown = 30; render(); });
+  $('f-sure').addEventListener('click', function(){ if (S.kind === 'start') S.kind = 'all'; S.sure = !S.sure; shown = 30; save(); render(); });
+  $('q').addEventListener('input', function(e){ S.q = e.target.value.trim(); if (S.q && S.kind === 'start') S.kind = 'all'; shown = 30; render(); });
   $('more').addEventListener('click', function(){ shown += 40; render(); });
   function note(text, warn){ var n = $('dbnote'); n.hidden = !text; n.textContent = text || ''; n.className = 'note' + (warn ? ' warn' : ''); }
   function judge(x, v){
