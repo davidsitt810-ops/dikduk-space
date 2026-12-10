@@ -91,6 +91,17 @@ read "Elohim", before and after).
     python3 tools/bench/like_lab.py feat <second recordings> <the server's cache dir> <feat dir>
     python3 tools/bench/like_lab.py rows <feat dir> rows.json && python3 tools/bench/like_lab.py eval rows.json
 
+    # (v6.4) Whisper's facts for kept sung exams, made with the server's own lines on the audio each take was sent with
+    # (exams pz4_* = pz3_* + out['wh']); a degraded exam is named with the DEGRADE it was run with
+    HF_HOME=$B/hf DK_WHISPER=small python3 tools/bench/wh_exam.py <second recordings> <the server's cache dir> <feat dir> \
+        pz3_right pz3_wline pz3_skip pz3_repl pz3p_right:phone 'pz3d_right:pitch=-4'
+    python3 tools/bench/wordfit.py table t_sungw.json pz4_right pz4_wline pz4_skip pz4_repl
+    WH=1 OUT=sungw.json FOLDS=folds_sungw.json python3 tools/bench/wordfit.py sung t_sungw.json   # MODEL['sungw']: v6.3's facts and Whisper's
+    python3 tools/bench/wordfit.py model said.json gone.json model.json ... sung=sung.json sungw=sungw.json
+    RATE_FOLDS=folds_sungw.json python3 tools/bench/wordmarks.py pz4_right pz4_wline pz4_skip pz4_repl   # the page, out of fold
+    bash tools/bench/server.sh $B . HF_HUB_OFFLINE=1 DK_WHISPER=small DK_WHISPER_WAIT=1   # a server with Whisper there before the first check
+    python3 tools/bench/rows_out.py tools/exam_sungw_rows.json pz4_right pz4_wline pz4_skip pz4_repl   # the committed rows (rule_baseline.py)
+
 The five sung takes whose archive line is another line (LAB_NOTES §45) are left out wherever an exam named `pz…` is
 read (`replay.PZ_BAD`; `PZ_ALL=1` keeps them). The sung fit's said and not-said words: the right line's words and
 the said words of a take with a planted word; every word of a take of another line, and the planted words `CUTW`
@@ -105,6 +116,17 @@ with one word wrong. A rule that judges a word against the take's own level tick
 read — so a change to the word marks is also run on the takes of another line (`wordmarks.py` on a `wline` exam says
 what the page tells of each, and how many of the page's words it ticks; the committed rows have the older
 `wrongline` cases: `tools/rule_baseline.py`).
+
+## The archive's line times (LAB_NOTES §49)
+
+    export HF_HOME=$B/hf HF_HUB_OFFLINE=1 THREADS=1       # Whisper base and the phone model at hand; the synced recordings in <mp3 dir>
+    PART=0/2 python3 tools/bench/sync_scan.py hear lyrics.json <mp3 dir> <scan dir> all &    # two processes of one thread: every line event's
+    PART=1/2 python3 tools/bench/sync_scan.py hear lyrics.json <mp3 dir> <scan dir> all      # clip heard by Whisper (16,649 clips: 2 to 3 hours)
+    python3 tools/bench/sync_scan.py second lyrics.json <mp3 dir> <scan dir>                 # the phone ear's opinion where a neighbour won
+    python3 tools/bench/sync_scan.py report lyrics.json <scan dir> findings.json findings.md
+
+A recording already heard is skipped (one file per recording in `<scan dir>`), so a leg that was cut short is
+started again as it was. `srvtext.py` gives a bench tool the server's own text-to-sounds lines without its models.
 
 ## The page tests
 

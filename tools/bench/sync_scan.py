@@ -21,7 +21,7 @@ his hazzan. The sung exams met such clips one by one, by ear (replay.PZ_BAD, LAB
 
 What the two margins are worth was measured on the sung exam's clips (a clip under its own label = a right time; the
 same clip under the label of the line before or after = a time off by one line; LAB_NOTES §48)."""
-import sys, os, json, hashlib, subprocess, time, collections
+import sys, os, gc, json, hashlib, subprocess, time, collections
 HERE = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, HERE); sys.path.insert(0, os.path.dirname(os.path.dirname(HERE)))
 import numpy as np
 SR = 16000; NEAR = 2; MIN_S = 1.5; MAX_S = 30.0; WIN_PAD = 1.0; WIN_MIN = 6.0
@@ -77,7 +77,9 @@ class Whisper:
         """lines (lists of words) -> per line, per word, the mean log-probability of the word's tokens (given the sound and the words before it)"""
         torch = self.torch; T = [[self.toks(w) for w in ws] for ws in lines]; flat = [[t for ts in tw for t in ts] for tw in T]; L = max(len(f) for f in flat)
         ids = torch.tensor([self.pre + f + [self.eot] * (L - len(f)) for f in flat])
-        with torch.inference_mode(): lg = torch.log_softmax(self.m(encoder_outputs=(enc.expand(len(flat), -1, -1),), decoder_input_ids=ids).logits.float(), -1).numpy()
+        # (use_cache=False: the decoder's cache is not asked for — its objects were freed only when Python's collector came round, and a scan
+        #  process grew by 2 MB a clip until the machine stopped it at 4 GB)
+        with torch.inference_mode(): lg = torch.log_softmax(self.m(encoder_outputs=(enc.expand(len(flat), -1, -1),), decoder_input_ids=ids, use_cache=False).logits.float(), -1).numpy()
         out = []
         for b, tw in enumerate(T):
             p = len(self.pre) - 1; row = []
@@ -128,7 +130,7 @@ def cmd_hear(ly, mp3, OUT, which='all'):
                     if idx:
                         ga = [mean(gains(lp, l0[j])) for lp, j in zip(E.lines(enc, [lines[j] for j in idx]), idx)]; j = int(np.argmax(ga))
                         if ga[j] > max(g): row['far'] = [idx[j], round(ga[j], 3)]
-        json.dump(rec, open(out + '.part', 'w')); os.replace(out + '.part', out); done += 1
+        json.dump(rec, open(out + '.part', 'w')); os.replace(out + '.part', out); done += 1; gc.collect()
         if done % 10 == 0: print(f'  {n}/{len(R)} recordings, {heard} clips heard  [{int(time.time() - t0)} s]', flush=True)
     print(f'{done} recordings heard now ({heard} clips), {sum(os.path.exists(os.path.join(OUT, f"w_{key(p, f)}.json")) for p, f, _ in R)} of {len(R)} at hand  [{int(time.time() - t0)} s]')
 

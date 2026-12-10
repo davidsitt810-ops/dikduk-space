@@ -2713,6 +2713,23 @@ nothing either (−0.2 to +0.1 nats, in takes whose other words get +1 to +4) �
 ears do not, and they may not have been sung at all (a second recording does not always sing every word the main
 one does; a clip may begin a word late). No veto of "missing" by Whisper was built on them.
 
+**On the real server** (the dev server of this branch, Whisper small loaded before the first check; a sung exam of
+one line a pizmon, 26 takes, 135 words): every take came back with Whisper's facts; what the sound adds to a word
+(`g`) and the hazzan's own (`gh`) are the offline facts to the third decimal on every word (the fit's facts are the
+server's); the likeness on Whisper's frames differs by a median of .000, .014 at the 95th percentile, .11 at most
+(the hazzan's sound per frame is read from his cache there and from kept posteriors here); `replay.py --live`: 26 of
+26 takes carry the replay's "said" and "gone" on every word. A pasuk sent with its nikud comes back without `wh`
+and with the numbers of v6.3; the same take sent without nikud gets Whisper's facts (the Name in it, asked for by
+its sound: +2.8 nats). The page tests (`t_rule`, `t_canthear`, `t_wrongline`, `t_strict_ui`): no errors. A check of
+a sung line took 25 s with the scan's two processes beside it on the bench's two cores (v6.3 alone: 4 to 7 s;
+Whisper's share is about 1.5 s of it).
+
+**A leak found by the scan and closed in the server too.** The decoder was asked with its cache on (the library's
+default), and the cache's objects were freed only when Python's collector came round: a scan process grew by 2 MB
+a clip and was stopped by the machine at 4 GB. `use_cache=False` in `sync_scan.py` and in `wh.Ear.words` (the
+numbers do not change: the cache is for generating, and nothing is generated here); the scan also collects after
+every recording.
+
 ## 49. Are the archive's line times right? A scan of every timed line (Dec 9, evening)
 
 The checker cuts the hazzan's line by the site's sync events — the first event of the line, up to the next event

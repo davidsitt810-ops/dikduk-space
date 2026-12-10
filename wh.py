@@ -64,7 +64,8 @@ class Ear:
         torch = self.torch; T = [self.toks(w) for w in words]; flat = [t for ts in T for t in ts]
         if not flat: return [None] * len(words)
         with torch.inference_mode(), self.lock:
-            lg = torch.log_softmax(self.m(encoder_outputs=(enc,), decoder_input_ids=torch.tensor([self.pre + flat])).logits[0].float(), -1).numpy()
+            # (use_cache=False: the decoder's cache is not asked for; kept, its tensors were freed only when Python's collector came round)
+            lg = torch.log_softmax(self.m(encoder_outputs=(enc,), decoder_input_ids=torch.tensor([self.pre + flat]), use_cache=False).logits[0].float(), -1).numpy()
         out = []; p = len(self.pre) - 1
         for ts in T:
             out.append(round(float(np.mean([lg[p + k, t] for k, t in enumerate(ts)])), 4) if ts else None); p += len(ts)
