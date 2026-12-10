@@ -217,6 +217,11 @@ import shva as SH
 from rule import RULE, mark_of, head_median, no_speech_in, clean_of, marks_of, strict_of, summarize, score_parts, score_of, rate_notes   # the word rule (rule.py)
 from words import rate_words   # (v6.1) was each word said: two numbers per word, 'said' and 'gone', from every ear (words.py)
 import like as LK   # (v6.3) the take against the hazzan's own sound, frame by frame (like.py)
+import wh as WH     # (v6.4) Whisper as a fourth ear on sung lines (wh.py): DK_WHISPER=small | base | off
+# it is loaded beside the server's start, not in it (a first start fetches the model: 1 GB for small); a check that
+# comes before it is there is answered without it, as v6.3 answered. DK_WHISPER_WAIT=1: loaded before the first check (the bench)
+if os.environ.get('DK_WHISPER_WAIT') == '1': WH.ear()
+else: threading.Thread(target=WH.ear, daemon=True).start()
 FULL = None; FULL_SYM = []; FULL_LAYER = 12
 try:
     ck = torch.load(os.environ.get('DK_FULL_HEAD') or os.path.join(os.path.dirname(os.path.abspath(__file__)), 'full_head.pt'), map_location='cpu')   # DK_FULL_HEAD: another vowel head (experiments)
@@ -347,6 +352,18 @@ def read_by_nikud(W, nikud):
 
 def he_words(text):
     return [w for w in re.split(r"[\s,.;:!?\"'״׳()\[\]{}|/\\־-]+", str(text or '')) if he_letters(w)]
+
+WHISPER_NAME = 'אדונאי'   # the Name as Whisper is asked for it (wh.py): by its sound. Written יי the sound adds nothing to it (a
+                          # median of -0.2 nats on the sung exam's takes, -1.1 on the hazzan's own lines); asked for as "adonai",
+                          # +2.6 and +2.4 — the level of the line's other words (LAB_NOTES §48)
+def whisper_words(W):
+    """the line's words as Whisper is asked for them: their letters AS WRITTEN (the final forms kept: it reads words, not
+       sounds), without nikud; the Name by its sound, after its prefix"""
+    out = []
+    for w in W:
+        r = getattr(w, 'read', None); p = None if r else name_prefix(he_letters(w))
+        out.append(r or ((p + WHISPER_NAME) if p is not None else ''.join(c for c in NIK.sub('', str(w or '')) if 'א' <= c <= 'ת')))
+    return out
 
 def skeleton(w):
     """[(letter index, letter, [its possible sounds])] for the word's consonants; the Name reads adonay -> d n"""
@@ -909,7 +926,7 @@ def health():
     return {'ok': True, 'version': VERSION, 'build': {'commit': COMMIT, 'commit_from': COMMIT_FROM, 'files': FILES, 'models': MODEL_REV, 'rule': RULE_HASH, 'ref_tag': REF_TAG},
             'storage': storage(), 'device': DEV, 'threads': THREADS, 'cpu_count': os.cpu_count(), 'uptime_s': int(time.time() - T_START), 'phone_model': PH_ID, 'arabic_model': AR_ID, 'vocab': len(VOCAB), 'classifiers': list(CLF),
             'page_from': 'github' if (_PAGES.get('index.html') or {}).get('body') else 'local', 'jobs': {'queued': sum(1 for v in JOBS.values() if v['state'] == 'queued'), 'running': sum(1 for v in JOBS.values() if v['state'] == 'running')},
-            'letters': sorted(LT.BY_C), 'follow': True, 'reviews': True, 'ears': {'letter_head': HEAD is not None, 'vowel_head': FULL is not None, 'student': STU is not None, 'fine_tuned': FT is not None, 'classifier_v2': bool(CLF2), 'tehillim_lyrics': len(TEHILLIM_LYR), 'tehillim_audio': os.path.isdir(TEHILLIM_DIR) and len(os.listdir(TEHILLIM_DIR)) or (TEHILLIM_BASE or 0),
+            'letters': sorted(LT.BY_C), 'follow': True, 'reviews': True, 'ears': {'whisper': ({'size': WH.ready().size, 'layer': WH.ready().layer, 'rev': WH.ready().rev} if WH.ready() else {'size': None, 'why': WH.why() or 'loading'}), 'letter_head': HEAD is not None, 'vowel_head': FULL is not None, 'student': STU is not None, 'fine_tuned': FT is not None, 'classifier_v2': bool(CLF2), 'tehillim_lyrics': len(TEHILLIM_LYR), 'tehillim_audio': os.path.isdir(TEHILLIM_DIR) and len(os.listdir(TEHILLIM_DIR)) or (TEHILLIM_BASE or 0),
                      'tehillim_perakim': sorted(int(m.group(1)) for m in (re.match(r'tehillim-(\d{3})\.mp3$', f) for f in (os.listdir(TEHILLIM_DIR) if os.path.isdir(TEHILLIM_DIR) else [])) if m)}}
 
 @app.get('/info')
@@ -1051,7 +1068,7 @@ def lyrics():
     return _LYR['data']
 
 # ---- what this server is: the code, the heads and the models it runs, so every verdict can be traced to them
-VERSION = 6.3
+VERSION = 6.4
 HERE_DIR = os.path.dirname(os.path.abspath(__file__))
 
 def file_sha(path, n=12):
@@ -1095,7 +1112,7 @@ def build_commit():
     except Exception: pass
     return None, None
 
-_FILES = {'app.py': 'app.py', 'rule.py': 'rule.py', 'order.py': 'order.py', 'vowels.py': 'vowels.py', 'nikud.py': 'nikud.py', 'shva.py': 'shva.py', 'letters.py': 'letters.py', 'words.py': 'words.py', 'like.py': 'like.py',
+_FILES = {'app.py': 'app.py', 'rule.py': 'rule.py', 'order.py': 'order.py', 'vowels.py': 'vowels.py', 'nikud.py': 'nikud.py', 'shva.py': 'shva.py', 'letters.py': 'letters.py', 'words.py': 'words.py', 'like.py': 'like.py', 'wh.py': 'wh.py',
           'letter_head': os.environ.get('DK_LETTER_HEAD') or 'letter_head.pt', 'full_head': os.environ.get('DK_FULL_HEAD') or 'full_head.pt', 'throat_models.json': 'throat_models.json', 'throat_models_v2.json': 'throat_models_v2.json'}
 if FT is not None: _FILES['ft_heads'] = os.path.join(FT_PATH, 'heads.pt')
 FILES = {}
@@ -1109,7 +1126,7 @@ RULE_HASH = FILES['rule.py']
 # The hazzan-line cache key: everything an analysis of his line depends on (the analysis code, the heads, the
 # classifiers, the two models and the device), so a change to any of them re-analyses his lines instead of quietly
 # comparing students with an older reading of the hazzan. It was a hand-typed 'v4.1' until v4.8 and never moved.
-REF_TAG = hashlib.sha256(json.dumps([FILES.get(k) for k in ('app.py', 'order.py', 'vowels.py', 'nikud.py', 'shva.py', 'like.py', 'letter_head', 'full_head', 'throat_models.json', 'throat_models_v2.json', 'ft_heads')]
+REF_TAG = hashlib.sha256(json.dumps([FILES.get(k) for k in ('app.py', 'order.py', 'vowels.py', 'nikud.py', 'shva.py', 'like.py', 'wh.py', 'letter_head', 'full_head', 'throat_models.json', 'throat_models_v2.json', 'ft_heads')]
                                     + [PH_ID, AR_ID, MODEL_REV, DEV, FT_PATH if FT is not None else None]).encode()).hexdigest()[:12]
 REF_DIR = os.path.join(CACHE_DIR, 'ref', REF_TAG); os.makedirs(REF_DIR, exist_ok=True)
 STAMP = {'version': VERSION, 'commit': COMMIT, 'rule': RULE_HASH, 'ref_tag': REF_TAG}   # kept with every take and drill item
@@ -1165,6 +1182,19 @@ def ref_like(f, t0, t1, words, want_emb=False, nikud=None):
         lp, _, H = run_model(ref_seg(f, t0, t1))
         os.makedirs(os.path.dirname(key), exist_ok=True); save_like(key, {'like': LK.feat(H[LK.LAYER]), 'sound': LK.sound(lp, PAD)})
     with np.load(p) as z: return z['a'], z['nb']
+
+def ref_wh(E, f, t0, t1, words, want_emb=False, nikud=None):
+    """(v6.4) the hazzan's line as Whisper heard it (wh.Ear.heard: its frames, his words' log-probabilities with the sound
+       and without) — kept beside his analysis (ref_<hash>.wh_<size>.npz, about 100 KB a line); None when his line is
+       longer than Whisper's window"""
+    key = ref_key(f, t0, t1, words, want_emb, nikud); p = f'{key[:-5]}.wh_{E.size}.npz'; num = lambda a: [None if np.isnan(v) else float(v) for v in a]
+    if os.path.exists(p):
+        with np.load(p) as z: return {'feat': z['feat'], 'lp': num(z['lp']), 'lp0': num(z['lp0'])}
+    h = E.hear(ref_seg(f, t0, t1), whisper_words(words))
+    if h is None: return None
+    arr = lambda v: np.array([np.nan if a is None else a for a in v], dtype=np.float32); tmp = f'{p}.{os.getpid()}.part.npz'
+    os.makedirs(os.path.dirname(key), exist_ok=True); np.savez(tmp, feat=h['feat'], lp=arr(h['lp']), lp0=arr(h['lp0'])); os.replace(tmp, p)
+    return h
 
 def ref_line(f: str, t0: float, t1: float, words, want_emb=False, nikud=None):
     key = ref_key(f, t0, t1, words, want_emb, nikud)
@@ -1364,12 +1394,22 @@ def run_check(x, W, ref, t0, t1, emb, drill, nikud, progress=lambda s: None, alt
             R = ref_line(ref, t0, t1, W, bool(emb), nikud or None)
             out['ref'] = R
             out['fit'] = fit_against(lp, spf, R['words'])
+            rnb = None
             try:
                 # (v6.3) ... and against his sound itself, frame by frame: nothing written down in between (like.py)
                 ra, rnb = ref_like(ref, t0, t1, W, bool(emb), nikud or None)
                 out['like'] = LK.against(aux['like'], ra, rnb, spf, R['spf'], R['words'])
             except Exception as e:
                 out['like_err'] = str(e)[:200]
+            E = WH.ready() if not nikud else None
+            if E is not None:
+                # (v6.4) a SUNG line (no nikud) is heard by a fourth ear: Whisper's opinion of each word given the sound,
+                # in the take and in the hazzan's own line, and its frames against his (wh.py; words.py's 'sungw')
+                try:
+                    tw = E.hear(x, whisper_words(W)); rw = ref_wh(E, ref, t0, t1, W, bool(emb), None) if tw is not None else None
+                    if tw is not None and rw is not None: out['wh'] = WH.facts(tw, rw, rnb if rnb is not None else [], R['spf'], R['words'])
+                except Exception as e:
+                    out['wh_err'] = str(e)[:200]
             if FULL is not None or FT is not None:
                 # (v5.3) the take's vowel slots lined up with the hazzan's by the letter each follows (vowels.vowel_notes)
                 out['vowels'], _ = vowel_notes({i: w.get('vow', []) for i, w in enumerate(take['words'])}, {i: w.get('vow', []) for i, w in enumerate(R['words'])},

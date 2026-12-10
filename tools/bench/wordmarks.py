@@ -29,7 +29,7 @@ if os.environ.get('LKHOLE') and WD.MODEL: WD.MODEL = {**WD.MODEL, 'lkhole': [flo
 def model_for(per):
     if not FOLDS or WD.MODEL is None: return None
     k = FOLDS['fold'].get(str(per))
-    return {**WD.MODEL, 'sung': FOLDS['models'][k]} if k is not None else None
+    return {**WD.MODEL, FOLDS.get('key', 'sung'): FOLDS['models'][k]} if k is not None else None
 def rated(out, per=None):
     """the answer with every word's 'said' as this checkout gives it (kept answers were made before the server did)"""
     for t in out['take']['words']: t.pop('said', None); t.pop('gone', None)

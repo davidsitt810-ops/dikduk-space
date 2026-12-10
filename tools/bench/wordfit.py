@@ -29,7 +29,8 @@ usage: wordfit.py table <out.json> <spec>...     spec = exam name (kept answers)
            said: every word of a take of another line, and the planted words (cut out, replaced) CUTW times each. Its
            bias is moved so that .5 is the bar that lets MISS of another line's words through. The tables are of
            sung exams from a server that sends the likeness to the hazzan (v6.3: exam_pizmon.py right / wline / skip / repl)
-       wordfit.py model <the tick's fit.json> <the missing fit.json> <out model.json> [hear=.5] [line=.6] [rival=-.05 floor=.4] [sung=<sung.json>] [lkgone=.4] [lkhole=.4,.15]
+           WH=1 (v6.4): the logistic for answers that carry Whisper's facts too (wh.py; bench/wh_exam.py adds them to kept exams)
+       wordfit.py model <the tick's fit.json> <the missing fit.json> <out model.json> [hear=.5] [line=.6] [rival=-.05 floor=.4] [sung=<sung.json>] [sungw=<sungw.json>] [lkgone=.4] [lkhole=.4,.15]
            the fits and the guards together, as words.MODEL holds them
        wordfit.py eval <model.json> <table.json>...      SAID=<bar> GONE=<bar> (default: rule.RULE's)
        wordfit.py ship <model.json>                      the model written into words.py (MODEL)
@@ -83,7 +84,7 @@ def word_rows(spec):
         if kind == 'wrongline': P = set(range(len(TW)))   # another line was read: none of the page's words was said
         rw = (r.get('repl') or {}).get('w')   # the word said instead (a replaced word): its consonants against the page's word's
         rv = out['take'].get('rival'); gain = rv.get('gain') if isinstance(rv, dict) else rv
-        for i, (t, fc) in enumerate(zip(TW, take_facts(TW, F, out.get('vowels_nikud'), out.get('like') or None, gain))):
+        for i, (t, fc) in enumerate(zip(TW, take_facts(TW, F, out.get('vowels_nikud'), out.get('like') or None, gain, out.get('wh') or None))):
             T.append({'src': spec, 'take': f"{r['per']}:{r['ps']}", 'i': i, 'w': t.get('w'), **({'repl_w': rw, 'near': near(he_read_w(t), rw)} if (rw and i in P) else {}), 'bad': int(i in P) if kind != 'right' else 0,
                       **({'agree': r['agree']} if (r.get('agree') is not None and i in P and kind in ('skip', 'replace')) else {}),   # (a sung plant: do the two placements of the word agree — exam_pizmon.agree_of)
                       'kind': kind, 'mark': sm['marks'][i], 'why': sm['why'][i],
@@ -97,6 +98,8 @@ def vec(x, names): return [FEATS[k](x) for k in names]
 # number, and the word against the hazzan's own sound (like.py)
 # — fifteen of them: out of fold they tick what the tick's whole list with these added ticks (LAB_NOTES §46)
 SUNG_FEATS = ['bias', 'best', 'vskel', 'fit', 'ph', 'hd', 'drop', 'drop_ph', 'n', 'xtra', 'gain', 'lk', 'm_lk', 'lkc', 'lkst']
+# (v6.4) ... and with Whisper's facts where the answer has them (wh.py): its opinion of the word, its frames against the hazzan's
+SUNGW_FEATS = SUNG_FEATS + ['wg', 'm_wg', 'wgh', 'wlp', 'wl', 'm_wl', 'wlc', 'wlst']
 
 def fit_logistic(X, y, w8, l2=1.0, iters=400):
     """weighted logistic regression by Newton steps (the bias is not penalised) -> weights"""
@@ -172,6 +175,8 @@ if __name__ == '__main__':
         if kv.get('lkhole'): M['lkhole'] = [float(v) for v in kv['lkhole'].split(',')]   # (v6.3) a hole in a sung take that is like the hazzan: the take's likeness at the first or more, the word under it by the second
         if kv.get('sung'):   # (v6.3) the tick's own logistic for a sung line with its hazzan
             sg = json.load(open(kv.pop('sung'))); M['sung'] = {'names': sg['names'], 'w': sg['w']}; M['fit']['sung'] = {k: sg.get(k) for k in ('miss', 'cutw', 'l2', 'n')}
+        if kv.get('sungw'):   # (v6.4) the same with Whisper's facts, for the answers that have them
+            sg = json.load(open(kv.pop('sungw'))); M['sungw'] = {'names': sg['names'], 'w': sg['w']}; M['fit']['sungw'] = {k: sg.get(k) for k in ('miss', 'cutw', 'l2', 'n')}
         json.dump(M, open(sys.argv[4], 'w')); print(json.dumps(M))
     elif cmd == 'ship':
         # the model written into words.py, between its two marker lines
@@ -179,13 +184,14 @@ if __name__ == '__main__':
         i0 = src.index('# >>> MODEL'); i0 = src.index('\n', i0) + 1; i1 = src.index('# <<< MODEL')
         def lit(m): return "{'names': " + repr(m['names']) + ",\n              'w': " + repr([round(float(v), 4) for v in m['w']]) + '}'
         more = ''.join(f", '{k}': {M[k]}" for k in ('rival', 'floor', 'lkgone', 'lkhole') if M and M.get(k) is not None)
-        sung = (",\n         'sung': " + lit(M['sung'])) if M and M.get('sung') else ''
+        sung = ''.join(",\n         '" + k + "': " + lit(M[k]) for k in ('sung', 'sungw') if M and M.get(k))
         block = ("MODEL = {'said': " + lit(M['said']) + ",\n         'gone': " + lit(M['gone']) + sung + f",\n         'hear': {M['hear']}, 'line': {M['line']}{more}}}\n") if M else 'MODEL = None\n'
         open(P, 'w', encoding='utf-8').write(src[:i0] + block + src[i1:]); print('words.py: MODEL written')
     elif cmd == 'sung':
-        names = os.environ['FEATS'].split(',') if os.environ.get('FEATS') else list(SUNG_FEATS); l2 = float(os.environ.get('L2', 1)); cutw = int(os.environ.get('CUTW', 8)); miss = float(os.environ.get('MISS', .02))
+        WHF = os.environ.get('WH') == '1'   # (v6.4) the logistic for answers that carry Whisper's facts: words.MODEL['sungw']
+        names = os.environ['FEATS'].split(',') if os.environ.get('FEATS') else list(SUNGW_FEATS if WHF else SUNG_FEATS); l2 = float(os.environ.get('L2', 1)); cutw = int(os.environ.get('CUTW', 8)); miss = float(os.environ.get('MISS', .02))
         T = usable([x for f in sys.argv[2:] for x in json.load(open(f, encoding='utf-8')) if x['kind'] in ('right', 'skip', 'replace', 'wrongline')])
-        T = [x for x in T if x.get('lk') is not None]
+        T = [x for x in T if x.get('lk') is not None and (not WHF or (x.get('wg') is not None and x.get('wl') is not None))]
         # a planted word whose two placements do not agree (exam_pizmon.agree_of under AGREE): the cut or the splice may have
         # missed the word — neither said nor not said, left out of the fit and of its counts
         agree = float(os.environ.get('AGREE', .6)); n_all = sum(1 for x in T if x['bad'] and x['kind'] != 'wrongline')
@@ -211,9 +217,9 @@ if __name__ == '__main__':
         print(f'   out of fold (8 folds by pizmon), over the bar: said words {share(G):.1f}% of {len(G)}, another line\'s {share(WL):.1f}% of {len(WL)}' +
               ''.join(f', {kind} {share(B):.1f}% of {len(B)}' for kind in ('skip', 'replace') for B in [[x for x in T if x['bad'] and x['kind'] == kind]] if B))
         print('   ' + '  '.join(f'{k} {w:+.2f}' for k, w in zip(names, W)))
-        if os.environ.get('OUT'): json.dump({'names': names, 'w': [round(v, 4) for v in W], 'miss': miss, 'cutw': cutw, 'l2': l2, 'n': len(T)}, open(os.environ['OUT'], 'w'))
+        if os.environ.get('OUT'): json.dump({'key': 'sungw' if WHF else 'sung', 'names': names, 'w': [round(v, 4) for v in W], 'miss': miss, 'cutw': cutw, 'l2': l2, 'n': len(T)}, open(os.environ['OUT'], 'w'))
         # FOLDS=<json>: the eight fold models and each pizmon's fold, for the page's count out of fold (wordmarks.py RATE_FOLDS=)
-        if os.environ.get('FOLDS'): json.dump({'fold': fold, 'models': FM}, open(os.environ['FOLDS'], 'w'))
+        if os.environ.get('FOLDS'): json.dump({'key': 'sungw' if WHF else 'sung', 'fold': fold, 'models': FM}, open(os.environ['FOLDS'], 'w'))
     elif cmd in ('fit', 'eval'):
         names = os.environ['FEATS'].split(',') if os.environ.get('FEATS') else list(FEATS); l2 = float(os.environ.get('L2', 1)); prior = float(os.environ.get('PRIOR', .02))
         if cmd == 'fit':
