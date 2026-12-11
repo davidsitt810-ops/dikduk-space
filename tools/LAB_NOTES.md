@@ -3230,3 +3230,54 @@ the four ears: the shipped head and three small classifiers taught on 1,100 sung
 Not built into the server. What would make it real: (1) the same recipe, frozen, on lines it never saw — another
 150 lines pointed by hand from other pizmonim; (2) David singing six short lines, three right and three with one
 vowel wrong on purpose: the only test with a real mistake in it; (3) nikud for the pizmonim that are to have it.
+
+## 55. The stricter sung-vowel check, frozen, on lines it never saw (Dec 10, night)
+
+David, asked what to do with §54's finding: "Test it properly". The archive has 32 pizmonim with two timed solo
+recordings, and all 32 are in the first exam — so the new lines are the SHARED LINES THAT EXAM DID NOT TAKE: 142 of
+them, at most 16 a pizmon, 20 pizmonim (`pz/pairs2.json`, seeded). Pointed by hand (`lab/w/sung_nikud2.py`: 141
+lines, 590 words, each checked letter for letter against the site's text; 17 words with a second likely reading
+listed; one line, 483:3, I cannot read and left out). Run as right takes on the dev server (`exam pz8_right`: 142
+takes, no errors); 8 of them are on the bench's own list of lines whose times are off (`replay.PZ_BAD` — that is
+why the first exam had passed them over), which leaves 133 pointed lines, 266 clips, 1,072 vowels a side, 809 of
+the takes' vowels in 418 ticked words of 115 takes. Other lines, other words; the same recordings and singers —
+the archive has no other pairs.
+
+**First, the words — v6.5 on lines nothing was fitted on** (`wordmarks.py pz8_right`): 556 said words, ticked
+77.7% (the first set, out of fold: 82.6%), called missing 2 (0.4%). Read as lines with no hazzan: 73.6% (79.0%),
+missing 3. A few points under the first set, the same picture.
+
+**The check, exactly as §54 left it** (`lab/w/sp_test.py`): the shipped head by substitution; three classifiers
+(the Arabic model's layer 9, the phone model's 18, Whisper's 6) fitted on every vowel of the FIRST set; three
+families; a note where the hazzan is heard in the page's family and the take in another; both vowels placed for
+0.06 s or more; each of the four ears alone agrees; a take with more than one note shows none; no bar.
+
+| | the first set (out of fold, §54) | the second set (never seen) |
+|---|---|---|
+| a vowel heard as pointed, one ear | 72–74% | 72–75% |
+| … the four averaged (in ticked words) | 80.6% (83%) | 81.0% (84.5%) |
+| … its family (in ticked words) | 87.6% (90.4%) | 86.5% (89.2%) |
+| false notes on ticked right words | 6 on 554 = 1.1 per 100 | **6 on 418 = 1.4 per 100** |
+| a simulated mistake between families told | 45% | **42%** |
+| (the same with no guard) | 14.6 per 100 at no bar | 14.1 per 100, 84% told |
+
+It holds. Fewer or more ears, tried afterwards on the second set and so only a description: two ears (shipped +
+Arabic 9) 4.1 per 100 and 47%; three 1.7 to 2.4 and 44–46%; six 1.0 and 33% — one curve, more witnesses for
+fewer catches.
+
+**What 1.4 per 100 and 42% are worth.** For a student who gets a vowel's family wrong in 2 words of 100, the page
+would show 0.8 true notes for 1.4 false ones: a note right four times in ten; at 5 in 100, six in ten. Not a red
+mark — David's own rule is to speak only when it knows (§44). A hint, perhaps ("listen to this vowel again").
+
+**Are the six false notes false?** They are places where two recordings of the "same" line differ, heard so by
+four ears. A fifth witness that is no network (`lab/w/sp_formant.py`: the vowel's two lowest formants, LPC on the
+sound itself) says the take's vowel IS another sound than the hazzan's in three of the six (44:24, 536:23, 69:18:
+a back vowel against a front one, an open one against "oo"), is not in one (536:28), and cannot tell in two. That
+witness is weak — alone it names a clean vowel's family 73% of the time — so this is a lean, not a count. But it
+fits what §49 and §54 keep finding: the archive's second recording does not always sing the line the times say,
+and some of what the exam must call false is the check being right about the sound.
+
+**What is still missing is a real mistake.** Every "told" above is a posterior moved from one place to another.
+The next thing is not more of this: it is six short takes by David — three lines of a pizmon he knows sung as
+written, the same three with one vowel wrong on purpose — and then the check built into the server for lines that
+have pointed text, as a hint, if he wants it.
