@@ -3158,3 +3158,65 @@ page tests pass.
 
 Not done: an alert. `watch.yml` opens an issue when the Mac is down; "up, but an ear is missing" would have caught
 this in an hour. It mails David, so it is his to ask for.
+
+**The probe of sung vowels** (§53 ended on it: "the vowel ear is the bottleneck … a vowel ear raised on the
+archive's sung recordings is the way"). Before asking anyone for nikud for 445 pizmonim: does an ear taught on
+singing hear a sung vowel better? The 151 hand-pointed lines, each sung twice (the take and its hazzan's clip): 302
+clips of 32 pizmonim, 44 minutes of singing, 1,402 vowels a side. Frames made for all of them (`lab/w/sp_feat.py`:
+the Arabic model's layers 9, 12, 18; Whisper small's 6, 8, 10, 12; the phone model's 12, 18, 24 were kept from §46).
+Everything out of fold, five folds by pizmon. Scripts: `lab/w/sp_*.py` (copies in the bench's outputs folder).
+
+*How a vowel is judged here: by substitution.* The pointed line is the vowel head's target; for each vowel the line
+is scored five times, with A, E, I, O, U in that place (CTC's sum over every alignment), and the five scores are
+the vowel's posterior (`sp_lib.gop`). Every expected vowel gets an answer and nothing is placed in time. (The slot
+method the server uses puts a slot at the expected letter for 62% of these vowels, 871 of 1,402, and hears 47% of
+them as pointed.) With the SHIPPED head this gives the curve §53 found with slots and trust: the five planted kinds
+told 4–6% at 1 false note per 100 right words, 24% at 5. So the measure is sound, and the method is not the gain.
+
+| a sung vowel heard as it is pointed | takes | hazzan clips | in ticked words |
+|---|---|---|---|
+| the shipped head (read Tehillim), by substitution | 70.2% | 73.2% | 75.8% |
+| the same head taught on the other pizmonim's singing (student.py's recipe, 6 epochs) | 72.4% | 77.1% | |
+| … on a third of them / two thirds / all: 74.0% / 73.9% / 74.8% (both sides) — flat | | | |
+| a classifier on the vowel's own frames, taught on singing — Arabic 9 / 12 / 18 | 71.5 / 69.1 / 70.8 | 77.0 / 75.2 / 74.5 | 76.0 / 73.3 / 75.5 |
+| … the phone model's 12 / 18 / 24 | 70.5 / 71.3 / 69.7 | 77.6 / 76.7 / 74.7 | 75.1 / 76.1 / 74.5 |
+| … Whisper's 6 / 8 / 10 / 12 | 71.5 / 71.2 / 71.5 / 70.2 | 76.8 / 76.4 / 74.8 / 72.7 | 76.4 / 75.5 / 76.6 / 73.4 |
+| four of them averaged (shipped + Arabic 9 + phone 18 + Whisper 6) | | | 83% (all: 80.6%) |
+
+**Teaching the ear on singing does not do it.** Two points from the head's own training, and ten layers of three
+unrelated models all land where the shipped head is. The planted kinds: 5–6% told at 1 false per 100 (shipped 4–6%).
+Why, as far as this data says:
+- *The same vowels are wrong for every ear.* Wrong for all three of Arabic-9, Whisper-6 and phone-18: 12.1% of the
+  vowels (1.7% if their errors were unrelated); wrong on both singers of a line 10–14% (6–8%). That is not the ears:
+  it is my pointing, a singer's other reading, or a line that does not sit where the site's times put it.
+- *ee and oo.* By class (the four averaged): ah 90%, eh 78%, oh 71% unstressed and 83% stressed — but ee 58% and
+  74%, oo 66–69% (the shipped head: ee 33% and 50%, oo about 50%). A hiriq is heard as "eh" and a shuruk as "oh"
+  again and again, on both singers, by every model. Singers open these vowels, and this tradition's short i and u
+  are close to e and o to begin with (§41: David heard them "as written or swallowed"). No ear will sort them.
+
+**What did come out: another check.** Three families instead of five vowels — ah / eh-ee / oh-oo — heard as pointed
+90.4% in ticked words (four ears averaged). And a note only where the HAZZAN is heard to sing the page's family and
+the take another (`sp_check3.py`, `sp_check4.py`). Bare, that tells 22–28% of a mistake between families at 1 false
+note per 100 right words. Its false notes are of two kinds (`sp_cases.py`): a vowel the forced line squeezes into
+one or two frames (placed under 0.06 s: it would speak on 27% of those, 6% of the others), and a few takes that
+throw several (438:11, 34:20–23, 42:4 and 42:7, 215:2 and 215:6 — lines the scan of §49 knows). Three guards:
+both vowels placed for 0.06 s or more; each of the four ears alone agrees; a take with more than one note shows
+none.
+
+| the 140 right takes with ticked words: 554 words, 1,136 vowels | false notes | a vowel of another family told |
+|---|---|---|
+| vowel notes against the hazzan as until v6.4 (§52; planted differences, five kinds) | 4.1 per 100 right words | 9% |
+| against the nikud with the shipped ear, as Tehillim is checked (§53; five kinds) | 7.5 per 100 | 30% |
+| hazzan-confirmed, three families, no guard | 0.9 per 100 | 22% |
+| … with the three guards, no bar at all | **1.1 per 100** (6 notes) | **45%** (two halves of the pizmonim: 1.10 and 47%, 1.06 and 43%) |
+
+Read this for what it is. The mistakes are SIMULATED: the take's posterior at a vowel is replaced by the same
+singer's own posterior at one of his vowels of another family, with that vowel's placing and ears — no audio is
+touched, nobody sang a mistake. The guards were chosen on these same 554 words (six false notes is a small number
+to choose by). "eh for ee" and "oh for oo", the planted kinds of Tehillim, are not asked at all. And it needs the
+line POINTED — that is how it knows where the vowels are — so the question to the site stands (SITE_HANDOFF), and
+the four ears: the shipped head and three small classifiers taught on 1,100 sung vowels.
+
+Not built into the server. What would make it real: (1) the same recipe, frozen, on lines it never saw — another
+150 lines pointed by hand from other pizmonim; (2) David singing six short lines, three right and three with one
+vowel wrong on purpose: the only test with a real mistake in it; (3) nikud for the pizmonim that are to have it.
