@@ -727,10 +727,17 @@ cuts for ע ח ק never right; silence and a tone → "I did not hear anything";
 a fake microphone in Chromium (`flow_letters.py`): record → post → ✓ with all three ears.
 
 ## 28. The strict check, and the Mac going live (Oct 29–30)
-- Strict = on a clean take (head median ≥ .7) every "not sure" word is ✕ "not clear". Exam (Alouf): wrong words caught
-  76% → 89%, skips 97 → 97%, swaps 96 → 96%; good words ✕ 0/537 → 2/537. Applied to every take it would have marked
-  168/528 good archive words (32%); on clean archive takes of right lines 18/86 — so on an unclear take strict changes no
-  mark and asks for a clearer take. Parity 547/547 (marks and strict marks), browser test t_strict_ui.py all good.
+- Strict = on a clean take (head median ≥ .7) every "not sure" word is ✕ "not clear". Exam (Alouf, his takes checked
+  against his own recording): wrong words caught 76% → 89%, skips 97 → 97%, swaps 96 → 96%; good words ✕ 0/537 → 2/537
+  (0.4%). That 0.4% is his own voice, not a general rate. Recomputed (Nov 1, rule.py over the committed rows, right
+  lines where strict is on: clean and heard): the archive's other hazzan 4/86 → 18/86 good words ✕ (21%; 12 of 16
+  lines get a ✕, 4 before), Israelis reading (exam_israeli_all) 13/537 → 51/537 (9.5%; 26 of 36 lines, 8 before),
+  head-v7 Israelis 7/251 → 25/251. Without the clean-take requirement it would mark 168 of the 528 good archive words
+  (32%; 168 of the 383 on takes the head can hear, 44%) — hence the clear-take requirement: on an unclear take strict changes no mark and asks for a
+  clearer take. (The same over the same rows with the rule of v6.5.2 — v5.6's drop bar moved some reds to "not sure":
+  the archive 4/86 → 17/86, 11 of 16 lines; Israelis 11/537 → 50/537, 26 of 36 lines; head-v7 6/251 → 25/251; 167 of
+  the 383 heard archive words. `tools/rule_baseline.json` tallies strict per case since v6.5.2.) Even on clean takes it is for Rabbi Alouf's kind of take; measure other voices before a site turns it
+  on by default. Parity 547/547 (marks and strict marks), browser test t_strict_ui.py all good.
 - The Mac mini (M4): mps = the same verdicts as cpu within .02, a pasuk 0.4 s (cpu 8–14 s), a letter 0.1–0.5 s.
   Live at https://dikduk.thepizmonim.com since Oct 29 (uptime 80 h before the mps restart). Install lessons in
   mac/README_MAC.md: Homebrew python's pyexpat vs the system expat, Canopy re-signing HTTPS (python gets the Mac's
@@ -3142,7 +3149,7 @@ broke at 84 MB of 967; `wh.ear()` keeps its first answer, so the server never tr
 line as v6.3 did, for twenty hours. Nothing told David: the page works without the ear by design. (The hub's own
 retry does not catch this error — it retries a refused connection or a timeout, not a body cut short.)
 
-v6.5.1 (branch `v651`): `wh.load()` is what the server starts now. A load that fails is tried again — 30 tries, a
+v6.5.1 (branch `v651`; approved by David Dec 11): `wh.load()` is what the server starts now. A load that fails is tried again — 30 tries, a
 wait of 15 s, 30 s, 45 s, then a minute before each (half an hour in all), the reason logged each time; a missing
 package and `DK_WHISPER=off` are not retried. The hub keeps the part of a file it has, so each try goes on where
 the last stopped: a line that drops every 84 MB gets there in twelve. `/health`: `ears.whisper` = `wh.state()`
@@ -3157,7 +3164,10 @@ Whisper gain the same as v6.5 answered (27 of 27, the largest difference 0.0000)
 page tests pass.
 
 Not done: an alert. `watch.yml` opens an issue when the Mac is down; "up, but an ear is missing" would have caught
-this in an hour. It mails David, so it is his to ask for.
+this in an hour. It mails David, so it is his to ask for. (Dec 11, v6.5.2: done — `watch.yml` opens "Mac checker runs
+without Whisper" when `ears.whisper` has a `why` other than loading or off and the server is no longer trying; and the
+watch itself is slow: GitHub ran it a median 7.5 hours apart from Nov 7 to Dec 10, so an outside monitor on `/health`
+is the real alert.)
 
 **The probe of sung vowels** (§53 ended on it: "the vowel ear is the bottleneck … a vowel ear raised on the
 archive's sung recordings is the way"). Before asking anyone for nikud for 445 pizmonim: does an ear taught on

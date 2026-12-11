@@ -56,7 +56,7 @@ Endpoints (JSON, CORS open):  GET /health   GET /info   GET /lyrics (the site's 
   GET  /tehillim/audio/<file>                                  a Rabbi Alouf recording
 Nothing here deploys or changes the site.
 """
-import os, random, re, sys, json, time, hashlib, subprocess, tempfile, threading, queue, uuid, shutil
+import os, random, re, sys, json, time, hashlib, subprocess, tempfile, threading, queue, uuid, shutil, urllib.parse, asyncio, ipaddress
 import numpy as np
 import torch
 import requests
@@ -128,7 +128,22 @@ app = FastAPI(title='dikduk fit-score', lifespan=lifespan)
 app.add_middleware(CORSMiddleware, allow_origins=['*'], allow_methods=['*'], allow_headers=['*'])
 
 # ---------------------------------------------------------------- the model (loaded once)
-LOCK = threading.Lock()
+class PageFirst:
+    """the models' lock. (v6.5.2) Any thread but the job worker (plain checks, /letter, an uncached /ref, a training) waits
+       for its turn, a minute at most, while a page's check waits or runs: a plain check already under way when a page
+       check came kept taking the lock as often as it did (4 of them made a page check take 20-30 s, not 3)"""
+    def __init__(self): self.l = threading.Lock()
+    def __enter__(self):
+        w = WORKER[0] is not None and threading.get_ident() != WORKER[0]; t = time.time()   # (None: still loading, no queue yet)
+        while True:
+            while w and page_busy() and time.time() - t < 60: time.sleep(0.05)
+            self.l.acquire()
+            # one already waiting on the lock when a page check came: handed back (else it took the lock as often as before)
+            if not (w and page_busy() and time.time() - t < 60): return
+            self.l.release()
+    def __exit__(self, *a): self.l.release()
+WORKER = [None]   # the job worker's thread
+LOCK = PageFirst()
 print('loading phone model ...', flush=True)
 from transformers import Wav2Vec2ForCTC, Wav2Vec2FeatureExtractor
 from huggingface_hub import hf_hub_download
@@ -381,13 +396,16 @@ def skeleton(w):
     return out
 
 # ---------------------------------------------------------------- audio in
+AUDIO_FORMATS = 'mov,mp4,m4a,3gp,3g2,mj2,matroska,webm,wav,w64,mp3,ogg,flac,aac,caf,amr,aiff'   # ffmpeg's demuxers a take or a hazzan's file may be in
 def decode_audio(data: bytes, max_s=None) -> np.ndarray:
     """any container ffmpeg reads -> float32 mono 16 kHz; max_s: decode no more than that many seconds (a small upload
        can hold hours of silence, which would decode to gigabytes)"""
     with tempfile.NamedTemporaryFile(suffix='.bin', delete=False) as f:
         f.write(data); src = f.name
     try:
-        out = subprocess.run(['ffmpeg', '-v', 'error', '-i', src] + (['-t', str(max_s)] if max_s else []) + ['-ac', '1', '-ar', str(SR), '-f', 'f32le', '-'],
+        # (v6.5.2) audio containers only: ffmpeg guesses the format from the bytes, and a DASH manifest posted as a "take"
+        # made the server fetch any URL (its own localhost, the LAN) or read any media file on its disk and keep it
+        out = subprocess.run(['ffmpeg', '-v', 'error', '-threads', '1', '-format_whitelist', AUDIO_FORMATS, '-protocol_whitelist', 'file', '-i', src] + (['-t', str(max_s)] if max_s else []) + ['-ac', '1', '-ar', str(SR), '-f', 'f32le', '-'],
                              capture_output=True, timeout=120)
         if out.returncode != 0:
             raise ValueError('ffmpeg: ' + out.stderr.decode(errors='replace')[:300])
@@ -404,21 +422,42 @@ def tehillim_file(fname: str):
     p = os.path.join(TEHILLIM_DIR, fname)
     return p if os.path.exists(p) else ''
 
+# (v6.5.2) any archive name /ref or /check is given is fetched and kept: at most DK_MP3_MB of them, the least used go
+# first, and none larger than 100 MB (both were unbounded)
+MP3_BYTES = int(os.environ.get('DK_MP3_MB', '2000')) << 20
+def mp3_trim():
+    try:
+        F = sorted((st.st_mtime, st.st_size, e.path) for e in os.scandir(CACHE_DIR) if e.name.startswith('mp3_') for st in [e.stat()])
+        b = sum(f[1] for f in F)
+        for _, n, q in F:
+            if b <= MP3_BYTES: break
+            try: os.unlink(q); b -= n
+            except OSError: pass
+    except Exception as e: print('mp3 trim:', str(e)[:120], flush=True)
+def get_capped(url, cap=100 << 20):
+    with requests.get(url, headers=UA, timeout=120, stream=True) as r:
+        r.raise_for_status(); buf = bytearray()
+        for c in r.iter_content(1 << 16):
+            buf += c
+            if len(buf) > cap: raise ValueError('the recording is too large')
+    return bytes(buf)
+
 def fetch_archive(fname: str) -> bytes:
     """an archive mp3 (or a Tehillim file), cached on disk (the archive answers 406 without a browser-like user agent)"""
     tf = tehillim_file(fname)
     if tf: return open(tf, 'rb').read()
     key = os.path.join(CACHE_DIR, 'mp3_' + hashlib.sha1(fname.encode()).hexdigest())
     if os.path.exists(key):
-        return open(key, 'rb').read()
+        try:
+            with open(key, 'rb') as fh: d = fh.read()
+            os.utime(key); return d   # (v6.5.2) used: kept longest by mp3_trim
+        except OSError: pass   # removed meanwhile: fetched again
     if tf == '':
         if not TEHILLIM_BASE: raise ValueError('no Tehillim audio on this server (put the files in static/tehillim or set DK_TEHILLIM_BASE)')
-        r = requests.get(TEHILLIM_BASE.rstrip('/') + '/' + fname, headers=UA, timeout=120)
-        r.raise_for_status(); open(key, 'wb').write(r.content); return r.content
-    r = requests.get(ARCHIVE + requests.utils.quote(fname), headers=UA, timeout=120)
-    r.raise_for_status()
-    open(key, 'wb').write(r.content)
-    return r.content
+        d = get_capped(TEHILLIM_BASE.rstrip('/') + '/' + fname)
+    else: d = get_capped(ARCHIVE + requests.utils.quote(fname))
+    open(key, 'wb').write(d); mp3_trim()
+    return d
 
 # ---------------------------------------------------------------- the model run
 def run_model(x: np.ndarray, want_emb=False):
@@ -539,12 +578,13 @@ def place_words(lp, spf, words):
                          'mass': {p: round(v, 3) for p, v in mass.items()}})
         W.append({'w': w, 'cons': cons, 'n': len(cons), 'notes': []})
     # a tav said like samekh (the Ashkenazi way): the ת's own frames hold 's' and no 't' — unless an s-sound next to it
-    # (the ש of עשה before אות: David's take, Oct 24) is what the aligner's ת token was put on; then no note
+    # (the ש of עשה before אות: David's take, Oct 24) is what the aligner's ת token was put on; then no note. "Next to"
+    # is within 70 ms (v5.2): 60 ms missed Rabbi Alouf's own ת in 121:1, its neighbour 3 frames of 20.02 ms = 60.06 ms away
     allc = [c for w in W for c in w['cons']]
     for j, c in enumerate(allc):
         if c['c'] != 'ת' or c['heard'] != 's' or c['mass'].get('s', 0) < 2 * max(c['mass'].get('t', 0), c['mass'].get('θ', 0), 1e-6): continue
         near = [allc[i] for i in (j - 1, j + 1) if 0 <= i < len(allc)]
-        if any(n['heard'] in ('s', 'ʃ', 'ts', 'z') and n['t1'] >= c['t0'] - 0.06 and n['t0'] <= c['t1'] + 0.06 for n in near): continue
+        if any(n['heard'] in ('s', 'ʃ', 'ts', 'z') and n['t1'] >= c['t0'] - 0.07 and n['t0'] <= c['t1'] + 0.07 for n in near): continue
         w = next(w for w in W if c in w['cons']); w['notes'].append({'k': c['k'], 'c': 'ת', 'say': 'sav'})
     # word spans: the cut between two words is at the next word's first consonant; when the next word opens with
     # א/ע/ה (a vowel or a throat sound, not in the skeleton) the cut is right after this word's last consonant if this
@@ -898,7 +938,7 @@ def static_text(name):
         P['t'] = now
         try:
             r = requests.get(PAGE_BASE + name, timeout=8, headers={'Cache-Control': 'no-cache'})
-            if r.ok and STATIC_OK[name] in r.text and (not name.endswith('.html') or '</script>' in r.text): P['body'] = r.text
+            if r.ok and STATIC_OK[name] in r.text and (not name.endswith('.html') or '</script>' in r.text): P['body'] = r.text; P['ok'] = now
         except Exception as e:
             print('static from github failed:', name, e, flush=True)
     return P['body'] or open(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'static', name), encoding='utf-8').read()
@@ -926,8 +966,15 @@ def try_page():
 def health():
     return {'ok': True, 'version': VERSION, 'build': {'commit': COMMIT, 'commit_from': COMMIT_FROM, 'files': FILES, 'models': MODEL_REV, 'rule': RULE_HASH, 'ref_tag': REF_TAG},
             'storage': storage(), 'device': DEV, 'threads': THREADS, 'cpu_count': os.cpu_count(), 'uptime_s': int(time.time() - T_START), 'phone_model': PH_ID, 'arabic_model': AR_ID, 'vocab': len(VOCAB), 'classifiers': list(CLF),
-            'page_from': 'github' if (_PAGES.get('index.html') or {}).get('body') else 'local', 'jobs': {'queued': sum(1 for v in JOBS.values() if v['state'] == 'queued'), 'running': sum(1 for v in JOBS.values() if v['state'] == 'running')},
-            'letters': sorted(LT.BY_C), 'follow': True, 'reviews': True, 'sung_vowels': SUNG_VOWELS, 'ears': {'whisper': WH.state(), 'letter_head': HEAD is not None, 'vowel_head': FULL is not None, 'student': STU is not None, 'fine_tuned': FT is not None, 'classifier_v2': bool(CLF2), 'tehillim_lyrics': len(TEHILLIM_LYR), 'tehillim_audio': os.path.isdir(TEHILLIM_DIR) and len(os.listdir(TEHILLIM_DIR)) or (TEHILLIM_BASE or 0),
+            # (v6.5.2) where the pages come from: the base, and when each page last came from it (page_from looked at index.html
+            # only, so it said 'local' until someone opened /try, whatever the other pages did)
+            'page_from': 'github' if any(P.get('body') for P in list(_PAGES.values())) else 'local', 'page_base': PAGE_BASE, 'pages_fetched': {n: int(P['ok']) for n, P in list(_PAGES.items()) if P.get('ok')}, 'jobs': {'queued': sum(1 for v in JOBS.values() if v['state'] == 'queued'), 'running': sum(1 for v in JOBS.values() if v['state'] == 'running'), 'plain': PLAIN[0], 'ref': REFN[0], 'training': training()},
+            # v5.2: 'reviews' (ask a hazzan, send a hidden note) only where they are kept: on a kept disk (a GitHub mirror only
+            # pushes, so after a restart /hazzan would not have them); the v5.1 embed hides both when false.
+            # (v6.5.2) 'caps': what this server can do beyond v6.5.1, for the pages to test instead of the version (the live
+            # 5.5 and 6.4 servers have none of these, and a version gate would have sent them what they cannot read)
+            'caps': ['meta_header', 'review_delete', 'hazzan_key', 'review_token_header'],
+            'letters': sorted(LT.BY_C), 'follow': True, 'reviews': DURABLE_DISK, 'sung_vowels': SUNG_VOWELS, 'ears': {'whisper': WH.state(), 'letter_head': HEAD is not None, 'vowel_head': FULL is not None, 'student': STU is not None, 'fine_tuned': FT is not None, 'classifier_v2': bool(CLF2), 'tehillim_lyrics': len(TEHILLIM_LYR), 'tehillim_audio': os.path.isdir(TEHILLIM_DIR) and len(os.listdir(TEHILLIM_DIR)) or (TEHILLIM_BASE or 0),
                      'tehillim_perakim': sorted(int(m.group(1)) for m in (re.match(r'tehillim-(\d{3})\.mp3$', f) for f in (os.listdir(TEHILLIM_DIR) if os.path.isdir(TEHILLIM_DIR) else [])) if m)}}
 
 @app.get('/info')
@@ -944,11 +991,13 @@ def warm_up():
         for n in (23, 1, 121, 130, 150, 117, 133, 134):
             s = TEHILLIM_LYR.get(f't{n}'); f = f'tehillim-{n:03d}.mp3'
             if not s or not tehillim_file(f): continue
-            ev = [tuple(map(int, x.split(','))) for x in s['t'].get(f, '').split(';') if x]
+            ev = [tuple(map(int, x.split(','))) for x in s['t'].get(f, '').split(';') if x]; ln = s.get('ln') or []
             for i, (t, k) in enumerate(ev):
                 if k < 0: continue
                 t1 = ev[i + 1][0] / 10 if i + 1 < len(ev) else t / 10 + 8
-                try: ref_line(f, t / 10, t1, he_words(s['l'][k]))
+                # with the line's nikud, as the pages send it: since v4.9 it is part of the cache key (v5.2: it was left out,
+                # so the warm-up filled entries no page asks for)
+                try: ref_line(f, t / 10, t1, he_words(s['l'][k]), nikud=(ln[k] if k < len(ln) else None) or None)
                 except Exception as e: print('warm-up skip', n, k, str(e)[:80], flush=True)
             print('warm-up done: perek', n, flush=True)
     except Exception as e:
@@ -1021,7 +1070,7 @@ def student_anchor():
     json.dump(out, open(idx, 'w', encoding='utf-8'), ensure_ascii=False)
     return out
 
-def _sid_err(): return JSONResponse({'err': 'a student id is 8-64 letters, digits, - or _ (and this server needs its vowel head)'}, status_code=400)
+def _sid_err(): return JSONResponse({'err': 'a student id is 8-64 letters, digits, - or _, the first a letter or a digit (and this server needs its vowel head)'}, status_code=400)
 @app.get('/student')
 def student_get(id: str):
     """how far his own vowel ear is: takes kept of the 30 needed, made or not, in use or not, what it did not learn"""
@@ -1030,6 +1079,8 @@ def student_get(id: str):
 def student_train(id: str):
     """make his head now (one at a time on this server; a few minutes), from his kept takes"""
     if not STUDENT_OK(id): return _sid_err()
+    # (v6.5.2) not while checks wait or run beside the queue: it slowed every check 2x for minutes (audit NS-4)
+    if queued() or PLAIN[0] or REFN[0]: return JSONResponse({**STU.status(id), 'started': False, 'why': 'the server is checking takes right now: try again in a minute'}, status_code=503)
     ok, why = STU.train_async(id, student_anchor)
     return JSONResponse({**STU.status(id), 'started': ok, 'why': why}, status_code=202 if ok else 409)
 @app.post('/student/use')
@@ -1069,7 +1120,7 @@ def lyrics():
     return _LYR['data']
 
 # ---- what this server is: the code, the heads and the models it runs, so every verdict can be traced to them
-VERSION = 6.51   # 6.5 + the Whisper ear's load tried again when it fails (wh.load)
+VERSION = 6.52   # 6.5.1 + the safety fixes of v5.2 (Nov 1, never merged) and of the v6.4 audit; /health 'caps' says which
 HERE_DIR = os.path.dirname(os.path.abspath(__file__))
 
 def file_sha(path, n=12):
@@ -1082,8 +1133,15 @@ def write_json(path, obj):
     """the whole file or nothing: a crash or a full disk mid-write must not leave half a JSON file that every later read
        fails on (written next to it, then renamed over it)"""
     tmp = f'{path}.{uuid.uuid4().hex[:6]}.tmp'
-    with open(tmp, 'w', encoding='utf-8') as f: json.dump(obj, f, ensure_ascii=False)
-    os.replace(tmp, path)
+    # (v6.5.2) dumps, the C encoder: json.dump's Python one stops ~1000 deep, below what a page's meta can parse to
+    # (jstrict, C): such a question was a 500 that left its audio behind with no JSON, counted by no cap
+    try:
+        with open(tmp, 'w', encoding='utf-8') as f: f.write(json.dumps(obj, ensure_ascii=False))
+        os.replace(tmp, path)
+    except BaseException:
+        try: os.unlink(tmp)
+        except OSError: pass
+        raise
 
 def write_wav(path, x):
     """16 kHz mono float audio -> a 16-bit wav file"""
@@ -1159,6 +1217,38 @@ def drop_old_refs():
 print('build:', COMMIT and COMMIT[:12], COMMIT_FROM, '· ref tag', REF_TAG, '· rule', RULE_HASH, flush=True)
 
 REF_MAX = 60   # seconds of the hazzan's recording analysed at most (a line is 3-20 s; t1=0 used to mean the whole file)
+# hazzan analyses kept at most (one a line). (v6.5.2) An entry is his analysis (ref_<hash>.json) and the files kept beside
+# it, his frames (.like.npz, v6.3) and Whisper's (.wh_<size>.npz, v6.4): 100-200 KB a line, not the 8 KB v5.2 counted
+# on for its 50000, so 10000 (1-2 GB; all of Tehillim is 2,527 pesukim). And at most DK_REF_MB in all: the caller picks
+# an entry's size (a whole minute of the recording, 0.8 MB; 1.5 MB with emb), so the count alone allowed 15 GB
+REF_KEEP = int(os.environ.get('DK_REF_KEEP', '10000')); REF_BYTES = int(os.environ.get('DK_REF_MB', '2000')) << 20
+def ref_touch(p):
+    # a hit marks the entry as used, so the trim below keeps the lines people sing (a millisecond ahead: a write in the
+    # same clock tick must not tie with it)
+    try: t = time.time_ns() + 1_000_000; os.utime(p, ns=(t, t))
+    except OSError: pass
+def ref_trim():
+    """past REF_KEEP entries (or REF_BYTES) the least recently used go, down to 90% (v5.2: the key holds the raw t0/t1, so
+       anyone could add an entry a call for ever; a cap that only stopped writing left the real lines uncached for good).
+       (v6.5.2) ENTRIES, not files: a json and its companions (all ref_<hash>.*) count as one, as old as the newest of them
+       (a hit touches the json; one being written is new), and go together, the json first, so it is never a hit without
+       them. Companions with no json (a write cut short) are an entry too, and go the same way."""
+    try:
+        G = {}   # entry -> [bytes, newest mtime, files]
+        for e in os.scandir(REF_DIR):
+            if not e.name.startswith('ref_'): continue
+            try: st = e.stat()
+            except OSError: continue
+            g = G.setdefault(e.name.split('.', 1)[0], [0, 0.0, []]); g[0] += st.st_size; g[1] = max(g[1], st.st_mtime); g[2].append(e.path)
+        n, b = len(G), sum(g[0] for g in G.values())
+        if n <= REF_KEEP and b <= REF_BYTES: return
+        for e in sorted(G, key=lambda e: G[e][1]):
+            if n <= int(REF_KEEP * 0.9) and b <= REF_BYTES * 0.9: break
+            for q in sorted(G[e][2], key=lambda q: not q.endswith('.json')):
+                try: os.unlink(q)
+                except OSError: pass
+            n -= 1; b -= G[e][0]
+    except Exception as e: print('ref trim:', str(e)[:120], flush=True)
 
 def shva_heard(lp, nikud, nw):
     """the shvas of a pointed line as heard on the phone ear (shva.probe) -> {word index (str): [slots]}, or None when
@@ -1189,8 +1279,10 @@ def ref_like(f, t0, t1, words, want_emb=False, nikud=None):
        them (a failed write; an analysis that another server on the same cache made)"""
     key = ref_key(f, t0, t1, words, want_emb, nikud); p = key[:-5] + '.like.npz'
     if not os.path.exists(p):
-        lp, _, H = run_model(ref_seg(f, t0, t1))
-        os.makedirs(os.path.dirname(key), exist_ok=True); save_like(key, {'like': LK.feat(H[LK.LAYER]), 'sound': LK.sound(lp, PAD)})
+        lp, _, H = run_model(ref_seg(f, t0, t1)); L = {'like': LK.feat(H[LK.LAYER]), 'sound': LK.sound(lp, PAD)}
+        # (v6.5.2) kept only beside its analysis and with room to spare: never a companion with no json (ref_trim)
+        if not (os.path.exists(key) and room_ok(REF_DIR)): return L['like'], L['sound']
+        os.makedirs(os.path.dirname(key), exist_ok=True); save_like(key, L)
     with np.load(p) as z: return z['a'], z['nb']
 
 def ref_wh(E, f, t0, t1, words, want_emb=False, nikud=None):
@@ -1202,6 +1294,7 @@ def ref_wh(E, f, t0, t1, words, want_emb=False, nikud=None):
         with np.load(p) as z: return {'feat': z['feat'], 'lp': num(z['lp']), 'lp0': num(z['lp0']), 'size': E.size}
     h = E.hear(ref_seg(f, t0, t1), whisper_words(words))
     if h is None: return None
+    if not (os.path.exists(key) and room_ok(REF_DIR)): return h   # (v6.5.2) as ref_like: only beside its analysis
     arr = lambda v: np.array([np.nan if a is None else a for a in v], dtype=np.float32); tmp = f'{p}.{os.getpid()}.part.npz'
     os.makedirs(os.path.dirname(key), exist_ok=True); np.savez(tmp, feat=h['feat'], lp=arr(h['lp']), lp0=arr(h['lp0'])); os.replace(tmp, p)
     return h
@@ -1209,7 +1302,8 @@ def ref_wh(E, f, t0, t1, words, want_emb=False, nikud=None):
 def ref_line(f: str, t0: float, t1: float, words, want_emb=False, nikud=None):
     key = ref_key(f, t0, t1, words, want_emb, nikud)
     if os.path.exists(key):
-        return json.load(open(key, encoding='utf-8'))
+        try: J = json.load(open(key, encoding='utf-8')); ref_touch(key); return J   # (v5.2: a hit marks it used)
+        except (OSError, ValueError): pass   # (v6.5.2) removed meanwhile (ref_trim): analysed again below
     seg = ref_seg(f, t0, t1); aux = {}
     res, lp, spf = analyse(seg, words, want_emb, aux=aux)
     res['f'] = f; res['t0'] = t0; res['t1'] = t1
@@ -1220,20 +1314,31 @@ def ref_line(f: str, t0: float, t1: float, words, want_emb=False, nikud=None):
     self_fit = fit_against(lp, spf, res['words'])
     for w, s in zip(res['words'], self_fit): w['selffit'] = s.get('fit')
     os.makedirs(os.path.dirname(key), exist_ok=True)   # another server on the same cache may have removed it (drop_old_refs)
-    try: save_like(key, aux)
-    except Exception as e: print('the hazzan\'s frames not kept:', e, flush=True)   # (ref_like makes them again)
-    write_json(key, res)
+    if room_ok(REF_DIR):   # v5.2: kept only with room to spare, and at most REF_KEEP entries, the least used go first
+        try: save_like(key, aux)
+        except Exception as e: print('the hazzan\'s frames not kept:', e, flush=True)   # (ref_like makes them again)
+        write_json(key, res); ref_trim()
     return res
 
 @app.get('/ref')
-def ref(f: str, words: str, t0: float = 0, t1: float = 0, emb: int = 0, nikud: str = None):
+async def ref(f: str, words: str, t0: float = 0, t1: float = 0, emb: int = 0, nikud: str = None, key: str = None):
     W = he_words(words)
     if not W:
         return JSONResponse({'err': 'no words'}, status_code=400)
+    if emb and not key_ok(key): return need_key(key)   # v5.2: no page asks for it, and its cache entry is 12x the size
+    k = ref_key(f, t0, t1, W, bool(emb), nikud or None)
+    if os.path.exists(k):   # already analysed: a file read, never refused as busy
+        try: J = json.load(open(k, encoding='utf-8')); ref_touch(k); return J
+        except Exception: pass   # half-written or removed meanwhile: analysed below
+    # v5.2: an uncached one runs the models; it is the pages' best-effort prefetch (a check analyses its line itself), so it
+    # has its own small budget and is refused past it, never queued ahead of what someone tapped
+    if too_busy() or REFN[0] >= REF_CONC: return busy()
+    REFN[0] += 1
     try:
-        return ref_line(f, t0, t1, W, bool(emb), nikud or None)
+        return await run_in_threadpool(ref_line, f, t0, t1, W, bool(emb), nikud or None)
     except Exception as e:
         return JSONResponse({'err': str(e)[:300]}, status_code=502)
+    finally: REFN[0] -= 1
 
 DRILL_DIR = os.path.join(KEEP_DIR, 'drill'); os.makedirs(DRILL_DIR, exist_ok=True)   # beside the booth's takes (/data when the Space has it)
 
@@ -1261,8 +1366,57 @@ def drill_export(key: str = None):
 # a line analyses the hazzan's line too; on 2 vCPUs that is 30–60 s). With job=1 the check is queued, the request
 # returns at once with a job id, and the page polls /job/<id> every second or two until the result is there. One
 # worker thread runs the queue, so two visitors never run the models at the same time (which would slow both).
-JOBS = {}; JOB_Q = queue.Queue(); JOB_LOCK = threading.Lock()
+# (v6.5.2) the pages' checks first, then the booth's gradings, each in the order they came: 20 anonymous /submit made the
+# next page check wait 31 s behind them (up to GRADE_MAX, tens of minutes)
+JOBS = {}; JOB_Q = queue.PriorityQueue(); JOB_LOCK = threading.Lock()
 JOB_MAX = int(os.environ.get('DK_JOB_MAX', '40'))   # checks waiting at most: one visitor (or a script) cannot queue the server for hours
+# v5.2: the checks without job=1 (scripts, older pages), /letter, /follow and the uncached /ref analyses run in the thread
+# pool, outside the queue, and wait for the same model LOCK: they count against JOB_MAX too (3 plain checks made a page
+# check take 40 s while /health said queued 0). Only the event loop changes the counts, so plain list cells need no lock.
+# At most DK_PLAIN_MAX of the plain ones run at once and the rest WAIT for a turn here, on the event loop, holding no
+# thread (40 of them waiting in the pool froze /health, the job polls and every other route); refusing them at once
+# instead made the letters page answer "busy" while one person clicked through lines. /ref has its own budget (DK_REF_CONC).
+# And at most DK_PLAIN_WAIT more wait, so plain calls from one script cannot take every place the pages' checks need.
+PLAIN = [0]; PLAIN_MAX = max(1, int(os.environ.get('DK_PLAIN_MAX', '4'))); PLAIN_SEM = asyncio.Semaphore(PLAIN_MAX)
+PLAIN_WAIT = max(0, int(os.environ.get('DK_PLAIN_WAIT', '8')))
+REFN = [0]; REF_CONC = int(os.environ.get('DK_REF_CONC', '2'))
+# (v6.5.2) a student's voice being learned (student.py, a thread of its own: 3 cores for minutes, and the Arabic model on
+# Rabbi Alouf's pesukim the first time) counts too, and shows in /health; it is not started while checks wait (/student/train)
+def training(): return int(bool(STU is not None and STU.job))
+def busy(): return JSONResponse({'err': 'the server is busy — try again in a minute'}, status_code=503)
+def too_busy(plain=False): return queued() + PLAIN[0] + REFN[0] + training() >= JOB_MAX or (plain and PLAIN[0] >= PLAIN_MAX + PLAIN_WAIT)
+def gone(): return JSONResponse({'err': 'the connection was closed'}, status_code=499)
+# (v6.5.2) a page's check waiting or running: plain work waits for it (60 s at most) and /follow is refused (4 plain checks
+# from one sender made a page check take 44-168 s instead of 1.6: the model LOCK is not handed out in turn)
+def page_busy(): return queued() > 0 or any(v['state'] == 'running' and not v.get('bg') for v in list(JOBS.values()))
+# (v6.5.2) a sender's page checks waiting or running at most (one script took every JOB_MAX place: every student got "busy")
+JOB_PER = int(os.environ.get('DK_JOB_PER', '4'))
+def jobs_of(who): return sum(1 for v in list(JOBS.values()) if v.get('who') == who and v['state'] in ('queued', 'running'))
+def many_jobs(): return JSONResponse({'err': 'you have several checks waiting already — wait for them, then try again'}, status_code=429)
+STUDENT_NEW = int(os.environ.get('DK_STUDENT_NEW', '5'))   # (v6.5.2) new student voices a sender may start a day (/check enroll)
+MAX_WORDS = 60   # (v6.5.2) a line's words at most (a check's cost grows with them: 60 took 69 s; the longest pasuk has 43)
+# (v6.5.2) uploads decoded a few at a time, waiting on the event loop and holding no thread: 48 refused uploads that were
+# slow to decode made /health take 5 s and every job poll 0.5 s
+DEC = asyncio.Semaphore(4)
+async def decode_async(data, max_s):
+    async with DEC: return await run_in_threadpool(decode_audio, data, max_s)
+async def plain_run(fn, *a, request=None):
+    """fn(*a) in the thread pool, counted in PLAIN from now on; at most PLAIN_MAX run at once, the others wait their turn;
+       None when the caller hung up while it waited (its work is not done for nobody)"""
+    PLAIN[0] += 1
+    try:
+        # (v6.5.2) asked before the wait too: uvicorn stops reading a connection whose body came in a big piece (over 64 KB),
+        # and only a read sees the caller go; the ask reads again, so the one after the wait can tell (a 220 KB take that
+        # had hung up was still checked: tested with 6 such behind 4)
+        if request is not None and await request.is_disconnected(): return None
+        async with PLAIN_SEM:
+            if request is not None and await request.is_disconnected(): return None
+            t = time.time()
+            while page_busy() and time.time() - t < 60:   # (v6.5.2) the pages' checks first
+                await asyncio.sleep(0.25)
+                if request is not None and await request.is_disconnected(): return None
+            return await run_in_threadpool(fn, *a)
+    finally: PLAIN[0] -= 1
 
 GRADE_MAX = int(os.environ.get('DK_GRADE_MAX', '200'))   # booth takes waiting to be graded at most (beyond that /submit asks to try again)
 
@@ -1287,16 +1441,17 @@ async def read_body(request, cap):
 
 def too_big(cap): return JSONResponse({'err': f'the recording is too large (at most {cap >> 20} MB)'}, status_code=413)
 
-def new_job(fn, bg=False):
+def new_job(fn, bg=False, who=None):
     jid = uuid.uuid4().hex[:12]
     with JOB_LOCK:
-        JOBS[jid] = {'state': 'queued', 'stage': 'waiting for the server', 't': time.time(), 'bg': bg}
-    JOB_Q.put((jid, fn))
+        JOBS[jid] = {'state': 'queued', 'stage': 'waiting for the server', 't': time.time(), 'bg': bg, 'who': who}   # who: the sender (memory only)
+    JOB_Q.put((int(bool(bg)), time.time(), jid, fn))
     return jid
 
 def job_worker():
+    WORKER[0] = threading.get_ident()
     while True:
-        jid, fn = JOB_Q.get()
+        _, _, jid, fn = JOB_Q.get()
         J = JOBS.get(jid)
         if J is None: continue
         J['state'] = 'running'; J['stage'] = 'starting'
@@ -1327,17 +1482,26 @@ async def check(request: Request, words: str = Query(...), ref: str = None, t0: 
     drill_err = None
     if drill in ('throat', 'plain') and not key_ok(key):
         drill, drill_err = None, 'not saved: the throat drill needs the key (open the lab page once as /?key=… with the Space secret DK_KEY)'
-    ALT = [he_words(a) for a in alts.split('|') if he_words(a) and he_words(a) != W] if alts else pid   # a list of lines, or the text's id (its lines are looked up in the worker, off the event loop)
+    ALT = [he_words(a) for a in alts.split('|') if he_words(a) and he_words(a) != W][:60] if alts else pid   # a list of lines (60 at most, as other_lines), or the text's id (its lines are looked up in the worker, off the event loop)
     if not W:
         return JSONResponse({'err': 'no words'}, status_code=400)
-    if job and queued() >= JOB_MAX:
-        return JSONResponse({'err': 'the server is busy — try again in a minute'}, status_code=503)
+    if len(W) > MAX_WORDS: return JSONResponse({'err': f'a line of at most {MAX_WORDS} words'}, status_code=400)
+    if emb and not key_ok(key): emb = 0   # (v6.5.2) as /ref: no page asks for it, and it doubles the hazzan's cache entry
+    who = client_of(request)
+    if job and jobs_of(who) >= JOB_PER: return many_jobs()
+    if too_busy(not job): return busy()   # v5.2: both paths (the plain one was not counted)
+    # (v6.5.2) a new student voice: a few a sender a day (one clean take under each new id held one of the 100 places)
+    if student and enroll and STUDENT_OK(student) and not os.path.isdir(STU.dir(student)):
+        day = time.strftime('%Y%m%d'); k, L = mine('stu', request, lambda i: i[0] == day)
+        if student not in [i[1] for i in L]:
+            if len(L) >= STUDENT_NEW: enroll = 0
+            else: MINE[k] = L + [(day, student)]
     data = await read_body(request, MAX_BODY['check'])
     if data is None: return too_big(MAX_BODY['check'])
     if len(data) < 1000:
         return JSONResponse({'err': 'no audio'}, status_code=400)
     try:
-        x = await run_in_threadpool(decode_audio, data, 41)
+        x = await decode_async(data, 41)
     except Exception as e:
         return JSONResponse({'err': 'decode: ' + str(e)[:200]}, status_code=400)
     if x.shape[0] < SR * 0.5:
@@ -1348,12 +1512,13 @@ async def check(request: Request, words: str = Query(...), ref: str = None, t0: 
         out = run_check(x, W, ref, t0, t1, emb, drill, nikud, progress, ALT, VC, student if student and STUDENT_OK(student) else None, bool(enroll))
         if drill_err: out['drill_err'] = drill_err
         return out
+    if too_busy(not job):   # again: others were let in while this one was read and decoded (no await between here and new_job / PLAIN)
+        return busy()
     if job:
-        if queued() >= JOB_MAX:   # again: others were let in while this one was read and decoded (no await between here and new_job)
-            return JSONResponse({'err': 'the server is busy — try again in a minute'}, status_code=503)
-        return JSONResponse({'job': new_job(work)}, status_code=202)
+        if jobs_of(who) >= JOB_PER: return many_jobs()
+        return JSONResponse({'job': new_job(work, who=who)}, status_code=202)
     # the plain path (scripts, older pages): the same work in a thread, so /health and the polls keep answering
-    return await run_in_threadpool(work, lambda s: None)
+    return await plain_run(work, lambda s: None, request=request) or gone()
 
 # The voice card (v5, after Kriah Listener's "voice card"): a person reads Tehillim 23:1-2 once, carefully; the vowel
 # notes that reading gets against the nikud are the vowel ear mishearing THAT voice, and later checks leave those
@@ -1507,7 +1672,8 @@ def run_check(x, W, ref, t0, t1, emb, drill, nikud, progress=lambda s: None, alt
         out['score_err'] = str(e)[:200]
     if STU and student:
         try:
-            if keep is not None and keep.get('h12') is not None: out['student_kept'] = STU.keep(student, keep['h12'], nikud, W, take['words'], summarize(out))
+            # (v6.5.2) with the take's own sound by its hash: the same take twice is kept once (audit NS-4: 30 copies of one clip made a voice)
+            if keep is not None and keep.get('h12') is not None: out['student_kept'] = STU.keep(student, keep['h12'], nikud, W, take['words'], summarize(out), sha=hashlib.sha1(np.ascontiguousarray(x).tobytes()).hexdigest()[:20])
             out['student'] = {**STU.status(student), 'heard_with_own': mine is not None}
         except Exception as e:
             out['student_err'] = str(e)[:200]
@@ -1547,6 +1713,12 @@ def key_ok(key):
 
 def need_key(key):
     if not key_ok(key): return JSONResponse({'err': 'this needs the key (the Space secret DK_KEY)' if DK_KEY or os.environ.get('SPACE_ID') else 'no key set'}, status_code=403)
+# v5.2: a key for a hazzan who answers questions (/hazzan) and nothing else: DK_KEY also opens every booth recording,
+# the drill, the feedback and the report card, so it is not one to hand to a teacher. DK_KEY still works here too.
+HZ_KEY = os.environ.get('DK_HAZZAN_KEY', '')
+def hz_ok(key): return key_ok(key) or (bool(HZ_KEY) and key == HZ_KEY)
+def need_hz(key):
+    if not hz_ok(key): return JSONResponse({'err': 'this needs the hazzan key (DK_HAZZAN_KEY) or the key (DK_KEY)'}, status_code=403)
 PHR_TIMES = {"md cd08 15.mp3": [[0.35, 6.9, 0], [7.4, 14, 1], [20.75, 27.7, 2], [28.1, 34.35, 3], [41.4, 50.25, 4], [50.5, 55.25, 5], [55.7, 61.35, 6], [61.85, 66.5, 7]]}
 
 def sync_lines(s, f):
@@ -1640,13 +1812,16 @@ async def letter(request: Request, c: str = Query(...), want: str = None, strict
        the verdict on its opening sound, what was heard, and the ears' numbers (letters.py)"""
     c = he_letters(c)[:1]
     if c not in LT.BY_C: return JSONResponse({'err': 'not a letter I check'}, status_code=400)
+    if too_busy(True): return busy()   # v5.2: it runs the models under the LOCK too, so it counts with the plain checks
     data = await read_body(request, MAX_BODY['letter'])
     if data is None: return too_big(MAX_BODY['letter'])
     if len(data) < 500: return JSONResponse({'err': 'no audio'}, status_code=400)
-    try: x = await run_in_threadpool(decode_audio, data, 7)
+    try: x = await decode_async(data, 7)
     except Exception as e: return JSONResponse({'err': 'decode: ' + str(e)[:200]}, status_code=400)
     if x.shape[0] > SR * 6: x = x[:SR * 6]
-    P = await run_in_threadpool(letter_probe, x, c)
+    if too_busy(True): return busy()   # again after the decode, then counted (no await in between)
+    P = await plain_run(letter_probe, x, c, request=request)
+    if P is None: return gone()
     V = LT.verdict(c, want, P, bool(strict))
     P.update(V); P['c'] = c; P['want'] = want
     return P
@@ -1745,37 +1920,130 @@ if GH_TOKEN: threading.Thread(target=mirror_loop, daemon=True).start()
 # with the key answers on /hazzan; the person's browser keeps the id and a token and shows the answer when it is
 # there. Both live beside the booth's takes (KEEP_DIR: /data on the Space when it has it, the Mac's own disk) and go
 # to the GitHub mirror with them when that is set up.
+# v5.2: only where they are kept (not on the Space's temporary disk, where they were lost at the next restart); the
+# upload is decoded and only the server's own 16 kHz wav is kept (the raw body was: any bytes, a phone video with a
+# face, a program served back from /review/<id>/audio); the questions waiting and the notes kept are capped; a hazzan
+# key (DK_HAZZAN_KEY) answers and removes questions; v5.2 pages send the meta in a header, out of the access log.
 AUDIO_EXT = ('.m4a', '.mp4', '.webm', '.wav', '.mp3', '.ogg', '.bin')
+AUDIO_MIME = {'m4a': 'audio/mp4', 'mp4': 'audio/mp4', 'webm': 'audio/webm', 'wav': 'audio/wav', 'mp3': 'audio/mpeg', 'ogg': 'audio/ogg'}   # by extension; anything else goes out as bytes
 def ext_of(mime):
     mime = str(mime or '')
     return '.m4a' if 'mp4' in mime or 'm4a' in mime else '.webm' if 'webm' in mime else '.wav' if 'wav' in mime else '.ogg' if 'ogg' in mime else '.mp3' if 'mpeg' in mime else '.bin'
+LIST_META = {'notes': (300, 30), 'marks': (20, 100)}   # lists of short strings (the hazzan page maps over notes): (chars, items)
+def shallow(v, n=6):
+    """(v6.5.2) no list or dict nested deeper than n (counted without recursion): a value 1500 deep is 3 KB, and the route
+       that lists it (/reviews, /feedback, /takes: FastAPI's encoder recurses) answered 500 for everyone"""
+    st = [(v, 0)]
+    while st:
+        x, d = st.pop()
+        if isinstance(x, (list, dict)):
+            if d >= n: return False
+            st.extend((y, d + 1) for y in (x.values() if isinstance(x, dict) else x))
+    return True
 def clip_meta(M, keys, n=4000):
-    """only the expected fields, each JSON-sized: what a page sends is not trusted to be small or well formed"""
+    """only the expected fields, each JSON-sized: what a page sends is not trusted to be small or well formed. notes and
+       marks are kept only as lists; a string too long is cut to n characters, any other value too long (or too deep,
+       v6.5.2) is dropped (v5.2: a cut-off JSON string was kept instead, and one question whose notes were a string
+       blanked /hazzan)"""
     out = {}
     for k in keys:
-        if k in M:
-            v = M[k]; t = json.dumps(v, ensure_ascii=False)
-            out[k] = v if len(t) <= n else t[:n]
+        if k not in M: continue
+        v = M[k]
+        if k in LIST_META:
+            if isinstance(v, list): out[k] = [str(x)[:LIST_META[k][0]] for x in v][:LIST_META[k][1]]
+        elif len(json.dumps(v, ensure_ascii=False)) <= n:
+            if shallow(v): out[k] = v
+        elif isinstance(v, str): out[k] = v[:n]
     return out
+def meta_of(request, meta):
+    """the page's meta -> a dict, or None: from the x-dk-meta header (v5.2 pages: encodeURIComponent of the JSON, so a
+       name, a contact and a question are not written into the access log with the URL), else the query (older pages)"""
+    h = request.headers.get('x-dk-meta')
+    try: M = jstrict(urllib.parse.unquote(h) if h else meta)
+    except Exception: return None
+    return M if isinstance(M, dict) else None
+def finite(s):
+    v = float(s)
+    if not np.isfinite(v): raise ValueError('not a number JSON can keep: ' + s)
+    return v
+# what a page sends, without NaN, Infinity or 1e999: Python's json takes them, and one kept in a question, a note or a
+# take made the whole list a 500 (JSONResponse refuses them), so /hazzan showed nothing (v5.2)
+def jstrict(s): return json.loads(s, parse_float=finite, parse_constant=finite)
+def bad_meta(): return JSONResponse({'err': 'bad meta'}, status_code=400)
+def not_kept(): return JSONResponse({'err': 'questions are not kept on this server'}, status_code=503)
+async def sound_of(data):
+    """an upload decoded (at most 41 s) -> the sound, or None when it is not at least half a second of audio"""
+    try: x = await decode_async(data, 41)
+    except Exception: return None
+    return x if x.shape[0] >= SR * 0.5 else None
+def quiet(x): return float(np.std(x)) < 3e-4   # silence or a constant level (~-70 dB; a 15 KB flac of it is kept as a 1.3 MB wav); a soft voice passes
+def silent(): return JSONResponse({'err': 'there is no sound in the recording'}, status_code=400)
 def room_ok(d): return shutil.disk_usage(d).free >= (1 << 30)
+def client_of(request):
+    """the sender as well as the server can tell: Cloudflare's header when the request came through the Mac's tunnel (cloudflared
+       on this machine), else the proxy's (a Space), else the connection; an IPv6 address by its /64 (one home line has a whole
+       /64 to rotate through). Best effort: where no Cloudflare sits in front, a client can send x-forwarded-for itself."""
+    h = request.headers; peer = request.client.host if request.client else ''; LOOP = ('127.0.0.1', '::1')
+    xs = [x.strip() for x in (h.get('x-forwarded-for') or '').split(',') if x.strip()]
+    # through the tunnel, the peer is cloudflared on this machine, or the visitor uvicorn already took from cloudflared's
+    # x-forwarded-for (it trusts a loopback proxy): then Cloudflare's header names the visitor, and nobody can forge it.
+    # Otherwise the nearest proxy's entry (the last one; the first is whatever the visitor wrote), else the peer.
+    tunnel = peer in LOOP or peer in xs
+    a = (h.get('cf-connecting-ip') if tunnel else None) or next((x for x in reversed(xs) if x not in LOOP), '') or peer
+    try:
+        ip = ipaddress.ip_address(a)
+        if ip.version == 6 and not ip.ipv4_mapped: return str(ipaddress.ip_network(f'{a}/64', strict=False))
+    except ValueError: pass
+    return a
+# v5.2: one sender could fill a cap for everyone (2000 silent posts and nobody could ask a hazzan). Each sender's ids
+# that still hold a place (a question waiting, a note this month) are counted apart: in memory only, so no address is
+# written to disk, and a restart forgets them (the caps on disk still hold).
+MINE = {}
+def mine(kind, request, holds):
+    k = (kind, client_of(request)); L = [i for i in MINE.pop(k, []) if holds(i)]
+    if L: MINE[k] = L
+    return k, L
+KEEP_LOCK = asyncio.Lock()   # a count and the write after it, with no other upload let in between (12 at once all passed a cap of 5)
+def keep_pair(audio, write, jpath, rec):
+    """the audio, then its JSON; the audio removed again when the JSON cannot be written (v6.5.2: it stayed, counted by no cap)"""
+    write(audio)
+    try: write_json(jpath, rec)
+    except BaseException:
+        try: os.unlink(audio)
+        except OSError: pass
+        raise
+REVIEW_PER = int(os.environ.get('DK_REVIEW_PER', '20')); FEEDBACK_PER = int(os.environ.get('DK_FEEDBACK_PER', '200'))
+# (v6.5.2) booth takes without the key, a day: a sender's (count and MB), and everyone's MB (counted in memory, as MINE)
+SUBMIT_PER = int(os.environ.get('DK_SUBMIT_PER', '300')); SUBMIT_PER_MB = int(os.environ.get('DK_SUBMIT_PER_MB', '300')); SUBMIT_MB = int(os.environ.get('DK_SUBMIT_MB', '2000')); SUB = ['', 0]
 FB_KEYS = ('pid', 'line', 'words', 'nikud', 'ref', 't0', 't1', 'dismissed', 'marks', 'notes', 'strict', 'voice_card', 'server', 'device', 'who')
 RV_KEYS = ('pid', 'line', 'words', 'nikud', 'ref', 't0', 't1', 'note', 'contact', 'marks', 'notes', 'say', 'server', 'device', 'who')
 
 @app.post('/feedback')
-async def feedback(request: Request, meta: str = Query(...)):
+async def feedback(request: Request, meta: str = None):
     """a hidden note and, with the person's yes, the recording it was about -> kept for the next round of training"""
-    try: M = json.loads(meta)
-    except Exception: return JSONResponse({'err': 'bad meta'}, status_code=400)
-    if not isinstance(M, dict): return JSONResponse({'err': 'bad meta'}, status_code=400)
+    M = meta_of(request, meta)
+    if M is None: return bad_meta()
+    if not DURABLE_DISK: return not_kept()
     data = await read_body(request, MAX_BODY['check'])
     if data is None: return too_big(MAX_BODY['check'])
     if len(data) < 1000: return JSONResponse({'err': 'no audio'}, status_code=400)
     if not room_ok(FEEDBACK_DIR): return JSONResponse({'err': 'the server is out of room'}, status_code=507)
-    fid = time.strftime('%Y%m/%Y%m%d-%H%M%S-') + uuid.uuid4().hex[:8]; full = os.path.join(FEEDBACK_DIR, fid)
-    os.makedirs(os.path.dirname(full), exist_ok=True); ext = ext_of(request.headers.get('content-type'))
-    open(full + ext, 'wb').write(data)
-    rec = {'id': fid, 't': int(time.time()), 'kind': 'dismissed', **clip_meta(M, FB_KEYS), 'audio': os.path.basename(full + ext), 'bytes': len(data), 'stamp': STAMP}
-    write_json(full + '.json', rec)
+    x = await sound_of(data)
+    if x is None: return JSONResponse({'err': 'not audio'}, status_code=400)
+    if quiet(x): return silent()
+    # the caps, counted with no await before the write: this month's notes (a cap on every note ever closed the route
+    # for good: nothing frees a note), and this sender's (v6.5.2: under KEEP_LOCK as /review, so an await added here
+    # one day cannot let another note in between the count and the write)
+    async with KEEP_LOCK:
+        mo = time.strftime('%Y%m'); d = os.path.join(FEEDBACK_DIR, mo)
+        if os.path.isdir(d) and sum(1 for f in os.listdir(d) if f.endswith('.json')) >= int(os.environ.get('DK_FEEDBACK_MAX', 2000)):
+            return JSONResponse({'err': 'too many notes have been sent here this month — try again later'}, status_code=503)
+        k, L = mine('fb', request, lambda i: i.startswith(mo + '/'))
+        if len(L) >= FEEDBACK_PER: return JSONResponse({'err': 'many notes have come from your network this month — thank you; try again later'}, status_code=429)
+        fid = time.strftime('%Y%m/%Y%m%d-%H%M%S-') + uuid.uuid4().hex[:8]; full = os.path.join(FEEDBACK_DIR, fid)
+        os.makedirs(os.path.dirname(full), exist_ok=True)
+        rec = {'id': fid, 't': int(time.time()), 'kind': 'dismissed', **clip_meta(M, FB_KEYS), 'audio': os.path.basename(full + '.wav'), 'bytes': len(data), 'stamp': STAMP}
+        keep_pair(full + '.wav', lambda p: write_wav(p, x[:SR * 40]), full + '.json', rec); MINE[k] = L + [fid]
     return JSONResponse({'id': fid, 'saved': True}, status_code=201)
 
 @app.get('/feedback')
@@ -1796,47 +2064,69 @@ def review_path(rid):
     p = os.path.join(REVIEW_DIR, rid + '.json')
     return p if os.path.isfile(p) else None
 
+def reviews_waiting():
+    """the questions not answered yet (v5.2: the cap counted the answered ones too, so after 2000 questions ever it refused everyone)"""
+    n = 0
+    for f in os.listdir(REVIEW_DIR):
+        if not f.endswith('.json'): continue
+        try: n += json.load(open(os.path.join(REVIEW_DIR, f), encoding='utf-8')).get('state') == 'waiting'
+        except Exception: pass
+    return n
+def is_waiting(rid):
+    try: return json.load(open(review_path(rid), encoding='utf-8')).get('state') == 'waiting'
+    except Exception: return False
+
 @app.post('/review')
-async def review_ask(request: Request, meta: str = Query(...)):
+async def review_ask(request: Request, meta: str = None):
     """'ask a hazzan': the take and the person's question, kept until a hazzan answers -> {id, token}"""
-    try: M = json.loads(meta)
-    except Exception: return JSONResponse({'err': 'bad meta'}, status_code=400)
-    if not isinstance(M, dict): return JSONResponse({'err': 'bad meta'}, status_code=400)
+    M = meta_of(request, meta)
+    if M is None: return bad_meta()
+    if not DURABLE_DISK: return not_kept()
     data = await read_body(request, MAX_BODY['check'])
     if data is None: return too_big(MAX_BODY['check'])
     if len(data) < 1000: return JSONResponse({'err': 'no audio'}, status_code=400)
     if not room_ok(REVIEW_DIR): return JSONResponse({'err': 'the server is out of room'}, status_code=507)
-    if sum(1 for f in os.listdir(REVIEW_DIR) if f.endswith('.json')) >= int(os.environ.get('DK_REVIEW_MAX', 2000)):
-        return JSONResponse({'err': 'too many questions are waiting — try again later'}, status_code=503)
-    rid = uuid.uuid4().hex[:12]; tok = uuid.uuid4().hex[:16]; ext = ext_of(request.headers.get('content-type'))
-    open(os.path.join(REVIEW_DIR, rid + ext), 'wb').write(data)
-    write_json(os.path.join(REVIEW_DIR, rid + '.json'), {'id': rid, 'token': tok, 't': int(time.time()), 'state': 'waiting', **clip_meta(M, RV_KEYS), 'audio': rid + ext, 'stamp': STAMP})
+    x = await sound_of(data)
+    if x is None: return JSONResponse({'err': 'not audio'}, status_code=400)
+    if quiet(x): return silent()
+    async with KEEP_LOCK:   # the questions waiting, then this sender's, then the write, with no other question let in between
+        if await run_in_threadpool(reviews_waiting) >= int(os.environ.get('DK_REVIEW_MAX', 2000)):
+            return JSONResponse({'err': 'too many questions are waiting — try again later'}, status_code=503)
+        k, L = mine('rv', request, is_waiting)
+        if len(L) >= REVIEW_PER: return JSONResponse({'err': f'{len(L)} questions from your network are already waiting for a hazzan — please try again once some are answered'}, status_code=429)
+        rid = uuid.uuid4().hex[:12]; tok = uuid.uuid4().hex[:16]
+        keep_pair(os.path.join(REVIEW_DIR, rid + '.wav'), lambda p: write_wav(p, x[:SR * 40]), os.path.join(REVIEW_DIR, rid + '.json'),
+                  {'id': rid, 'token': tok, 't': int(time.time()), 'state': 'waiting', **clip_meta(M, RV_KEYS), 'audio': rid + '.wav', 'stamp': STAMP})
+        MINE[k] = L + [rid]
     return JSONResponse({'id': rid, 'token': tok}, status_code=201)
 
 @app.get('/review/{rid}')
-def review_get(rid: str, t: str = None, key: str = None):
+def review_get(rid: str, request: Request, t: str = None, key: str = None):
     """the person's view (their token) or the hazzan's (the key): the question and, once there, the answer"""
+    t = request.headers.get('x-dk-token') or t   # (v6.5.2, caps 'review_token_header') the token out of the access log too
     p = review_path(rid)
     if not p: return JSONResponse({'err': 'no such question'}, status_code=404)
     J = json.load(open(p, encoding='utf-8'))
-    if not (key_ok(key) or (t and t == J.get('token'))): return JSONResponse({'err': 'not yours'}, status_code=403)
+    if not (hz_ok(key) or (t and t == J.get('token'))): return JSONResponse({'err': 'not yours'}, status_code=403)
     J = dict(J); J.pop('token', None)
     return J
 
 @app.get('/review/{rid}/audio')
-def review_audio(rid: str, t: str = None, key: str = None):
+def review_audio(rid: str, request: Request, t: str = None, key: str = None):
+    t = request.headers.get('x-dk-token') or t
     p = review_path(rid)
     if not p: return JSONResponse({'err': 'no such question'}, status_code=404)
     J = json.load(open(p, encoding='utf-8'))
-    if not (key_ok(key) or (t and t == J.get('token'))): return JSONResponse({'err': 'not yours'}, status_code=403)
+    if not (hz_ok(key) or (t and t == J.get('token'))): return JSONResponse({'err': 'not yours'}, status_code=403)
     a = os.path.join(REVIEW_DIR, os.path.basename(J.get('audio') or ''))
     if not os.path.isfile(a): return JSONResponse({'err': 'no audio'}, status_code=404)
-    return FileResponse(a, headers={'Cache-Control': 'no-store'})
+    # always as audio (a .wav since v5.2; questions kept before by their extension), never sniffed into something else
+    return FileResponse(a, media_type=AUDIO_MIME.get(a.rsplit('.', 1)[-1], 'application/octet-stream'), headers={'Cache-Control': 'no-store', 'X-Content-Type-Options': 'nosniff'})
 
 @app.get('/reviews')
 def reviews_list(key: str = None):
-    """the hazzan's queue (with the key): waiting questions first, newest first"""
-    d = need_key(key)
+    """the hazzan's queue (with the hazzan key or the key): waiting questions first, newest first"""
+    d = need_hz(key)
     if d: return d
     items = []
     for fn in os.listdir(REVIEW_DIR):
@@ -1849,17 +2139,29 @@ def reviews_list(key: str = None):
 @app.post('/review/{rid}/reply')
 async def review_reply(rid: str, request: Request, key: str = None):
     """the hazzan's answer: {text, by, words?: {index: 'ok'|'fix'}}"""
-    d = need_key(key)
+    d = need_hz(key)
     if d: return d
     p = review_path(rid)
     if not p: return JSONResponse({'err': 'no such question'}, status_code=404)
-    try: A = await request.json()
+    try: A = jstrict(await request.body())
     except Exception: return JSONResponse({'err': 'bad answer'}, status_code=400)
     text = str((A or {}).get('text') or '').strip()[:4000]
     if not text: return JSONResponse({'err': 'an empty answer'}, status_code=400)
     J = json.load(open(p, encoding='utf-8'))
-    J['reply'] = {'text': text, 'by': str(A.get('by') or '')[:80], 't': int(time.time()), 'words': A.get('words') if isinstance(A.get('words'), dict) else None}
+    J['reply'] = {'text': text, 'by': str(A.get('by') or '')[:80], 't': int(time.time()), 'words': A.get('words') if isinstance(A.get('words'), dict) and shallow(A.get('words')) else None}
     J['state'] = 'answered'; write_json(p, J)
+    return {'ok': True}
+
+@app.post('/review/{rid}/delete')
+def review_delete(rid: str, key: str = None):
+    """the hazzan removes a question (spam, or done with): its JSON, its audio and the mirror's markers, the JSON last
+       (v5.2; a copy already pushed to the GitHub mirror stays there)"""
+    d = need_hz(key)
+    if d: return d
+    if not review_path(rid): return JSONResponse({'err': 'no such question'}, status_code=404)
+    for fn in sorted((f for f in os.listdir(REVIEW_DIR) if f.startswith(rid + '.')), key=lambda f: f.endswith('.json')):
+        try: os.unlink(os.path.join(REVIEW_DIR, fn))
+        except OSError as e: print('review not removed:', fn, e, flush=True)
     return {'ok': True}
 
 @app.post('/follow')
@@ -1869,11 +2171,13 @@ async def follow(request: Request, words: str = Query(...)):
        every 1.5 s while recording, and only on a fast server (the Mac's GPU); it never waits behind a check."""
     W = he_words(words)
     if not W: return JSONResponse({'err': 'no words'}, status_code=400)
-    if queued() > 0: return JSONResponse({'busy': True}, status_code=429)
+    if len(W) > MAX_WORDS: return JSONResponse({'err': f'a line of at most {MAX_WORDS} words'}, status_code=400)
+    def follow_busy(): return page_busy() or PLAIN[0] > 0 or REFN[0] > 0 or training()   # (v5.2: nor a plain check or a /ref; v6.5.2: nor a page's check running, nor a training)
+    if follow_busy(): return JSONResponse({'busy': True}, status_code=429)
     data = await read_body(request, MAX_BODY['check'])
     if data is None: return too_big(MAX_BODY['check'])
     if len(data) < 500: return {'done': 0, 'n': len(W)}
-    try: x = await run_in_threadpool(decode_audio, data, 41)
+    try: x = await decode_async(data, 41)
     except Exception: return {'done': 0, 'n': len(W), 'err': 'not decodable yet'}
     if x.shape[0] < SR * 0.3: return {'done': 0, 'n': len(W)}
     def work():
@@ -1885,7 +2189,13 @@ async def follow(request: Request, words: str = Query(...)):
             if end <= got: done += 1
             else: break
         return {'done': done, 'n': len(W), 'tokens': got, 'ms': int((time.time() - t) * 1000)}
-    return await run_in_threadpool(work)
+    # again after the decode, and counted (v5.2: any number of follows ran at once, uncounted, and a page check waited
+    # behind all of them): one follow at a time, and never beside a page's check (waiting or running: v6.5.2), a plain
+    # check, an uncached /ref or a student's training. A booth grading may run beside it (it waits for the model LOCK).
+    if follow_busy(): return JSONResponse({'busy': True}, status_code=429)
+    PLAIN[0] += 1
+    try: return await run_in_threadpool(work)
+    finally: PLAIN[0] -= 1
 
 @app.get('/hazzan', response_class=HTMLResponse)
 def hazzan_page():
@@ -1903,13 +2213,12 @@ def take_paths(tid):
     return jp, (aud[0] if aud else None)
 
 @app.post('/submit')
-async def submit(request: Request, meta: str = Query(...)):
-    """one recording from the booth: body = audio; meta = JSON {set, task, name, text, do, labels, note, mime, device}.
-       Saved at once, checked in the background (the verdicts land in the take's JSON), mirrored to GitHub if set up."""
-    try:
-        M = json.loads(meta)
-    except Exception:
-        return JSONResponse({'err': 'bad meta'}, status_code=400)
+async def submit(request: Request, meta: str = None, key: str = None):
+    """one recording from the booth: body = audio; meta = JSON {set, task, name, text, do, labels, note, mime, device}
+       (in the x-dk-meta header from v5.2 pages, else in the query). Saved at once, checked in the background (the
+       verdicts land in the take's JSON), mirrored to GitHub if set up."""
+    M = meta_of(request, meta)
+    if M is None: return bad_meta()
     if M.get('check', True) and queued(True) >= GRADE_MAX:
         return JSONResponse({'err': 'the server has many recordings to check — try again in a few minutes'}, status_code=503)
     try:
@@ -1919,19 +2228,38 @@ async def submit(request: Request, meta: str = Query(...)):
     if data is None: return too_big(MAX_BODY['submit'])
     if len(data) < 1000:
         return JSONResponse({'err': 'no audio'}, status_code=400)
+    # v5.2: a take was stored as it came, up to 40 MB of any bytes from anyone (checked or not: the grader's failure left
+    # it there): without the key it must decode to sound first (v6.5.2: and not be silence, as /review). The original
+    # bytes are still what is kept (for training).
+    nokey = not key_ok(key)
+    if nokey:
+        x = await sound_of(data)
+        if x is None: return JSONResponse({'err': 'not audio'}, status_code=400)
+        if quiet(x): return silent()
     try:
         R = await run_in_threadpool(resolve_text, M.get('text', ''))   # may fetch the site's lyrics: not on the event loop
     except Exception as e:
         return JSONResponse({'err': str(e)[:200]}, status_code=400)
     mime = str(M.get('mime') or ''); ext = '.m4a' if 'mp4' in mime or 'm4a' in mime else '.webm' if 'webm' in mime else '.wav' if 'wav' in mime else '.ogg' if 'ogg' in mime else '.bin'
-    ts = time.strftime('%Y%m%d-%H%M%S'); tid = f"{safe_name(M.get('set'))}/{safe_name(M.get('name'))}/{ts}-{safe_name(M.get('task'), 24)}-{_uuid.uuid4().hex[:6]}"
-    full = os.path.join(TAKES_DIR, tid); os.makedirs(os.path.dirname(full), exist_ok=True)
-    open(full + ext, 'wb').write(data)
-    rec = {'id': tid, 't': int(time.time()), 'set': M.get('set'), 'task': M.get('task'), 'name': M.get('name'), 'who': str(M.get('who') or '')[:40], 'text': M.get('text'), 'label': R['label'], 'words': R['words'],
-           'do': M.get('do'), 'labels': M.get('labels'), 'note': M.get('note'), 'mime': mime, 'bytes': len(data), 'device': str(M.get('device') or '')[:200], 'check': bool(M.get('check', True)),
-           'graded': False, 'result': None, 'server': STAMP}
-    if not rec['check']: rec['graded'] = True
-    write_json(full + '.json', rec)
+    C = clip_meta(M, ('set', 'task', 'name', 'text', 'do', 'labels', 'note'))   # (v6.5.2) JSON-sized and shallow, as a question's
+    async with KEEP_LOCK:   # (v6.5.2) what anyone without the key leaves here a day: per sender, and from everyone (no cap at all:
+        # any bytes behind a WAV header decode as noise, kept byte for byte, 40 MB a request)
+        if nokey:
+            day = time.strftime('%Y%m%d'); k, L = mine('sub', request, lambda i: i[0] == day)
+            if SUB[0] != day: SUB[:] = [day, 0]
+            if len(L) >= SUBMIT_PER or sum(i[1] for i in L) + len(data) > SUBMIT_PER_MB << 20:
+                return JSONResponse({'err': 'many recordings have come from your network today — thank you; try again tomorrow'}, status_code=429)
+            if SUB[1] + len(data) > SUBMIT_MB << 20: return JSONResponse({'err': 'the server has taken many recordings today — try again tomorrow'}, status_code=503)
+        ts = time.strftime('%Y%m%d-%H%M%S'); tid = f"{safe_name(C.get('set'))}/{safe_name(C.get('name'))}/{ts}-{safe_name(C.get('task'), 24)}-{_uuid.uuid4().hex[:6]}"
+        full = os.path.join(TAKES_DIR, tid); os.makedirs(os.path.dirname(full), exist_ok=True)
+        rec = {'id': tid, 't': int(time.time()), 'set': C.get('set'), 'task': C.get('task'), 'name': C.get('name'), 'who': str(M.get('who') or '')[:40], 'text': C.get('text'), 'label': R['label'], 'words': R['words'],
+               'do': C.get('do'), 'labels': C.get('labels'), 'note': C.get('note'), 'mime': mime, 'bytes': len(data), 'device': str(M.get('device') or '')[:200], 'check': bool(M.get('check', True)),
+               'graded': False, 'result': None, 'server': STAMP}
+        if not rec['check']: rec['graded'] = True
+        def raw(p):
+            with open(p, 'wb') as f: f.write(data)
+        keep_pair(full + ext, raw, full + '.json', rec)
+        if nokey: MINE[k] = L + [(day, len(data))]; SUB[1] += len(data)
     if rec['check']: new_job(grade_job(full, ext), bg=True)
     return JSONResponse({'id': tid, 'saved': True, 'durable': storage()['durable']}, status_code=202)
 
@@ -2014,7 +2342,7 @@ def take_audio(tid: str, key: str = None):
     if d: return d
     jp, ap = take_paths(tid)
     if not ap: return JSONResponse({'err': 'no such take'}, status_code=404)
-    return FileResponse(ap, media_type={'m4a': 'audio/mp4', 'mp4': 'audio/mp4', 'webm': 'audio/webm', 'wav': 'audio/wav', 'mp3': 'audio/mpeg', 'ogg': 'audio/ogg'}.get(ap.rsplit('.', 1)[-1], 'application/octet-stream'), filename=os.path.basename(ap))
+    return FileResponse(ap, media_type=AUDIO_MIME.get(ap.rsplit('.', 1)[-1], 'application/octet-stream'), filename=os.path.basename(ap), headers={'X-Content-Type-Options': 'nosniff'})
 
 def score_take(J):
     """one take: what the person did (its labels) against what the machine claimed -> verdict lines and tallies"""

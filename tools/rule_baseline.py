@@ -2,7 +2,8 @@
 checker), tallied, and compared with tools/rule_baseline.json. The word rows are tallied twice (v6.1): as a server
 before v6.1 sends them (the rule of v6.0 — these numbers must never move again), and with each word rated by words.py
 as a v6.1 server rates it ('<file> rated': the weights and the two bars) — and, a file with Whisper's facts, as a server
-with no hazzan rates the same takes ('<file> rated, no hazzan': v6.5). Any change in a tally fails, and the changed numbers
+with no hazzan rates the same takes ('<file> rated, no hazzan': v6.5); each tally counts the strict switch's marks too
+(rule.strict_of: 'strict_on', 'strict_right', 'strict_wrong'; v6.5.2). Any change in a tally fails, and the changed numbers
 are printed, so a change to a rule cannot move the measured numbers without someone deciding it should (then run
 with --update and commit the new baseline with the change). No models: numpy only, seconds.
 It catches changes to the RULES only. A new head or model changes the rows themselves: that needs the audio exams.
@@ -21,7 +22,8 @@ def lines_of(R):
     return [[v[i] for i in sorted(v)] for v in L.values()]
 
 def words_suite(R, rated=False, nohaz=False):
-    """per case: takes, clean / wrong line / cannot hear, and the right and the changed words by mark.
+    """per case: takes, clean / wrong line / cannot hear, and the right and the changed words by mark — lenient, and
+       strict (rule.strict_of, the page's switch: strict_on takes, strict_right / strict_wrong by mark; v6.5.2).
        nohaz (v6.5): the same takes as a server with NO hazzan would have answered them — nothing of his fit, of the
        likeness to his sound or of Whisper's frames against him; Whisper's opinion of the take's own words stays"""
     out = {}
@@ -46,12 +48,13 @@ def words_suite(R, rated=False, nohaz=False):
             if d: WD.no_hazzan(ans, d); F = None
             TW = WD.rate_words(ans)['take']['words']
         clean = rule.clean_of(TW); marks, why, lw, cant = rule.marks_of(TW, F, TW[0].get('gap'), clean, rival)
-        c = out.setdefault(TW[0]['case'], {'takes': 0, 'clean': 0, 'vclean': 0, 'line_wrong': 0, 'cant_hear': 0, 'right': collections.Counter(), 'wrong': collections.Counter()})
-        c['takes'] += 1; c['clean'] += clean; c['vclean'] += rule.vclean_of(TW, TW[0].get('gap'), clean, True) and not cant; c['line_wrong'] += lw; c['cant_hear'] += cant   # vclean: as if the line had nikud (the lower bar's reach)
-        for t, m in zip(TW, marks):
+        sm, _, son = rule.strict_of(marks, why, clean, cant)
+        c = out.setdefault(TW[0]['case'], {'takes': 0, 'clean': 0, 'vclean': 0, 'line_wrong': 0, 'cant_hear': 0, 'strict_on': 0, **{k: collections.Counter() for k in ('right', 'wrong', 'strict_right', 'strict_wrong')}})
+        c['takes'] += 1; c['clean'] += clean; c['vclean'] += rule.vclean_of(TW, TW[0].get('gap'), clean, True) and not cant; c['line_wrong'] += lw; c['cant_hear'] += cant; c['strict_on'] += son   # vclean: as if the line had nikud (the lower bar's reach)
+        for t, m, s in zip(TW, marks, sm):
             if (t.get('n') or 0) < 1: continue
-            c['wrong' if t.get('bad') else 'right'][m or 'ok'] += 1
-    return {k: {**v, 'right': dict(sorted(v['right'].items())), 'wrong': dict(sorted(v['wrong'].items()))} for k, v in sorted(out.items())}
+            c['wrong' if t.get('bad') else 'right'][m or 'ok'] += 1; c['strict_wrong' if t.get('bad') else 'strict_right'][s or 'ok'] += 1
+    return {k: {**v, **{x: dict(sorted(v[x].items())) for x in ('right', 'wrong', 'strict_right', 'strict_wrong')}} for k, v in sorted(out.items())}
 
 def letters_suite(R):
     """per letter, variant and source (al = Rabbi Alouf, il = Israelis): the verdicts letters.verdict gives"""

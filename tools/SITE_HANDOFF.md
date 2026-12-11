@@ -8,22 +8,32 @@ for the site chat to do in its own way.**
 
 A page where a person picks a pizmon line (or a Tehillim pasuk), hears the hazzan, records themselves singing or
 reading it, and gets, word by word: did each word come through, did each ע and ח come from the throat, and (as a
-hint) whether the vowels matched the hazzan / the nikud. Phone-first, iPhone Safari tested. Nothing is stored
-when someone uses it.
+hint) whether the vowels matched the hazzan / the nikud. Phone-first, iPhone Safari tested. A check itself keeps
+nothing; what is kept, and where (updated Dec 11, v6.5.2):
+- **In the visitor's browser** (localStorage, keys `dk.*`): the strict and notes switches (`dk.strict`, `dk.notes`),
+  the voice card (`dk.vc`), the last tries per line (`dk.hist.*`) and each question sent to a hazzan (`dk.reviews`:
+  its id and token, to show the answer). Nothing needs an account; the site's own keys are never touched.
+- **On the checker server, only what the visitor chooses to send**: "send it" after hiding a note (`/feedback`: the
+  recording and the note), "Ask a hazzan" (`/review`: the recording, the question and the contact they type, until the
+  hazzan removes it). Both are offered only by a server that keeps them on its own disk (the Mac; not the Space as it
+  is). The lab page's "Learn my voice" keeps a student's takes when he turns it on; the booth keeps its recordings.
 
-It runs on a Hugging Face Space David owns (`davidsitt/pizmonim-dikduk`, PRO account, CPU). The site needs no
-server work and no keys.
+It runs on David's Mac mini at home (`https://dikduk.thepizmonim.com`, behind a Cloudflare Tunnel; the server to
+list first). The Hugging Face Space David owns (`davidsitt/pizmonim-dikduk`, PRO account, CPU) is a backup: as of
+Dec 11 it still runs v5.5 (with temporary storage) until David rebuilds it (`tools/SPACE_SETUP.md`). The site needs
+no server work and no keys.
 
 ## Addresses
 
 | | |
 |---|---|
-| Public page (use this one) | `https://davidsitt-pizmonim-dikduk.hf.space/try` |
+| Public page (use this one) | `https://dikduk.thepizmonim.com/try` (the Mac) |
+| The backup (the Space: v5.5 until rebuilt) | `https://davidsitt-pizmonim-dikduk.hf.space/try` |
 | Open on a pizmon | `…/try?pz=200` |
 | Open on a pizmon **and a line** | `…/try?pz=200&line=3` (1-based line of the site's lyrics for that pizmon) |
 | Open on a Tehillim pasuk | `…/try?th=23&line=1` |
 | Pick which hazzan recording to compare with | `…&rec=200%20Dodi.mp3` (an archive file name; default = the site's main recording `b`) |
-| Health (JSON) | `https://davidsitt-pizmonim-dikduk.hf.space/health` |
+| Health (JSON) | `https://dikduk.thepizmonim.com/health` (the Space's: `…hf.space/health`) |
 
 Pizmon ids and line numbers are the site's own: the checker reads the site's `lyrics.json` (`s[id].l` lines, `t`
 sync events, `b` best recording) from the `holiday` preview URL, so what the site calls line 3 is line 3 here.
@@ -31,22 +41,27 @@ sync events, `b` best recording) from the `holiday` preview URL, so what the sit
 ## Two ways to put it on the site — David wants the second
 
 **A. A link** (five minutes): a button "Check my singing (beta)" on each pizmon page opening `…/try?pz=<id>`
-(or `…/try?pz=<id>&line=<k>`) in a new tab. The visitor sees the checker's own page on the Space.
+(or `…/try?pz=<id>&line=<k>`) in a new tab. The visitor sees the checker's own page on the Mac.
 
 **B. Part of the site itself** (what David asked for): the checker rendered inside a page of thepizmonim.com —
 e.g. `thepizmonim.com/dikduk`, or a panel on each pizmon page — in the site's own fonts and colours. One script and
 one `<div>`; the script draws the whole guided flow (what to sing → pick a line → record → how it went) and talks
-to the brain on the Space over the network (CORS is open). Nothing of Hugging Face is visible to the visitor.
+to the brain over the network (CORS is open): the Mac first, the Space as the backup. Nothing of the servers is
+visible to the visitor.
 
 ```html
-<div id="dikduk" data-dikduk data-api="https://davidsitt-pizmonim-dikduk.hf.space" data-pz="200" data-line="3"></div>
+<div id="dikduk" data-dikduk data-api="https://dikduk.thepizmonim.com https://davidsitt-pizmonim-dikduk.hf.space" data-pz="200" data-line="3"></div>
 <script src="/dikduk/embed.js"></script>
 ```
 
-- Get `embed.js` from `https://davidsitt-pizmonim-dikduk.hf.space/embed.js` (34 KB, no dependencies) and copy it
-  into the site's own files — do not load it live from the Space (when the Space sleeps the script would wait
-  with it). The source of truth is `static/embed.js` in github.com/davidsitt810-ops/dikduk-space; the dikduk
-  chat says when a new version is worth copying over.
+- Get `embed.js` (about 75 KB, no dependencies) from `static/embed.js` in github.com/davidsitt810-ops/dikduk-space
+  (the source of truth) or from `https://dikduk.thepizmonim.com/embed.js`, and copy it into the site's own files —
+  or load it from jsDelivr (below), which follows GitHub main; not live from a checker server (when that server is
+  down the script would be too). The dikduk chat says when a new version is worth copying over.
+- With two servers in `data-api` the embed uses the first (the Mac) when its `/health` answers within 1.5 s, the
+  second only after that or once the first has failed (v6.5.2; before, whichever answered first, so the v5.5 Space
+  could win from some networks). Listing only the Mac is fine too; until the Space is rebuilt it is an older
+  checker (its marks and notes are v5.5's, and it offers no "Ask a hazzan": it does not keep recordings).
 - `data-pz` / `data-th` + `data-line` open it on a text and a line (omit them for the full chooser);
   `data-rec="200 Dodi.mp3"` picks the hazzan recording. Or mount from code:
   `Dikduk.mount(el, {api, pz, line, rec, lyrics, onResult})` — pass the site's already-loaded `lyrics` object to
@@ -55,7 +70,7 @@ to the brain on the Space over the network (CORS is open). Nothing of Hugging Fa
   --dk-fg --dk-mute --dk-accent --dk-good --dk-warn --dk-bad --dk-ink --dk-he --dk-ui`. The site's fonts are
   inherited unless `--dk-he` (Hebrew) / `--dk-ui` are set. Every piece of text is in `Dikduk.strings` (override
   before mounting) — a Hebrew UI is a strings file away.
-- It uses no browser storage and never touches `PZ_JT9` / `PZB9_SRC`. The microphone works because the page is on
+- Its only storage is its own `dk.*` browser keys (above); it never touches `PZ_JT9` / `PZB9_SRC`. The microphone works because the page is on
   the site's own HTTPS origin (no iframe, no `allow` attribute). Tested on a demo page with a different theme and
   fonts: `site_demo.html` in the dikduk chat (screenshot attached to the handoff message).
 - Label it **beta**. Suggested line above it: *"Sing a line into your phone; it tells you which words came through
@@ -77,12 +92,14 @@ implementation of exactly that, and the word-verdict rule (`markOf`) is in it.
   better; vowel notes only on a clean take, and a hint only. It says "not sure" rather than accuse. Two more
   headlines it can give: "I did not hear any singing" (silence, noise) and "I could not make out the words of this
   line" (far from the phone, music, or the wrong text) — both flag nothing.
-- **Speed**: 15–30 s per check. One check at a time on the small machine: two people at once, the second waits.
-  If use grows, David upgrades the Space's hardware in one click (CPU upgrade ≈ $0.03/h; a GPU answers in 2 s).
-- **Sleep**: after 48 idle hours the server sleeps; the first visitor waits about a minute (the page says
-  "Waking the server…"). Normal.
-- **Nothing to configure on the site**: the page updates itself (served from GitHub); server updates mean a
-  15-minute reboot David does, during which the page shows "Server not reachable".
+- **Speed** (Dec 11): on the Mac (its GPU) the ears hear a pasuk in about 0.4 s, and a sung pizmon line takes a few
+  seconds more (Whisper); on the Space (CPU) a check takes 15–30 s. One check at a time on each: two people at once,
+  the second waits.
+- **Sleep**: the Mac does not sleep. The Space sleeps after 48 idle hours (the first visitor then waits about a
+  minute, "Waking the server…"); the repo's watch workflow pings it a few times a day, so it seldom does.
+- **Nothing to configure on the site**: the pages update themselves (served from GitHub); a server update is
+  `mac/update.sh` on the Mac (a restart of 1–3 minutes, during which the embed uses the Space if it is listed) and a
+  Factory rebuild of the Space.
 - **Do not** proxy or copy the page into the site; link to it. Its API (`POST /check`, `GET /lyrics`, `GET /ref`,
   CORS open) exists for a deeper integration later — a site-native page calling the checker — once it has proven
   itself. Ask the dikduk chat for the API note when that day comes.
@@ -104,10 +121,12 @@ button goes and how it looks: yours.
 
 ## Appendix — the brain's API (for a site-written page; `embed.js` is the reference)
 
-Base: `https://davidsitt-pizmonim-dikduk.hf.space`. All JSON, CORS `*`. No keys.
+Base: `https://dikduk.thepizmonim.com` (the Mac; the Space, `https://davidsitt-pizmonim-dikduk.hf.space`, is the
+backup and runs v5.5 until rebuilt). All JSON, CORS `*`. No keys.
 
-- `GET /health` → `{ok, version, ears:{letter_head, vowel_head, tehillim_audio, tehillim_perakim:[…]}, …}`.
-  The first call after a sleep takes up to a minute; show "waking the server…".
+- `GET /health` → `{ok, version, ears:{letter_head, vowel_head, whisper, tehillim_audio, tehillim_perakim:[…]}, storage,
+  reviews, caps, …}`. `caps` (v6.5.2) lists what a server can do beyond v6.5.1 — test it, never `version`. On the
+  Space the first call after a sleep takes up to a minute; show "waking the server…".
 - `GET /lyrics` → the site's `lyrics.json` plus Tehillim entries `t1…t150` in the same shape (`l` lines, `ln` pointed
   lines, `t` sync events per recording, `b` main recording). The site already has its own copy for pizmonim; line
   times come from the sync events exactly as the sing-along does (deciseconds,lineIndex; the next event's time
@@ -124,17 +143,22 @@ Base: `https://davidsitt-pizmonim-dikduk.hf.space`. All JSON, CORS `*`. No keys.
   `skel<.4` or `fit<.2` or `kept<.5` or `pw≥.8`; else fine. One-consonant words are never flagged.
 - **Two servers, the Mac mini first (v4.7; live since Oct 29)**: David's M4 Mac mini runs the same server at home behind a
   Cloudflare Tunnel at `https://dikduk.thepizmonim.com` (on its GPU: ~0.4 s a pasuk; `mac/README_MAC.md` in the repo).
-  A GitHub workflow opens an issue in the repo when it stops answering. The
-  embed takes several servers and uses whichever answers `/health` first, re-asking the others if a check cannot
-  reach the chosen one: `data-api="https://dikduk.thepizmonim.com https://davidsitt-pizmonim-dikduk.hf.space"`
+  A GitHub workflow opens an issue in the repo when it stops answering (best effort: GitHub runs it late, often hours
+  apart). The embed takes several servers: from v6.5.2 it uses the first one listed when its `/health` answers within
+  1.5 s, another one only after that or once the first has failed (before, whichever answered first, so a quick Space
+  could beat a working Mac), re-asking the others if a check cannot reach the chosen one: `data-api="https://dikduk.thepizmonim.com https://davidsitt-pizmonim-dikduk.hf.space"`
   (or `api: [..]` in `mount`). Load the script from a CDN that is up even when a server is not:
   `<script src="https://cdn.jsdelivr.net/gh/davidsitt810-ops/dikduk-space@main/static/embed.js"></script>`
   (jsDelivr caches the branch for up to 12 h; `https://purge.jsdelivr.net/gh/davidsitt810-ops/dikduk-space@main/static/embed.js` refreshes). Until the Mac is up, the single Space URL works as before.
 - **Strict check (v4.8)**: a switch under each result ("Strict check: only what is clearly right counts"). Off by default;
-  `data-strict="1"` (or `strict: true` in `mount`) starts it on, and the person's last choice is remembered (`localStorage`
-  key `dk.strict`, the embed's only storage). On a clear take, "not sure" words become ✕ "not clear"; on an unclear take
-  the marks stay and the summary asks for a clearer recording. `onResult(result, {pid, line, rec, strict})` says which
-  mode was on. Nothing to do on the site unless you want it on by default somewhere (a teacher's page, say).
+  `data-strict="1"` or `data-strict="true"` (also `on` / `yes`; or `strict: true` in `mount`) starts it on. The person's
+  own last choice wins over that: once they switch it, it stays their way on that browser (`localStorage` key
+  `dk.strict`). (Before v6.5.2's embed only `"1"` worked, and the site's setting overrode the person's choice.) On a clear
+  take, "not sure" words become ✕ "not clear"; on an unclear take the marks stay and the summary asks for a clearer
+  recording. `onResult(result, {pid, line, rec, strict})` says which mode was on. Nothing to do on the site unless you
+  want it on by default somewhere (a teacher's page, say) — and then know that its "0.4% of good words marked" is Rabbi
+  Alouf checked against his own recording: on clear takes by other voices it marks about a fifth (the archive's other
+  hazzan, 17 of 86) to a tenth (Israelis reading, 50 of 537) of right words ✕ (the committed exam rows, Dec 11).
 - **v4.9 (on the repo's `next` branch until David merges it)**: for Tehillim lines (pointed text) the result can now
   say "say a short “e” after the ב (shva na)" or "no vowel after the ר — its shva is silent (shva nah)", each with the
   rule in a few words. ע / ח / ת notes end with a "practice ע ›" link to the letter checker; by default it opens the
@@ -159,8 +183,16 @@ Base: `https://davidsitt-pizmonim-dikduk.hf.space`. All JSON, CORS `*`. No keys.
 - New in the result: × on each note (hide it; with a yes the take is sent to `/feedback` for training), "Ask a hazzan to
   listen" (a review queue answered at the checker server's `/hazzan?key=…`; answers show at the top of the checker),
   "The hazzan, then you", the last tries on the line, and "Tune the checker to your voice" (one minute, Tehillim 23).
-- Storage: all of it in the visitor's browser (localStorage keys `dk.*`); nothing needs an account. If the site later
-  has accounts, the reviews' id + token and the voice card are the things worth moving into them.
+- Storage: the visitor's settings, the last tries, the voice card and each question's id + token are kept in the
+  visitor's browser (localStorage keys `dk.*`); nothing needs an account. What the visitor chooses to send is kept on
+  the checker server: with "send it" (`/feedback`) the recording and the note they hid; with "Ask a hazzan" (`/review`)
+  the recording, their question and the contact they type, until the hazzan removes it (an answered question stays, so
+  the person's page can show the answer; a copy already pushed to a GitHub mirror stays there). From v6.5.2 the
+  recording is kept as the server's own 16 kHz wav (no longer the upload as it came, which could be a phone video), the
+  question and contact travel in a request header (out of the server's access log) to a server that reads it there,
+  and both buttons are offered only by a server that keeps recordings on its own disk (`/health` → `reviews` true and
+  `storage.takes` `persistent`: the Mac; the Space only with its `/data` storage).
+  If the site later has accounts, the reviews' id + token and the voice card are the things worth moving into them.
 - Nothing to change on the site for any of this; an older checker server just doesn't offer the new buttons.
 
 ## v5.1 (Nov 1)
@@ -213,6 +245,28 @@ ears, each asked: do the words of THIS line fit this clip better than the words 
   after it.
 - This replaces the short list under v6.3 below (those 32 pizmonim were the first look).
 
+## v6.5.2 (Dec 11) — and v6.5.1 (approved Dec 11)
+
+- **The site's copy of `embed.js` needs copying again** (loaded from jsDelivr `@main`, it updates by itself once
+  merged). No new option, no new string; `Dikduk.version` says `6.52`. What a visitor notices: with two servers listed
+  the Mac is used whenever it answers within 1.5 s; a double tap on Record (or on the voice card's) no longer leaves
+  the microphone on and every later take undecodable; in strict mode a word strict newly marks ✕ keeps its notes and
+  throat colours, and a "not sure" ע/ח is not counted against him where the hazzan's own is not clearly from the
+  throat either; `data-strict` also takes `true` / `on` / `yes`, and the visitor's own last choice wins over it; the
+  live follow-along asks less often on a long take.
+- "Ask a hazzan" and "send it" show only where the server keeps them on its own disk (`/health` `storage.takes`
+  `persistent`: the Mac; the Space as it is does not, so there they hide). Their question and contact go in a request
+  header, out of the server's access log, to a server whose `/health` `caps` lists `meta_header` (v6.5.2); to an
+  older one in the URL as before. The question's private token, when the embed looks for the answer, goes in a header
+  too where `caps` lists `review_token_header` (the recording's link still carries it). Past the server's limits (too
+  many questions waiting, too many from one network, several checks of one visitor waiting) the visitor gets the
+  server's own message.
+- It works with each server as it runs now (the Mac's v6.4, the Space's v5.5) and with v6.5.2: nothing breaks in
+  either order, and a page never asks the version number for these (only `caps`).
+- Server only: v6.5.1 tries the Whisper ear's load again when it fails (the Mac ran a day without it, Dec 9–10);
+  v6.5.2 closes the holes an audit found (uploads must be sound, caps on what anyone can make the server keep or do,
+  a hazzan key of its own; README v6.5.2). Nothing for the site to do.
+
 ## v6.5 (merged Dec 10: David said merge)
 
 Server only — **nothing for the site to do**, `embed.js` is still the file of v6.1, and there is no new string.
@@ -248,7 +302,9 @@ recording and the line's times with every check of a pizmon line, and NO `nikud`
   `gh`: the same in the hazzan's own line, `like`: the word against the hazzan on Whisper's frames. The embed does
   not read it. `wh_err` when Whisper failed on a take (the check is then v6.3's).
 - `/health` → `ears.whisper`: `{size: "small", ...}` once it is loaded (a minute or more after the server's start,
-  the first time longer: it fetches 1 GB), `{size: null, why: ...}` while it is not, or when it is off.
+  the first time longer: it fetches 1 GB), `{size: null, why: ...}` while it is not, or when it is off. In v6.4 a
+  load that failed stays failed until the server restarts (the Mac ran so for a day, Dec 9–10); from v6.5.1 the
+  server tries again for half an hour (`tries`, `again`), and the watch workflow opens an issue when it gave up.
 
 ## v6.3 (merged Dec 9: David said merge)
 

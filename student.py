@@ -25,7 +25,11 @@ EPOCHS, LR, BS = 6, 3e-4, 12
 USUAL = 0.5       # safe3: a confusion in at least half of a vowel's clearly heard slots is his usual way: not learned
 MAX_STUDENTS = 100   # voices one server keeps at most: /check is open to anyone, so a new id stops here. A voice is
                      # about 27 MB (40 takes' features 16, his head 10.5): 2.7 GB at most, and Rabbi Alouf's anchor 117 MB once
-ID_RE = re.compile(r'^[A-Za-z0-9_-]{8,64}$')
+                     # (v6.5.2: that is for 8 s takes; with 37 s takes a voice is ~90 MB, so keep() also leaves 1 GB free)
+IDLE_DAYS = 30      # (v6.5.2) a voice not made, with no take kept for this long, no longer counts toward MAX_STUDENTS
+# (v6.5.2) the first a letter or a digit, so no id is a '_' folder (_anchor's place), and \Z, which a trailing newline
+# does not pass as $ did (audit NS-2: n_students left '_' folders out, and '_x…' ids kept takes past MAX_STUDENTS)
+ID_RE = re.compile(r'\A[A-Za-z0-9][A-Za-z0-9_-]{7,63}\Z')
 VOWELS = 'AEIOU'
 
 def ok_id(sid): return bool(sid) and bool(ID_RE.match(sid))
@@ -52,12 +56,21 @@ class Students:
         try: return json.load(open(p, encoding='utf-8'))
         except Exception: return {}
     def _set_status(self, sid, **kw):
-        st = {**self._status(sid), **kw}; os.makedirs(self.dir(sid), exist_ok=True)
+        # (v6.5.2) never a folder for an id that has none: 100 empty POST /student/use filled MAX_STUDENTS (audit NS-1)
+        st = {**self._status(sid), **kw}
+        if not os.path.isdir(self.dir(sid)): return st
         tmp = os.path.join(self.dir(sid), 'status.json.tmp'); json.dump(st, open(tmp, 'w', encoding='utf-8'), ensure_ascii=False); os.replace(tmp, os.path.join(self.dir(sid), 'status.json'))
         return st
 
     def n_students(self):
-        try: return sum(1 for d in os.listdir(self.root) if not d.startswith('_') and os.path.isdir(os.path.join(self.root, d)))
+        # every folder but Rabbi Alouf's anchor (v6.5.2: not every '_' one, NS-2) that is a voice in use: made (head.pt), or a
+        # take kept in the last IDLE_DAYS (v6.5.2: one clean take under a new id held a place for ever; nothing is removed,
+        # and an idle voice that comes back still has its folder)
+        def used(p):
+            if os.path.exists(os.path.join(p, 'head.pt')): return True
+            try: return time.time() - os.path.getmtime(os.path.join(p, 'items.jsonl')) < IDLE_DAYS * 86400
+            except OSError: return False
+        try: return sum(1 for d in os.listdir(self.root) if d != '_anchor' and os.path.isdir(os.path.join(self.root, d)) and used(os.path.join(self.root, d)))
         except Exception: return 0
 
     def status(self, sid):
@@ -70,15 +83,17 @@ class Students:
                 'room': os.path.isdir(self.dir(sid)) or self.n_students() < MAX_STUDENTS}
 
     # ------------------------------------------------------------------ enrollment
-    def keep(self, sid, h12, nikud, words, take_words, summary):
+    def keep(self, sid, h12, nikud, words, take_words, summary, sha=None):
         """keep one take as his training item when it is clear (the letter head's median >= .7), every word came through,
-           and the line has nikud; -> True when kept. h12: the take's Arabic layer 12 (frames x 1024)"""
+           and the line has nikud; -> True when kept. h12: the take's Arabic layer 12 (frames x 1024); sha: a hash of the
+           take's sound (v6.5.2: a take already kept for him is not kept again)"""
         if not ok_id(sid) or not nikud or h12 is None: return False
         # every word right ('' is a word too short to judge, like יה or הוא: on Faraj's correct reading 44 of 660 clear
         # takes have one, so it does not keep a take out)
         if not summary.get('clean') or summary.get('line_wrong') or summary.get('no_speech') or any(m not in ('ok', '', None) for m in summary.get('marks') or []): return False
         if os.path.exists(os.path.join(self.dir(sid), 'head.pt')): return False   # made: a new enrollment starts with forget
         if not os.path.isdir(self.dir(sid)) and self.n_students() >= MAX_STUDENTS: return False
+        if shutil.disk_usage(self.root).free < (1 << 30): return False   # (v6.5.2) a gigabyte left free, as /submit and /review (NS-2)
         pron = self.pron_of(nikud)
         if not pron or len(pron) != len(words): return False
         y = [self.s2i[c] for c in ' '.join(pron) if c in self.s2i]
@@ -87,11 +102,12 @@ class Students:
         with self.lock:
             items = self._items(sid)
             if len(items) >= N_MAX: return False
+            if sha and any(it.get('sha') == sha for it in items): return False   # (v6.5.2) the same take again (NS-4)
             d = self.dir(sid); os.makedirs(os.path.join(d, 'items'), exist_ok=True); n = len(items)
             sc = np.maximum(np.abs(h12).max(1), 1e-6).astype(np.float32)
             np.savez(os.path.join(d, 'items', f'{n}.npz'), h12q=np.round(h12 / sc[:, None] * 127).astype(np.int8), h12s=sc.astype(np.float16))
             with open(os.path.join(d, 'items.jsonl'), 'a', encoding='utf-8') as f:
-                f.write(json.dumps({'n': n, 'words': list(words), 'pron': pron, 'slots': slots, 'T': int(h12.shape[0]), 't': int(time.time())}, ensure_ascii=False) + '\n')
+                f.write(json.dumps({'n': n, 'words': list(words), 'pron': pron, 'slots': slots, 'T': int(h12.shape[0]), 't': int(time.time()), **({'sha': sha} if sha else {})}, ensure_ascii=False) + '\n')
         return True
 
     # ------------------------------------------------------------------ safe3

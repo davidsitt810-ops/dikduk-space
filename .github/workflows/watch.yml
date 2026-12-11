@@ -1,6 +1,16 @@
-# Down alert: every 15 minutes, ask the home Mac's checker (and the Space) whether it is up.
-# If the Mac does not answer three times in a row, open ONE issue titled "Mac checker is down" — GitHub then emails
-# you and pushes to the GitHub app. When it answers again, the issue gets a comment and is closed (another email).
+# Down alert: ask the home Mac's checker (and the Space) whether it is up. A slow, best-effort check, not a pager: the
+# schedule asks for every 15 minutes, but GitHub starts scheduled runs late and drops most of them — from Nov 7 to
+# Dec 10 it ran a median 7.5 hours apart, with gaps up to 25 hours — so an outage can go unnoticed for most of a day.
+# For a real alert within minutes use an outside monitor (UptimeRobot or the like, free) on
+# https://dikduk.thepizmonim.com/health.
+# If the Mac does not answer 4 times, 45 s apart (the last try 2¼ minutes or more after the first: mac/update.sh's
+# restart takes 1-3, so a routine update seldom raises the alarm; 3 tries 30 s apart spanned only ~100 s), open ONE issue
+# titled "Mac checker is down" — GitHub then emails you and pushes to the GitHub app. When it answers again, the issue
+# gets a comment and is closed (another email).
+# (v6.5.2) Up is not enough: when the Mac answers but its Whisper ear (the fourth ear, on sung lines) failed to load,
+# open ONE issue "Mac checker runs without Whisper" (Dec 9-10 the Mac ran a day so, and every run here said success).
+# Not while it is still loading or trying again (v6.5.1 tries for half an hour), nor when it is switched off
+# (DK_WHISPER=off); closed when the ear is loaded.
 # Nothing here can change the server; it only reads /health. (Run it by hand: Actions → watch → Run workflow.)
 name: watch
 on:
@@ -11,36 +21,62 @@ concurrency: {group: watch, cancel-in-progress: false}
 jobs:
   health:
     runs-on: ubuntu-latest
-    timeout-minutes: 6
+    timeout-minutes: 10
     env:
       MAC: https://dikduk.thepizmonim.com/health
       SPACE: https://davidsitt-pizmonim-dikduk.hf.space/health
       TITLE: Mac checker is down
+      TITLE_WH: Mac checker runs without Whisper
       GH_TOKEN: ${{ github.token }}
       GH_REPO: ${{ github.repository }}
     steps:
-      - name: ask the Mac (3 tries, 30 s apart)
+      - name: ask the Mac (4 tries, 45 s apart)
         id: mac
         run: |
-          for i in 1 2 3; do
+          for i in 1 2 3 4; do
             if body="$(curl -fsS -m 20 "$MAC")" && echo "$body" | grep -q '"ok":true'; then
-              echo "up=1" >> "$GITHUB_OUTPUT"; echo "up: $(echo "$body" | head -c 120)"; exit 0
+              echo "up=1" >> "$GITHUB_OUTPUT"; echo "up: $(echo "$body" | head -c 120)"
+              # Whisper: 'size' when loaded; else 'why' — 'loading', 'off', or the error of a load that failed ('again' while v6.5.1+ tries once more)
+              w="$(echo "$body" | jq -c '.ears.whisper // {}' 2>/dev/null || echo '{}')"; echo "whisper: $w"
+              echo "wsize=$(echo "$w" | jq -r '.size // empty' 2>/dev/null)" >> "$GITHUB_OUTPUT"
+              echo "wfail=$(echo "$w" | jq -r 'select(.size == null and (.why // "loading") != "loading" and .why != "off" and (.again // false) != true) | .why' 2>/dev/null | tr -d '\r\n' | head -c 300)" >> "$GITHUB_OUTPUT"
+              exit 0
             fi
-            echo "try $i: no answer"; sleep 30
+            echo "try $i: no answer"; [ "$i" = 4 ] || sleep 45
           done
           echo "up=0" >> "$GITHUB_OUTPUT"
-      - name: ask the Space (for the record; it is the fallback)
+      - name: ask the Space (for the record; a v5.5 backup until it is rebuilt)
         run: curl -fsS -m 60 "$SPACE" | head -c 120 || echo "the Space did not answer (it may be asleep or rebuilding)"
-      - name: open or close the alert
+      - name: open or close the alerts
+        env:
+          UP: ${{ steps.mac.outputs.up }}
+          WSIZE: ${{ steps.mac.outputs.wsize }}
+          WFAIL: ${{ steps.mac.outputs.wfail }}
         run: |
-          open="$(gh issue list --state open --search "in:title \"$TITLE\"" --json number --jq '.[0].number // empty')"
-          if [ "${{ steps.mac.outputs.up }}" = 1 ]; then
-            if [ -n "$open" ]; then gh issue comment "$open" --body "Back up at $(date -u '+%Y-%m-%d %H:%M UTC')."; gh issue close "$open"; fi
+          now="$(date -u '+%Y-%m-%d %H:%M UTC')"
+          open_of() { gh issue list --state open --search "in:title \"$1\"" --json number,title --jq ".[] | select(.title == \"$1\") | .number" | head -1; }
+          open="$(open_of "$TITLE")"; owh="$(open_of "$TITLE_WH")"
+          if [ "$UP" = 1 ]; then
+            if [ -n "$open" ]; then gh issue comment "$open" --body "Back up at $now."; gh issue close "$open"; fi
           elif [ -z "$open" ]; then
             gh issue create --title "$TITLE" --body "$(printf '%s\n\n%s\n%s\n%s\n%s' \
-              "https://dikduk.thepizmonim.com did not answer at $(date -u '+%Y-%m-%d %H:%M UTC'). The site falls back to the Space meanwhile." \
+              "https://dikduk.thepizmonim.com did not answer at $now. A site that lists the Space second falls back to it meanwhile (a v5.5 backup until it is rebuilt)." \
               "What to check on the Mac mini:" \
               "1. Is it on and online? (power cut, Wi-Fi, Canopy)" \
               "2. Terminal: curl http://127.0.0.1:7860/health — if that answers, the tunnel is the problem: sudo tail -30 /Library/Logs/dikduk-tunnel.log" \
               "3. If it does not: tail -30 ~/dikduk/logs/server.log")"
           else echo "still down; alert #$open already open"; fi
+          # (v6.5.2) Whisper, only when the Mac answered
+          if [ "$UP" = 1 ] && [ -n "$WFAIL" ]; then
+            if [ -z "$owh" ]; then
+              gh issue create --title "$TITLE_WH" --body "$(printf '%s\n%s\n\n%s\n%s\n%s\n%s' \
+                "https://dikduk.thepizmonim.com is up, but its Whisper ear did not load (at $now): sung lines are rated without it, as v6.3 rated them." \
+                "/health ears.whisper.why: $WFAIL" \
+                "What to do on the Mac mini (Terminal):" \
+                "1. See where it stands: ~/dikduk/venv/bin/python ~/dikduk/app/mac/ears.py" \
+                "2. Run bash ~/dikduk/app/mac/update.sh again: it restarts the server, and the model's fetch goes on where it stopped (v6.5.1 also tries again by itself for half an hour)." \
+                "3. If it still fails: tail -50 ~/dikduk/logs/server.log (and see mac/README_MAC.md)")"
+            else echo "still without Whisper; alert #$owh already open"; fi
+          elif [ "$UP" = 1 ] && [ -n "$WSIZE" ] && [ -n "$owh" ]; then
+            gh issue comment "$owh" --body "Whisper loaded ($WSIZE) at $now."; gh issue close "$owh"
+          fi
