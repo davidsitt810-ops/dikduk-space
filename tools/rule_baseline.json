@@ -7,6 +7,11 @@
    "right": {
     "ok": 656
    },
+   "strict_on": 80,
+   "strict_right": {
+    "ok": 656
+   },
+   "strict_wrong": {},
    "takes": 80,
    "vclean": 80,
    "wrong": {}
@@ -18,6 +23,16 @@
    "right": {
     "ok": 571,
     "unsure": 5
+   },
+   "strict_on": 78,
+   "strict_right": {
+    "off": 4,
+    "ok": 571,
+    "unsure": 1
+   },
+   "strict_wrong": {
+    "off": 78,
+    "unsure": 2
    },
    "takes": 80,
    "vclean": 78,
@@ -33,6 +48,14 @@
    "right": {
     "ok": 482
    },
+   "strict_on": 70,
+   "strict_right": {
+    "ok": 482
+   },
+   "strict_wrong": {
+    "off": 155,
+    "ok": 1
+   },
    "takes": 78,
    "vclean": 70,
    "wrong": {
@@ -45,6 +68,13 @@
    "clean": 1,
    "line_wrong": 0,
    "right": {},
+   "strict_on": 1,
+   "strict_right": {},
+   "strict_wrong": {
+    "off": 29,
+    "ok": 71,
+    "unsure": 537
+   },
    "takes": 79,
    "vclean": 1,
    "wrong": {
@@ -59,6 +89,14 @@
    "line_wrong": 0,
    "right": {
     "ok": 576
+   },
+   "strict_on": 80,
+   "strict_right": {
+    "ok": 576
+   },
+   "strict_wrong": {
+    "off": 77,
+    "ok": 3
    },
    "takes": 80,
    "vclean": 80,
@@ -77,6 +115,11 @@
    "right": {
     "ok": 656
    },
+   "strict_on": 80,
+   "strict_right": {
+    "ok": 656
+   },
+   "strict_wrong": {},
    "takes": 80,
    "vclean": 80,
    "wrong": {}
@@ -88,6 +131,15 @@
    "right": {
     "ok": 574,
     "unsure": 2
+   },
+   "strict_on": 78,
+   "strict_right": {
+    "off": 1,
+    "ok": 574,
+    "unsure": 1
+   },
+   "strict_wrong": {
+    "off": 80
    },
    "takes": 80,
    "vclean": 78,
@@ -103,6 +155,14 @@
    "right": {
     "ok": 482
    },
+   "strict_on": 70,
+   "strict_right": {
+    "ok": 482
+   },
+   "strict_wrong": {
+    "off": 153,
+    "ok": 3
+   },
    "takes": 78,
    "vclean": 70,
    "wrong": {
@@ -115,6 +175,13 @@
    "clean": 1,
    "line_wrong": 0,
    "right": {},
+   "strict_on": 1,
+   "strict_right": {},
+   "strict_wrong": {
+    "off": 4,
+    "ok": 87,
+    "unsure": 546
+   },
    "takes": 79,
    "vclean": 1,
    "wrong": {
@@ -129,6 +196,14 @@
    "line_wrong": 0,
    "right": {
     "ok": 576
+   },
+   "strict_on": 80,
+   "strict_right": {
+    "ok": 576
+   },
+   "strict_wrong": {
+    "off": 76,
+    "ok": 4
    },
    "takes": 80,
    "vclean": 80,
@@ -147,6 +222,11 @@
    "right": {
     "ok": 656
    },
+   "strict_on": 80,
+   "strict_right": {
+    "ok": 656
+   },
+   "strict_wrong": {},
    "takes": 80,
    "vclean": 80,
    "wrong": {}
@@ -158,6 +238,15 @@
    "right": {
     "ok": 572,
     "unsure": 4
+   },
+   "strict_on": 78,
+   "strict_right": {
+    "off": 4,
+    "ok": 572
+   },
+   "strict_wrong": {
+    "off": 79,
+    "unsure": 1
    },
    "takes": 80,
    "vclean": 78,
@@ -174,6 +263,16 @@
     "ok": 481,
     "unsure": 1
    },
+   "strict_on": 71,
+   "strict_right": {
+    "off": 1,
+    "ok": 481
+   },
+   "strict_wrong": {
+    "off": 154,
+    "ok": 1,
+    "unsure": 1
+   },
    "takes": 78,
    "vclean": 71,
    "wrong": {
@@ -187,6 +286,12 @@
    "clean": 1,
    "line_wrong": 79,
    "right": {},
+   "strict_on": 1,
+   "strict_right": {},
+   "strict_wrong": {
+    "off": 81,
+    "unsure": 556
+   },
    "takes": 79,
    "vclean": 1,
    "wrong": {
@@ -200,6 +305,14 @@
    "line_wrong": 0,
    "right": {
     "ok": 576
+   },
+   "strict_on": 80,
+   "strict_right": {
+    "ok": 576
+   },
+   "strict_wrong": {
+    "off": 77,
+    "ok": 3
    },
    "takes": 80,
    "vclean": 80,
@@ -218,6 +331,11 @@
    "right": {
     "ok": 656
    },
+   "strict_on": 80,
+   "strict_right": {
+    "ok": 656
+   },
+   "strict_wrong": {},
    "takes": 80,
    "vclean": 80,
    "wrong": {}
@@ -229,6 +347,14 @@
    "right": {
     "ok": 574,
     "unsure": 2
+   },
+   "strict_on": 78,
+   "strict_right": {
+    "off": 2,
+    "ok": 574
+   },
+   "strict_wrong": {
+    "off": 80
    },
    "takes": 80,
    "vclean": 78,
@@ -244,6 +370,14 @@
    "right": {
     "ok": 482
    },
+   "strict_on": 71,
+   "strict_right": {
+    "ok": 482
+   },
+   "strict_wrong": {
+    "off": 153,
+    "ok": 3
+   },
    "takes": 78,
    "vclean": 71,
    "wrong": {
@@ -256,6 +390,12 @@
    "clean": 1,
    "line_wrong": 79,
    "right": {},
+   "strict_on": 1,
+   "strict_right": {},
+   "strict_wrong": {
+    "off": 9,
+    "unsure": 628
+   },
    "takes": 79,
    "vclean": 1,
    "wrong": {
@@ -269,6 +409,14 @@
    "line_wrong": 0,
    "right": {
     "ok": 576
+   },
+   "strict_on": 80,
+   "strict_right": {
+    "ok": 576
+   },
+   "strict_wrong": {
+    "off": 77,
+    "ok": 3
    },
    "takes": 80,
    "vclean": 80,
@@ -289,6 +437,13 @@
     "ok": 235,
     "unsure": 274
    },
+   "strict_on": 16,
+   "strict_right": {
+    "off": 22,
+    "ok": 235,
+    "unsure": 261
+   },
+   "strict_wrong": {},
    "takes": 98,
    "vclean": 25,
    "wrong": {}
@@ -301,6 +456,16 @@
     "off": 1,
     "ok": 36,
     "unsure": 27
+   },
+   "strict_on": 1,
+   "strict_right": {
+    "off": 2,
+    "ok": 36,
+    "unsure": 26
+   },
+   "strict_wrong": {
+    "off": 4,
+    "unsure": 11
    },
    "takes": 15,
    "vclean": 5,
@@ -317,6 +482,17 @@
     "ok": 30,
     "unsure": 19
    },
+   "strict_on": 4,
+   "strict_right": {
+    "off": 1,
+    "ok": 30,
+    "unsure": 18
+   },
+   "strict_wrong": {
+    "off": 16,
+    "ok": 2,
+    "unsure": 12
+   },
    "takes": 15,
    "vclean": 5,
    "wrong": {
@@ -330,6 +506,13 @@
    "clean": 0,
    "line_wrong": 9,
    "right": {},
+   "strict_on": 0,
+   "strict_right": {},
+   "strict_wrong": {
+    "off": 16,
+    "ok": 34,
+    "unsure": 330
+   },
    "takes": 72,
    "vclean": 0,
    "wrong": {
@@ -348,6 +531,13 @@
     "ok": 320,
     "unsure": 198
    },
+   "strict_on": 16,
+   "strict_right": {
+    "off": 7,
+    "ok": 320,
+    "unsure": 191
+   },
+   "strict_wrong": {},
    "takes": 98,
    "vclean": 25,
    "wrong": {}
@@ -359,6 +549,17 @@
    "right": {
     "ok": 48,
     "unsure": 16
+   },
+   "strict_on": 1,
+   "strict_right": {
+    "off": 1,
+    "ok": 48,
+    "unsure": 15
+   },
+   "strict_wrong": {
+    "off": 1,
+    "ok": 1,
+    "unsure": 13
    },
    "takes": 15,
    "vclean": 5,
@@ -375,6 +576,17 @@
     "ok": 41,
     "unsure": 8
    },
+   "strict_on": 4,
+   "strict_right": {
+    "off": 1,
+    "ok": 41,
+    "unsure": 7
+   },
+   "strict_wrong": {
+    "off": 14,
+    "ok": 7,
+    "unsure": 9
+   },
    "takes": 15,
    "vclean": 5,
    "wrong": {
@@ -388,6 +600,13 @@
    "clean": 0,
    "line_wrong": 9,
    "right": {},
+   "strict_on": 0,
+   "strict_right": {},
+   "strict_wrong": {
+    "off": 2,
+    "ok": 39,
+    "unsure": 339
+   },
    "takes": 72,
    "vclean": 0,
    "wrong": {
@@ -407,6 +626,13 @@
     "ok": 2438,
     "unsure": 703
    },
+   "strict_on": 36,
+   "strict_right": {
+    "off": 101,
+    "ok": 2438,
+    "unsure": 664
+   },
+   "strict_wrong": {},
    "takes": 199,
    "vclean": 63,
    "wrong": {}
@@ -419,6 +645,16 @@
     "off": 56,
     "ok": 2166,
     "unsure": 782
+   },
+   "strict_on": 16,
+   "strict_right": {
+    "off": 76,
+    "ok": 2166,
+    "unsure": 762
+   },
+   "strict_wrong": {
+    "off": 94,
+    "unsure": 105
    },
    "takes": 199,
    "vclean": 22,
@@ -436,6 +672,17 @@
     "ok": 2089,
     "unsure": 660
    },
+   "strict_on": 22,
+   "strict_right": {
+    "off": 54,
+    "ok": 2089,
+    "unsure": 636
+   },
+   "strict_wrong": {
+    "off": 276,
+    "ok": 19,
+    "unsure": 97
+   },
    "takes": 196,
    "vclean": 27,
    "wrong": {
@@ -449,6 +696,13 @@
    "clean": 0,
    "line_wrong": 153,
    "right": {},
+   "strict_on": 0,
+   "strict_right": {},
+   "strict_wrong": {
+    "off": 426,
+    "ok": 82,
+    "unsure": 2726
+   },
    "takes": 199,
    "vclean": 0,
    "wrong": {
@@ -468,6 +722,13 @@
     "ok": 2716,
     "unsure": 483
    },
+   "strict_on": 36,
+   "strict_right": {
+    "off": 35,
+    "ok": 2716,
+    "unsure": 452
+   },
+   "strict_wrong": {},
    "takes": 199,
    "vclean": 63,
    "wrong": {}
@@ -480,6 +741,17 @@
     "off": 5,
     "ok": 2459,
     "unsure": 540
+   },
+   "strict_on": 16,
+   "strict_right": {
+    "off": 20,
+    "ok": 2459,
+    "unsure": 525
+   },
+   "strict_wrong": {
+    "off": 19,
+    "ok": 4,
+    "unsure": 176
    },
    "takes": 199,
    "vclean": 22,
@@ -498,6 +770,17 @@
     "ok": 2369,
     "unsure": 407
    },
+   "strict_on": 22,
+   "strict_right": {
+    "off": 19,
+    "ok": 2369,
+    "unsure": 391
+   },
+   "strict_wrong": {
+    "off": 263,
+    "ok": 36,
+    "unsure": 93
+   },
    "takes": 196,
    "vclean": 27,
    "wrong": {
@@ -511,6 +794,12 @@
    "clean": 0,
    "line_wrong": 153,
    "right": {},
+   "strict_on": 0,
+   "strict_right": {},
+   "strict_wrong": {
+    "ok": 94,
+    "unsure": 3140
+   },
    "takes": 199,
    "vclean": 0,
    "wrong": {
@@ -529,6 +818,13 @@
     "ok": 851,
     "unsure": 413
    },
+   "strict_on": 2,
+   "strict_right": {
+    "off": 10,
+    "ok": 851,
+    "unsure": 410
+   },
+   "strict_wrong": {},
    "takes": 80,
    "vclean": 3,
    "wrong": {}
@@ -541,6 +837,16 @@
     "off": 4,
     "ok": 734,
     "unsure": 453
+   },
+   "strict_on": 1,
+   "strict_right": {
+    "off": 5,
+    "ok": 734,
+    "unsure": 452
+   },
+   "strict_wrong": {
+    "off": 27,
+    "unsure": 53
    },
    "takes": 80,
    "vclean": 1,
@@ -558,6 +864,17 @@
     "ok": 730,
     "unsure": 369
    },
+   "strict_on": 1,
+   "strict_right": {
+    "off": 7,
+    "ok": 730,
+    "unsure": 367
+   },
+   "strict_wrong": {
+    "off": 60,
+    "ok": 9,
+    "unsure": 89
+   },
    "takes": 79,
    "vclean": 1,
    "wrong": {
@@ -571,6 +888,13 @@
    "clean": 0,
    "line_wrong": 23,
    "right": {},
+   "strict_on": 0,
+   "strict_right": {},
+   "strict_wrong": {
+    "off": 81,
+    "ok": 75,
+    "unsure": 1059
+   },
    "takes": 78,
    "vclean": 0,
    "wrong": {
@@ -590,6 +914,13 @@
     "ok": 1064,
     "unsure": 205
    },
+   "strict_on": 2,
+   "strict_right": {
+    "off": 3,
+    "ok": 1064,
+    "unsure": 204
+   },
+   "strict_wrong": {},
    "takes": 80,
    "vclean": 3,
    "wrong": {}
@@ -601,6 +932,16 @@
    "right": {
     "ok": 967,
     "unsure": 224
+   },
+   "strict_on": 1,
+   "strict_right": {
+    "off": 2,
+    "ok": 967,
+    "unsure": 222
+   },
+   "strict_wrong": {
+    "off": 1,
+    "unsure": 79
    },
    "takes": 80,
    "vclean": 1,
@@ -616,6 +957,16 @@
     "ok": 918,
     "unsure": 186
    },
+   "strict_on": 1,
+   "strict_right": {
+    "ok": 918,
+    "unsure": 186
+   },
+   "strict_wrong": {
+    "off": 51,
+    "ok": 31,
+    "unsure": 76
+   },
    "takes": 79,
    "vclean": 1,
    "wrong": {
@@ -629,6 +980,12 @@
    "clean": 0,
    "line_wrong": 23,
    "right": {},
+   "strict_on": 0,
+   "strict_right": {},
+   "strict_wrong": {
+    "ok": 86,
+    "unsure": 1129
+   },
    "takes": 78,
    "vclean": 0,
    "wrong": {
@@ -647,6 +1004,13 @@
     "ok": 991,
     "unsure": 265
    },
+   "strict_on": 15,
+   "strict_right": {
+    "off": 34,
+    "ok": 991,
+    "unsure": 246
+   },
+   "strict_wrong": {},
    "takes": 80,
    "vclean": 30,
    "wrong": {}
@@ -659,6 +1023,16 @@
     "off": 16,
     "ok": 866,
     "unsure": 309
+   },
+   "strict_on": 7,
+   "strict_right": {
+    "off": 28,
+    "ok": 866,
+    "unsure": 297
+   },
+   "strict_wrong": {
+    "off": 37,
+    "unsure": 43
    },
    "takes": 80,
    "vclean": 9,
@@ -676,6 +1050,17 @@
     "ok": 853,
     "unsure": 239
    },
+   "strict_on": 10,
+   "strict_right": {
+    "off": 17,
+    "ok": 853,
+    "unsure": 234
+   },
+   "strict_wrong": {
+    "off": 118,
+    "ok": 4,
+    "unsure": 36
+   },
    "takes": 79,
    "vclean": 13,
    "wrong": {
@@ -689,6 +1074,13 @@
    "clean": 0,
    "line_wrong": 60,
    "right": {},
+   "strict_on": 0,
+   "strict_right": {},
+   "strict_wrong": {
+    "off": 153,
+    "ok": 46,
+    "unsure": 1016
+   },
    "takes": 78,
    "vclean": 2,
    "wrong": {
@@ -708,6 +1100,13 @@
     "ok": 1105,
     "unsure": 164
    },
+   "strict_on": 15,
+   "strict_right": {
+    "off": 16,
+    "ok": 1105,
+    "unsure": 150
+   },
+   "strict_wrong": {},
    "takes": 80,
    "vclean": 30,
    "wrong": {}
@@ -720,6 +1119,17 @@
     "off": 4,
     "ok": 999,
     "unsure": 188
+   },
+   "strict_on": 7,
+   "strict_right": {
+    "off": 12,
+    "ok": 999,
+    "unsure": 180
+   },
+   "strict_wrong": {
+    "off": 9,
+    "ok": 1,
+    "unsure": 70
    },
    "takes": 80,
    "vclean": 9,
@@ -737,6 +1147,17 @@
     "ok": 957,
     "unsure": 147
    },
+   "strict_on": 10,
+   "strict_right": {
+    "off": 6,
+    "ok": 957,
+    "unsure": 141
+   },
+   "strict_wrong": {
+    "off": 114,
+    "ok": 13,
+    "unsure": 31
+   },
    "takes": 79,
    "vclean": 13,
    "wrong": {
@@ -750,6 +1171,12 @@
    "clean": 0,
    "line_wrong": 60,
    "right": {},
+   "strict_on": 0,
+   "strict_right": {},
+   "strict_wrong": {
+    "ok": 52,
+    "unsure": 1163
+   },
    "takes": 78,
    "vclean": 2,
    "wrong": {
@@ -767,6 +1194,12 @@
     "ok": 535,
     "unsure": 2
    },
+   "strict_on": 70,
+   "strict_right": {
+    "off": 2,
+    "ok": 535
+   },
+   "strict_wrong": {},
    "takes": 70,
    "vclean": 70,
    "wrong": {}
@@ -778,6 +1211,15 @@
    "right": {
     "ok": 453,
     "unsure": 7
+   },
+   "strict_on": 66,
+   "strict_right": {
+    "off": 7,
+    "ok": 453
+   },
+   "strict_wrong": {
+    "off": 67,
+    "unsure": 2
    },
    "takes": 69,
    "vclean": 66,
@@ -794,6 +1236,17 @@
     "ok": 382,
     "unsure": 4
    },
+   "strict_on": 62,
+   "strict_right": {
+    "off": 2,
+    "ok": 382,
+    "unsure": 2
+   },
+   "strict_wrong": {
+    "off": 130,
+    "ok": 1,
+    "unsure": 5
+   },
    "takes": 68,
    "vclean": 62,
    "wrong": {
@@ -807,6 +1260,12 @@
    "clean": 0,
    "line_wrong": 70,
    "right": {},
+   "strict_on": 0,
+   "strict_right": {},
+   "strict_wrong": {
+    "off": 65,
+    "unsure": 474
+   },
    "takes": 70,
    "vclean": 0,
    "wrong": {
@@ -820,6 +1279,16 @@
    "line_wrong": 0,
    "right": {
     "ok": 464,
+    "unsure": 3
+   },
+   "strict_on": 67,
+   "strict_right": {
+    "off": 3,
+    "ok": 464
+   },
+   "strict_wrong": {
+    "off": 62,
+    "ok": 5,
     "unsure": 3
    },
    "takes": 70,
@@ -839,6 +1308,11 @@
    "right": {
     "ok": 537
    },
+   "strict_on": 70,
+   "strict_right": {
+    "ok": 537
+   },
+   "strict_wrong": {},
    "takes": 70,
    "vclean": 70,
    "wrong": {}
@@ -850,6 +1324,14 @@
    "right": {
     "ok": 454,
     "unsure": 6
+   },
+   "strict_on": 66,
+   "strict_right": {
+    "off": 6,
+    "ok": 454
+   },
+   "strict_wrong": {
+    "off": 69
    },
    "takes": 69,
    "vclean": 66,
@@ -866,6 +1348,16 @@
     "ok": 385,
     "unsure": 1
    },
+   "strict_on": 62,
+   "strict_right": {
+    "off": 1,
+    "ok": 385
+   },
+   "strict_wrong": {
+    "off": 131,
+    "ok": 3,
+    "unsure": 2
+   },
    "takes": 68,
    "vclean": 62,
    "wrong": {
@@ -879,6 +1371,11 @@
    "clean": 0,
    "line_wrong": 70,
    "right": {},
+   "strict_on": 0,
+   "strict_right": {},
+   "strict_wrong": {
+    "unsure": 539
+   },
    "takes": 70,
    "vclean": 0,
    "wrong": {
@@ -891,6 +1388,16 @@
    "line_wrong": 0,
    "right": {
     "ok": 466,
+    "unsure": 1
+   },
+   "strict_on": 67,
+   "strict_right": {
+    "off": 1,
+    "ok": 466
+   },
+   "strict_wrong": {
+    "off": 64,
+    "ok": 5,
     "unsure": 1
    },
    "takes": 70,
@@ -912,6 +1419,17 @@
     "ok": 220,
     "unsure": 296
    },
+   "strict_on": 3,
+   "strict_right": {
+    "off": 8,
+    "ok": 220,
+    "unsure": 295
+   },
+   "strict_wrong": {
+    "off": 24,
+    "ok": 5,
+    "unsure": 120
+   },
    "takes": 149,
    "vclean": 11,
    "wrong": {
@@ -929,6 +1447,13 @@
     "ok": 297,
     "unsure": 366
    },
+   "strict_on": 20,
+   "strict_right": {
+    "off": 26,
+    "ok": 297,
+    "unsure": 354
+   },
+   "strict_wrong": {},
    "takes": 151,
    "vclean": 34,
    "wrong": {}
@@ -941,6 +1466,17 @@
     "off": 8,
     "ok": 172,
     "unsure": 336
+   },
+   "strict_on": 5,
+   "strict_right": {
+    "off": 12,
+    "ok": 172,
+    "unsure": 332
+   },
+   "strict_wrong": {
+    "off": 22,
+    "ok": 10,
+    "unsure": 103
    },
    "takes": 138,
    "vclean": 8,
@@ -955,6 +1491,13 @@
    "clean": 1,
    "line_wrong": 27,
    "right": {},
+   "strict_on": 1,
+   "strict_right": {},
+   "strict_wrong": {
+    "off": 31,
+    "ok": 46,
+    "unsure": 620
+   },
    "takes": 150,
    "vclean": 1,
    "wrong": {
@@ -974,6 +1517,17 @@
     "ok": 343,
     "unsure": 179
    },
+   "strict_on": 3,
+   "strict_right": {
+    "off": 1,
+    "ok": 343,
+    "unsure": 179
+   },
+   "strict_wrong": {
+    "off": 13,
+    "ok": 14,
+    "unsure": 122
+   },
    "takes": 149,
    "vclean": 11,
    "wrong": {
@@ -991,6 +1545,13 @@
     "ok": 479,
     "unsure": 193
    },
+   "strict_on": 20,
+   "strict_right": {
+    "off": 10,
+    "ok": 479,
+    "unsure": 188
+   },
+   "strict_wrong": {},
    "takes": 151,
    "vclean": 34,
    "wrong": {}
@@ -1003,6 +1564,17 @@
     "off": 4,
     "ok": 313,
     "unsure": 199
+   },
+   "strict_on": 5,
+   "strict_right": {
+    "off": 6,
+    "ok": 313,
+    "unsure": 197
+   },
+   "strict_wrong": {
+    "off": 19,
+    "ok": 14,
+    "unsure": 102
    },
    "takes": 138,
    "vclean": 8,
@@ -1017,6 +1589,13 @@
    "clean": 1,
    "line_wrong": 27,
    "right": {},
+   "strict_on": 1,
+   "strict_right": {},
+   "strict_wrong": {
+    "off": 2,
+    "ok": 57,
+    "unsure": 638
+   },
    "takes": 150,
    "vclean": 1,
    "wrong": {
@@ -1036,6 +1615,17 @@
     "ok": 220,
     "unsure": 296
    },
+   "strict_on": 3,
+   "strict_right": {
+    "off": 8,
+    "ok": 220,
+    "unsure": 295
+   },
+   "strict_wrong": {
+    "off": 24,
+    "ok": 5,
+    "unsure": 120
+   },
    "takes": 149,
    "vclean": 11,
    "wrong": {
@@ -1053,6 +1643,13 @@
     "ok": 297,
     "unsure": 366
    },
+   "strict_on": 20,
+   "strict_right": {
+    "off": 26,
+    "ok": 297,
+    "unsure": 354
+   },
+   "strict_wrong": {},
    "takes": 151,
    "vclean": 34,
    "wrong": {}
@@ -1065,6 +1662,17 @@
     "off": 8,
     "ok": 172,
     "unsure": 336
+   },
+   "strict_on": 5,
+   "strict_right": {
+    "off": 12,
+    "ok": 172,
+    "unsure": 332
+   },
+   "strict_wrong": {
+    "off": 22,
+    "ok": 10,
+    "unsure": 103
    },
    "takes": 138,
    "vclean": 8,
@@ -1079,6 +1687,13 @@
    "clean": 1,
    "line_wrong": 27,
    "right": {},
+   "strict_on": 1,
+   "strict_right": {},
+   "strict_wrong": {
+    "off": 31,
+    "ok": 46,
+    "unsure": 620
+   },
    "takes": 150,
    "vclean": 1,
    "wrong": {
@@ -1098,6 +1713,17 @@
     "ok": 408,
     "unsure": 114
    },
+   "strict_on": 3,
+   "strict_right": {
+    "off": 1,
+    "ok": 408,
+    "unsure": 114
+   },
+   "strict_wrong": {
+    "off": 12,
+    "ok": 20,
+    "unsure": 117
+   },
    "takes": 149,
    "vclean": 11,
    "wrong": {
@@ -1115,6 +1741,13 @@
     "ok": 568,
     "unsure": 106
    },
+   "strict_on": 20,
+   "strict_right": {
+    "off": 6,
+    "ok": 568,
+    "unsure": 103
+   },
+   "strict_wrong": {},
    "takes": 151,
    "vclean": 34,
    "wrong": {}
@@ -1127,6 +1760,17 @@
     "off": 4,
     "ok": 389,
     "unsure": 123
+   },
+   "strict_on": 5,
+   "strict_right": {
+    "off": 6,
+    "ok": 389,
+    "unsure": 121
+   },
+   "strict_wrong": {
+    "off": 19,
+    "ok": 22,
+    "unsure": 94
    },
    "takes": 138,
    "vclean": 8,
@@ -1141,6 +1785,13 @@
    "clean": 1,
    "line_wrong": 27,
    "right": {},
+   "strict_on": 1,
+   "strict_right": {},
+   "strict_wrong": {
+    "off": 2,
+    "ok": 59,
+    "unsure": 636
+   },
    "takes": 150,
    "vclean": 1,
    "wrong": {
@@ -1160,6 +1811,17 @@
     "ok": 371,
     "unsure": 150
    },
+   "strict_on": 3,
+   "strict_right": {
+    "off": 2,
+    "ok": 371,
+    "unsure": 150
+   },
+   "strict_wrong": {
+    "off": 11,
+    "ok": 17,
+    "unsure": 121
+   },
    "takes": 149,
    "vclean": 11,
    "wrong": {
@@ -1177,6 +1839,13 @@
     "ok": 543,
     "unsure": 129
    },
+   "strict_on": 20,
+   "strict_right": {
+    "off": 10,
+    "ok": 543,
+    "unsure": 124
+   },
+   "strict_wrong": {},
    "takes": 151,
    "vclean": 34,
    "wrong": {}
@@ -1189,6 +1858,17 @@
     "off": 6,
     "ok": 356,
     "unsure": 154
+   },
+   "strict_on": 5,
+   "strict_right": {
+    "off": 6,
+    "ok": 356,
+    "unsure": 154
+   },
+   "strict_wrong": {
+    "off": 17,
+    "ok": 17,
+    "unsure": 101
    },
    "takes": 138,
    "vclean": 8,
@@ -1203,6 +1883,13 @@
    "clean": 1,
    "line_wrong": 27,
    "right": {},
+   "strict_on": 1,
+   "strict_right": {},
+   "strict_wrong": {
+    "off": 2,
+    "ok": 56,
+    "unsure": 639
+   },
    "takes": 150,
    "vclean": 1,
    "wrong": {

@@ -176,8 +176,11 @@ def marks_of(TW, F, gap, clean, rival=None):
 
 def strict_of(marks, why, clean, cant_hear):
     """the strict check (the page's switch): on a clean take every 'not sure' word counts as not clearly right.
-       Rabbi Alouf's exam: wrong words caught 76% -> 89%, good words marked 0 -> 0.4%. On an unclear take nothing
-       changes — there it would mark a fifth of the good words — and the page asks for a clearer take instead.
+       Rabbi Alouf's exam (his takes checked against his own recording): wrong words caught 76% -> 89%, good words
+       marked 0 -> 0.4%. That 0.4% is his voice only: on clean takes by other voices the committed rows give 4 -> 17
+       of 86 good words marked (20%, the archive) and 11 -> 50 of 537 (9.3%, Israelis reading); without the clean-take
+       requirement it would mark 167 of the archive's 528 good words (32%; 167 of the 383 on takes the head can hear,
+       44%). (This rule since v5.6; on Nov 1 v5.2's gave 18, 51 and 168: LAB_NOTES §28.) So only on a clean take: on an unclear one nothing changes and the page asks for a clearer take instead.
        -> (marks, why, on). Kept in step with strictOf in index.html and embed.js"""
     if not clean or cant_hear: return marks, why, False
     return ['off' if m == 'unsure' else m for m in marks], ['unclear' if marks[i] == 'unsure' and w is None else w for i, w in enumerate(why)], True
@@ -240,8 +243,10 @@ SCORE_W = {'throat': .30, 'vowels': .25, 'shva': .15, 'words': .20, 'clarity': .
 def score_parts(out, sm, n_shva=0):
     """the parts of the line score other than the words, from a /check result and its summarize(): None = not judged"""
     skip = bool(sm['no_speech'] or sm['cant_hear'] or sm['line_wrong'])
-    th = [t for t in sm['throat'] if t['c'] in 'עח']
-    throat = (sum(1.0 if t['v'] == 'throat' else .5 if t['v'] == 'unsure' else 0.0 for t in th) / len(th)) if th else None
+    # (v6.5.2) as the page shows them: no letter of a word marked missing, and 'plain' where the hazzan says it plain too
+    # is no fault (audit NL-3: a skipped word with a ח cost 8 points the page never named; "every word came through" scored 85)
+    th = [t for t in sm['throat'] if t['c'] in 'עח' and t.get('mark') != 'off']
+    throat = (sum(1.0 if t['v'] == 'throat' or (t['v'] == 'plain' and t.get('hazzan') == 'plain') else .5 if t['v'] == 'unsure' else 0.0 for t in th) / len(th)) if th else None
     n_vow = sum(len(w.get('vow') or []) for w in out['take']['words'])
     has_vow = out.get('vowels') is not None or out.get('vowels_nikud') is not None
     # (v6.0) judged wherever the vowel notes were checked — since v5.7 that is vclean, not only clean: until now a take the

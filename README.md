@@ -93,7 +93,8 @@ Alouf says a word-initial ב without dagesh as b (110 of 120; his vav is v), so 
 words; and his ק before a sheva or i/e is heard as ك half the time — the emphasis lives in the vowel. `strict=1`
 turns "not sure" into "not clearly right — work on this".
 Also in v4.7: `embed.js` takes several servers (`api: [...]` or a space-separated `data-api`) and uses whichever
-answers `/health` first — a home server first, the Space as the fallback; `mac/` installs the server on an
+answers `/health` first — a home server first, the Space as the fallback (since v6.5.2 the first one listed, when it
+answers within 1.5 s); `mac/` installs the server on an
 Apple-Silicon Mac as a boot-time service behind a Cloudflare Tunnel (`install.sh`, `tunnel.sh`, `update.sh`,
 `bench.py`); `DK_DEVICE=mps` tries the Mac's GPU; `DK_PUBLIC=1` keeps the booth's recordings behind `DK_KEY` off the
 Space too.
@@ -125,11 +126,14 @@ lyrics fetch no longer runs on the event loop or retries on every request after 
 
 Also v4.8 (Oct 30, made on main before the two lines met) adds the **strict check** — a switch under the result in the embed and on the lab page (`data-strict="1"`
 or `strict: true` starts it on; the person's last choice is remembered). On a clean take every "not sure" word counts
-as "not clearly right" (✕), and a "not sure" ע/ח counts as "not clearly from the throat". Rabbi Alouf's exam: wrong
-words caught 76% → 89%, good words marked 0 → 0.4%. On an unclear take nothing is marked differently — there the
-strict rule would mark about a fifth of good words (the archive's clean-but-other-singer takes: 18 of 86) — and the
-page asks for a clearer take instead. Same rule in three places, checked word for word: `strict_of` (rule.py),
-`strictOf` (index.html, embed.js) — `tools/t_parity.py`; the browser test `t_strict_ui.py`.
+as "not clearly right" (✕), and a "not sure" ע/ח counts as "not clearly from the throat". Rabbi Alouf's exam (his
+takes checked against his own recording): wrong words caught 76% → 89%, good words marked 0 → 0.4%. That 0.4% is his
+voice, not a general rate: on clean takes by other voices the committed exam rows give 4 → 17 of 86 good words marked
+(about 20%: the archive's other hazzan, with instruments) and 11 → 50 of 537 (about 9.3%: Israelis reading); without
+the clean-take requirement it would mark 167 of the 528 good archive words (32%; 167 of the 383 on takes the head can
+hear, 44%). (Today's rule, v5.6 on; the Nov 1 figures, 18, 51 and 168, were v5.2's: LAB_NOTES §28.) Hence strict only on a clean take: on an unclear one nothing is marked differently and the page asks for
+a clearer take instead. Same rule in three places, checked word for word: `strict_of` (rule.py), `strictOf`
+(index.html, embed.js) — `tools/t_parity.py`; the browser test `t_strict_ui.py`.
 The home Mac's server runs on its GPU (`DK_DEVICE=mps`: 0.4 s a pasuk instead of 8–14 s, the same verdicts), and
 `.github/workflows/watch.yml` opens a GitHub issue when it stops answering.
 
@@ -379,7 +383,7 @@ as it was.
   sung lines pointed by hand): with nikud the same ear tells 30% of planted vowel mistakes at 5 to 7 false notes per
   100 right words — the vowel ear, raised on read Tehillim, is the bottleneck, not the missing nikud.
 
-v6.5.1 (Dec 10; branch `v651`, NOT merged): the Whisper ear's load is tried again when it fails. Found on the Mac
+v6.5.1 (Dec 10; approved by David Dec 11): the Whisper ear's load is tried again when it fails. Found on the Mac
 on Dec 10: it took v6.4 the night before, the model's first fetch (1 GB) broke at 84 MB, the server kept that one
 answer and ran a day without Whisper — the sung lines rated as v6.3 rated them — and only `/health` said so
 (`ears.whisper.why`). Now `wh.load` (the server's start) tries again, 30 times over half an hour, a longer wait
@@ -387,6 +391,130 @@ before each; a fetch that is tried again goes on where it stopped. `/health` say
 still at it (`tries`, `again`), the server's log has a line for each failure, and `mac/update.sh` ends by saying
 whether the ear is there (`mac/ears.py`, which can be run alone). Nothing else changes: with the ear loaded on a
 third try the 27 sung takes of the live check get the same numbers to the last digit (LAB_NOTES §54).
+
+v6.5.2 (Dec 11; David asked for every fix to be ported): the safety and bug fixes of v5.2 (Nov 1: an audit of
+v4.8–v5.1, made on a branch that was never merged while main went on to v6.5.1) brought onto v6.5.1, and what an
+audit of v6.4 found (Dec 10–11: every v5.2 hole still open, and new ones in v5.7–v6.4). No word verdict is meant
+to move and the notes change only where a fix below says so: every lenient number of `tools/rule_baseline.py` is as
+in v6.5.1.
+- **For the person checking**: in strict mode a word strict newly marks ✕ keeps its letter, vowel and shva notes and
+  its throat colours (they were hidden exactly on those words), and a "not sure" ע/ח is no fault where the hazzan's
+  own verdict on that letter is not "throat" either (as "plain" already was: who sounds as he does is not told to fix
+  it); `data-strict` takes `1` / `true` / `on` / `yes`, and the person's own last choice wins over the site's; a double
+  tap on Record no longer opens two recorders (the mic stayed on and every later take was undecodable — the embed, its
+  voice card, the lab page and its drill, the letter page); the embed keeps the first server listed (the Mac) when its
+  `/health` answers within 1.5 s, another one only after that or once the first has failed (it took whichever answered
+  first: from some networks the Space, which runs v5.5); the live follow-along asks less often on a long take; the
+  booth's shva tasks need their yes/no, like ע/ח (an unanswered take was scored neither caught nor missed), and a
+  skipped task is no longer counted as saved: it comes again once after the rest (it was never offered again). The
+  any-pasuk box reads what is read: of Sefaria's ketiv/qere only the qere, and no footnote (the ketiv was a word to
+  read, so a right reading came out "Missing" twice, and the words outnumbered the nikud, so the vowel and shva checks
+  were dropped without a word); a perek over 80 pesukim (Tehillim 119) says it was cut and how to ask for the rest.
+  The line score's throat part leaves out the ע/ח of a word marked missing and a "plain" one where the hazzan is plain
+  too (a skipped word with a ח cost 8 points the page never named). On the server: a ת is no longer called "sav" when
+  the s-sound is its neighbour's (70 ms instead of 60: Rabbi Alouf's own 121:1); a shva at the end of a line is judged
+  only on its own consonant's next ~100 ms, not on a sound after the line (a right final ךְ got a
+  false shva note); the warm-up
+  analyses the hazzan's Tehillim lines with their nikud, as the pages ask for them (it filled cache entries nobody used).
+- **Safety** (the Mac answers the whole internet): "Ask a hazzan" and "send this recording" exist only on a server
+  that keeps them on its own disk (`/health` `reviews`: `/data` or `DK_DURABLE=1`; a GitHub mirror only pushes), and the
+  embed offers them only where `storage.takes` is `persistent` too, so the live Space (v5.5: `reviews` true on a
+  temporary disk) gets no question it would lose at its next restart; the upload must decode to sound that is not
+  silence or a constant level, and only the server's own 16 kHz wav is kept (it was the raw body: any bytes, a phone
+  video, served back from `/review/<id>/audio`); the notes kept this month and the questions waiting are capped
+  (`DK_FEEDBACK_MAX`, `DK_REVIEW_MAX`; it was every question ever, so one script could close "Ask a hazzan" for good),
+  each sender's too (`DK_FEEDBACK_PER`, `DK_REVIEW_PER`), counted with nothing let in between the count and the write;
+  a meta with `NaN` or `Infinity` is refused (one kept in a question made `/reviews` a 500, so `/hazzan` showed
+  nothing), and a question whose notes are not a list no longer blanks `/hazzan`; a question's audio is served as audio
+  (`nosniff`); a hazzan gets a key of his own (`DK_HAZZAN_KEY`: these questions only, not the booth, the drill or the
+  notes) and can remove a question; the pages send the meta (name, contact, question) in the `x-dk-meta` header, not
+  the URL, so the access log does not keep it; a booth take must decode to sound unless the key is sent; the plain
+  `/check`, `/letter`, `/follow` and an uncached `/ref` count against `DK_JOB_MAX` like the queued checks (three plain
+  checks made a page check take 40 s while `/health` said nothing was queued; about 40 froze every route), at most
+  `DK_PLAIN_MAX` plain ones run at once and `DK_PLAIN_WAIT` more wait their turn without holding a thread; an uncached
+  `/ref` (the pages' prefetch: a check analyses its line itself) has its own budget (`DK_REF_CONC`) and is refused past
+  it, never queued ahead of what someone tapped; `/follow` runs one at a time, never beside a page's check (waiting or
+  running), a plain check, an uncached `/ref` or a voice being learned (a booth grading may run beside it); a plain
+  check or `/letter` waits (a minute at most) while a page's check waits or runs, and a booth grading waits behind every
+  page check (20 anonymous booth takes made the next page check wait 31 s; 4 plain checks from one sender, 44–168 s);
+  one sender has at most `DK_JOB_PER` page checks waiting or running; a line has at most 60 words (and 60 rival
+  lines); `/ref?emb=1` needs the key, and `/check` ignores `emb` without it; the hazzan
+  analyses kept are capped (`DK_REF_KEEP`, and `DK_REF_MB` in all: the caller picks an entry's size), an analysis and
+  the files beside it (his frames, v6.3; Whisper's, v6.4) counted and removed as one, the least used first, and so are
+  the archive recordings fetched for them (`DK_MP3_MB`, none over 100 MB). ffmpeg reads only audio containers (a DASH
+  manifest posted as a take made the server fetch any URL, its own localhost and LAN included, or read any media file
+  on its disk and keep it: every version before v6.5.2); uploads are decoded four at a time, holding no thread; a
+  booth take sent without the key must not be silence, and what anyone can leave there a day is capped
+  (`DK_SUBMIT_PER`, `DK_SUBMIT_PER_MB`, `DK_SUBMIT_MB`; it was 40 MB a request with no cap, and any bytes behind a WAV
+  header pass as noise, so the original bytes are kept only within these). A meta nested ~1000 deep no longer makes a
+  500 that leaves the audio behind uncounted. A question's private token goes in the `x-dk-token` header to a server
+  that lists `review_token_header` (the recording's link still carries it). `/health` says where the pages come from
+  (`page_base`, and `pages_fetched`: when each last came from it; `page_from` looked at `/try` only). A student's own
+  voice (v5.7): no folder for an id that has kept nothing (100 empty calls filled the server's 100 places), no id that
+  hides from the count, a gigabyte left free, the same take kept once, at most `DK_STUDENT_NEW` new voices a sender
+  a day, a voice not made and idle for 30 days no longer holds one of the 100 places (nothing is removed), and the
+  learning (three cores for minutes) does not start while checks wait and shows in `/health` (`jobs.training`).
+- **For David**: CI (`checks.yml`) compiles every top-level `.py` (shva.py, which app.py imports at start, was never
+  compiled: a broken one would have passed CI and kept the Mac down after update.sh), runs `tools/t_shva_rules.py`
+  (`shva.shva_marks` and every branch of `shva.notes`, no models), `rule_baseline.py` tallies the strict marks too, and
+  `fuzz3.py` fuzzes the wrong-line rule (a random rival line), strict and the pages' own no-singing statement beside
+  v6.0's notes and v6.1's two numbers. `watch.yml` says honestly what it is: GitHub ran it a median 7.5 hours apart
+  (Nov 7 – Dec 10; gaps up to 25 h), not every 15 minutes, so for a real alert put an outside monitor (UptimeRobot or
+  the like, free) on `https://dikduk.thepizmonim.com/health`; it tries the Mac 4 times 45 s apart (update.sh's restart
+  takes 1–3 minutes) and also opens an issue ("Mac checker runs without Whisper") when the Mac is up but its Whisper
+  load failed, as on Dec 9–10, when it said "success" for a day. The page tests (`tools/t_shva.py`, `t_shva_ui.py`,
+  `t_strict_ui.py`, `t_deeplink.py`, `t_booth.py`) take the server as an argument (`t_booth.py` also the key, and it
+  refuses a server not on this machine unless `--real`) and run from a clean clone. `/health` lists what the server
+  can do beyond v6.5.1 in `caps`. The handoff notes say what is true now (`tools/SITE_HANDOFF.md`, `SPACE_SETUP.md`,
+  `mac/README_MAC.md`): the Mac is the server to list first, the Space is a v5.5 backup until it is rebuilt, what the
+  server keeps and what the browser keeps.
+- **Deploying**: the pages (`static/`) update by themselves on a server that serves them from GitHub main (the Space;
+  the Mac when `~/dikduk/env` has `DK_PAGE_BASE`, which install.sh writes), refreshed every minute, and they keep
+  working with the servers as they run now (the Mac's v6.4, the Space's v5.5): a page uses a v6.5.2 feature only where
+  `/health` lists it in `caps`, never by the version number (v5.2's pages asked for `version >= 5.2`, and 6.4 and 5.5
+  have no header meta, no remove and no hazzan key). The v6.5.2 server works with main's pages of before (it still
+  reads `?meta=`). The server part needs `bash ~/dikduk/app/mac/update.sh` on the Mac and a Factory rebuild of the
+  Space with the repo's Dockerfile, which bakes Whisper in (`tools/SPACE_SETUP.md`); until then `/health` says 6.4 on
+  the Mac and 5.5 on the Space, with no `caps`.
+
+Settings (environment variables) new in v6.5.2, beside `DK_KEY`, `DK_PUBLIC`, `DK_DURABLE`, `DK_JOB_MAX`, `DK_GRADE_MAX`:
+- `DK_HAZZAN_KEY` — a key for the hazzan who answers on `/hazzan`: it opens `/reviews`, a question and its audio, the
+  reply and the remove, and nothing else (`DK_KEY` opens these too, and every booth recording, the drill, the feedback
+  and the report card — not a key to hand to a teacher). Unset: only `DK_KEY`. The page keeps it in its own browser
+  storage (`dk.hzkey`) and takes a `?key=` out of the address bar.
+- `DK_FEEDBACK_MAX` (default 2000) — recordings sent with a hidden note kept at most **this month**; past it
+  `/feedback` answers 503 until the month turns. `DK_FEEDBACK_PER` (default 200): from one sender a month (429).
+- `DK_REVIEW_MAX` (default 2000) — questions **waiting** for a hazzan at most (the answered ones do not count; before,
+  it was 2000 questions ever); past it `/review` answers 503. `DK_REVIEW_PER` (default 20): waiting from one sender
+  (429, "… from your network …"). A sender is one address (an IPv6 one by its /64): Cloudflare's `cf-connecting-ip`
+  when the request came through the Mac's tunnel, else the nearest proxy's `x-forwarded-for` entry (the last one; the
+  first is whatever the client wrote), else the connection. So a class on
+  one school Wi-Fi shares the 20 (raise it for such a class), and where no Cloudflare is in front (a Space) a client
+  can forge the header: the per-sender caps are best effort, the totals are the real limit. It is counted in memory
+  only (no address is written to disk; a restart forgets it).
+- `DK_PLAIN_MAX` (default 4, at least 1) — plain `/check`s and `/letter`s running at once; up to `DK_PLAIN_WAIT`
+  (default 8) more wait their turn, and past that they get 503 "busy" (so one script cannot take the places the pages'
+  checks need; all of them count against `DK_JOB_MAX` too). One that waited for a client who has hung up is skipped.
+- `DK_REF_CONC` (default 2) — uncached `/ref` analyses at once; more get 503 at once (the page's prefetch just skips;
+  the check analyses the line itself). A `/ref` already in the cache is always answered.
+- `DK_REF_KEEP` (default 10000) — hazzan analyses kept in the cache at most, each with the files kept beside it (his
+  frames and Whisper's: 100–200 KB a line, so 1–2 GB; all of Tehillim is 2,527 pesukim); past it the least recently
+  used go, down to 90%. `DK_REF_MB` (default 2000): the same cache's megabytes at most (a whole minute of a recording
+  is 0.8 MB an entry, so the count alone let 15 GB in). `DK_MP3_MB` (default 2000): the archive recordings kept for them.
+- `DK_JOB_PER` (default 4) — a sender's page checks waiting or running at most (429 past it); `DK_JOB_MAX` is the total.
+- `DK_SUBMIT_PER` (default 300), `DK_SUBMIT_PER_MB` (default 300) — booth takes, and their megabytes, one sender may
+  leave a day without the key (429); `DK_SUBMIT_MB` (default 2000): from every sender together a day (503). Counted in
+  memory, as the sender caps above.
+- `DK_STUDENT_NEW` (default 5) — new student voices (`/check?student=…&enroll=1` for an id with no folder yet) one
+  sender may start a day; past it the take is checked but not kept for the voice.
+- The `x-dk-meta` request header (on `/submit`, `/feedback`, `/review`): the meta JSON, URI-encoded
+  (`encodeURIComponent(JSON.stringify(meta))`), in place of the `?meta=` query, which every version still reads. The
+  pages send it only to a server whose `/health` `caps` has `meta_header` (the 6.4 Mac and the 5.5 Space read only the
+  query).
+- The `x-dk-token` request header (on `GET /review/<id>` and its audio): the question's private token, in place of `?t=`.
+- `/health` `caps`: `meta_header` (the header above), `review_delete` (`POST /review/<id>/delete` for the hazzan),
+  `hazzan_key` (`DK_HAZZAN_KEY` is read), `review_token_header` (`x-dk-token` is read). A page tests these, e.g.
+  `SRV && Array.isArray(SRV.caps) && SRV.caps.includes('meta_header')`, never `version`.
 
 The archive's line times, scanned (Dec 9; LAB_NOTES §49; `bench/sync_scan.py`). The checker cuts
 the hazzan's line by the site's sync events, and some events point at another line. Every line event of every
