@@ -3281,3 +3281,43 @@ and some of what the exam must call false is the check being right about the sou
 The next thing is not more of this: it is six short takes by David — three lines of a pizmon he knows sung as
 written, the same three with one vowel wrong on purpose — and then the check built into the server for lines that
 have pointed text, as a hint, if he wants it.
+
+## 56. A second opinion on v6.5.2 (pull request #2), a watcher that is on time, and what David will record (Dec 11)
+
+**Two chats, one alert.** While §55 was run, David's other chat made pull request #2 (v6.5.2: the v5.2 safety
+fixes on v6.5.1, the v6.4 audit's, the audio decoder closed to non-audio formats) — and in it the Whisper alert that
+§54 had left undone, built in `watch.yml` itself. This chat had built the same alert the same evening (branch
+`alert`: `mac/ears.py --missing`, `.github/watch_ears.sh`, `tools/t_watch.py`), David had said "merge" to it, and
+it is NOT merged: it collides with the pull request in three files, one alert is enough, and the pull request
+carries a fix that must not wait behind a collision. What the unmerged one has and the merged one has not: the
+other ears (a head or the throat classifier that did not load), "still loading 45 minutes after the start", and a
+test of the open-once / close logic with a made-up `gh`. Worth adding some day. This branch (`notes56`) is these
+notes on top of the pull request's commit, nothing else.
+
+**The second opinion** (`lab/w/pr2.sh`, `pr2_conc.py`; the pull request's code read from its own worktree,
+nothing in it changed):
+- *The decoder.* On this machine (ffmpeg 6.1.1) main's call, handed a text file that says it is a streaming
+  manifest, made a request to the address the file names — a listener on 127.0.0.1 got it. The pull request's call
+  refuses the format and makes none. Thirteen real recordings of one take (webm and ogg with Opus, ogg Vorbis, mp4,
+  fragmented mp4, m4a and 3gp with AAC, ADTS, mp3, flac, wav, caf, mka) decode to the same samples under both.
+- *The answers.* Its push checks pass here. Its server (6.52, Whisper loaded): the 27 sung takes of the live check
+  get v6.5.1's number on every word (27 of 27, the largest difference 0.0000; `replay.py --live` 26 of 26); three
+  Tehillim takes (David's take 4, Rabbi Alouf's 23:1 and 23:2) the same answer line for line; `t_shva.py`; and with
+  its pages `t_rule`, `t_canthear`, `t_wrongline`, `t_strict_ui`, `t_shva_ui`, `t_deeplink`, `t_booth`: all pass.
+- *The lock* (page checks ahead of the others — the change its author calls the riskiest): six sung takes at once,
+  six answers, the same numbers as one at a time, 27 s; a Tehillim check sent beside six more answered right in
+  24 s. Two cores here, so this says "not stuck, nothing lost", not how fast.
+- *Not looked at:* every line of the 1,916 added; the upload and booth limits beyond `t_booth`; the embed's wait
+  for the Mac on the real site.
+
+**A watcher that is on time.** GitHub starts the watch a few times a day (§54; the pull request counts a median
+7.5 hours between runs). David: "Every 6 hours is enough" — a scheduled task of his Claude account, "Dikduk Mac
+watch": 7:40, 13:40, 19:40 and 23:40 New York time, nothing on Shabbat; it reads `/health` with curl (the tunnel
+turns Python's own client away with a 403) and pushes to his phone only when the Mac does not answer or an ear is
+missing 45 minutes after a start. It changes nothing.
+
+**The real mistakes.** David agreed to record six voice memos of El Mistater's last stanza, the bakashot tune:
+lines 1:40, 1:42 and 1:2 as written, and each once more with one vowel wrong on purpose, on a vowel the four ears
+hear clearly in the hazzan's clip — סְפִירוֹת sung "sefarot", מְאִירוֹת sung "me'orot" (the line before ends in
+מְאוֹרוֹת: a mistake a singer makes), מֻכְתָּר sung "mukhtir". Three right takes and three real mistakes between
+vowel families: small, and the first test of §55's check that is not a posterior moved by hand.
