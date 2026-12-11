@@ -24,6 +24,10 @@ Afterwards:
   It ends with one line on Whisper, the ear for sung lines: `Whisper: loaded (small)` is what you want. The first
   load fetches 1 GB and can break on a home line; the server tries again by itself (v6.5.1), and
   `~/dikduk/venv/bin/python ~/dikduk/app/mac/ears.py` says at any time where it stands.
+- Alerts (GitHub emails you; `.github/workflows/watch.yml`): an issue "Mac checker is down" when the Mac does not
+  answer, and "Mac checker: an ear is missing" when it answers but Whisper or a head is still not loaded 45 minutes
+  after the checker started. Each is closed by itself when things are right again. GitHub runs this watch about
+  three times a day, not every 15 minutes as its schedule says, so an alert can be hours late.
 - Log: `tail -f ~/dikduk/logs/server.log`. Tunnel log: `sudo tail -50 /Library/Logs/com.cloudflare.cloudflared.err.log`.
 - Stop / start: `sudo launchctl bootout system/com.pizmonim.dikduk` / `sudo launchctl bootstrap system /Library/LaunchDaemons/com.pizmonim.dikduk.plist`.
 - Settings: `~/dikduk/env` (the booth key `DK_KEY` is in it: the Mac answers the public internet, so the booth's

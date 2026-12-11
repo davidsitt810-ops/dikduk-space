@@ -3156,8 +3156,18 @@ missing, try 1 and try 2 fail (`OSError`), the folder is put in place, try 3 loa
 Whisper gain the same as v6.5 answered (27 of 27, the largest difference 0.0000), `replay.py --live` 26 of 26, the
 page tests pass.
 
-Not done: an alert. `watch.yml` opens an issue when the Mac is down; "up, but an ear is missing" would have caught
-this in an hour. It mails David, so it is his to ask for.
+The alert (asked of David the same evening: "Yes, alert me"): `watch.yml` keeps the Mac's `/health` answer and
+hands it to `.github/watch_ears.sh`; `mac/ears.py --missing` lists the ears that should be there and are not —
+Whisper not loaded (and not switched off), a head or the throat classifier false — once the checker has been up 45
+minutes. One issue, "Mac checker: an ear is missing", with what to do; a comment and a close when every ear is
+back. `tools/t_watch.py`: the reading on made-up answers and on the Mac's own of Dec 10, and the script run with a
+made-up `gh` (opened once, not twice, closed, silent in the first 45 minutes, silent on an answer that is not
+/health). **And a thing found on the way: GitHub does not run the watch every 15 minutes.** 133 runs in the 41
+days since Oct 30 — about three a day, up to 16 hours apart. The down alert has been that slow all along; the
+workflow's comment said otherwise and now says this. A watcher that is on time would have to live elsewhere.
+
+Not done: the server giving up for good after its 30 tries (half an hour). A Mac that starts during a longer outage
+stays without Whisper until it is restarted; a slow try every ten minutes after that would mend it by itself.
 
 **The probe of sung vowels** (§53 ended on it: "the vowel ear is the bottleneck … a vowel ear raised on the
 archive's sung recordings is the way"). Before asking anyone for nikud for 445 pizmonim: does an ear taught on

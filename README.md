@@ -379,7 +379,7 @@ as it was.
   sung lines pointed by hand): with nikud the same ear tells 30% of planted vowel mistakes at 5 to 7 false notes per
   100 right words — the vowel ear, raised on read Tehillim, is the bottleneck, not the missing nikud.
 
-v6.5.1 (Dec 10; branch `v651`, NOT merged): the Whisper ear's load is tried again when it fails. Found on the Mac
+v6.5.1 (Dec 10; merged: David said merge): the Whisper ear's load is tried again when it fails. Found on the Mac
 on Dec 10: it took v6.4 the night before, the model's first fetch (1 GB) broke at 84 MB, the server kept that one
 answer and ran a day without Whisper — the sung lines rated as v6.3 rated them — and only `/health` said so
 (`ears.whisper.why`). Now `wh.load` (the server's start) tries again, 30 times over half an hour, a longer wait
@@ -387,6 +387,10 @@ before each; a fetch that is tried again goes on where it stopped. `/health` say
 still at it (`tries`, `again`), the server's log has a line for each failure, and `mac/update.sh` ends by saying
 whether the ear is there (`mac/ears.py`, which can be run alone). Nothing else changes: with the ear loaded on a
 third try the 27 sung takes of the live check get the same numbers to the last digit (LAB_NOTES §54).
+And an alert (David: "Yes, alert me"; branch `alert`, NOT merged — it runs only from main): the watch workflow opens one issue, "Mac checker: an ear is missing", when
+the Mac answers but Whisper or a head is still not loaded 45 minutes after the checker's start, and closes it when
+every ear is back (`.github/watch_ears.sh`, `mac/ears.py --missing`, `tools/t_watch.py`). GitHub runs that watch
+about three times a day, not every 15 minutes: the down alert too can be hours late.
 
 The archive's line times, scanned (Dec 9; LAB_NOTES §49; `bench/sync_scan.py`). The checker cuts
 the hazzan's line by the site's sync events, and some events point at another line. Every line event of every

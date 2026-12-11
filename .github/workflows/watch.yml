@@ -1,7 +1,12 @@
-# Down alert: every 15 minutes, ask the home Mac's checker (and the Space) whether it is up.
+# Down alert: ask the home Mac's checker (and the Space) whether it is up. The schedule says every 15 minutes, but
+# GitHub starts a scheduled workflow when it has room: this one has run about three times a day since October
+# (133 runs in 41 days, counted Dec 10), so an alert can come many hours late.
 # If the Mac does not answer three times in a row, open ONE issue titled "Mac checker is down" — GitHub then emails
 # you and pushes to the GitHub app. When it answers again, the issue gets a comment and is closed (another email).
 # Nothing here can change the server; it only reads /health. (Run it by hand: Actions → watch → Run workflow.)
+# Ear alert (Dec 10, David: "Yes, alert me"): the Mac up but an ear not loaded 45 minutes after the checker's start —
+# Whisper's download broke once and v6.4 ran a day without it — opens ONE issue "Mac checker: an ear is missing",
+# closed again when every ear is there (.github/watch_ears.sh; mac/ears.py reads /health).
 name: watch
 on:
   schedule: [{cron: '7,22,37,52 * * * *'}]
@@ -16,15 +21,17 @@ jobs:
       MAC: https://dikduk.thepizmonim.com/health
       SPACE: https://davidsitt-pizmonim-dikduk.hf.space/health
       TITLE: Mac checker is down
+      EARS_TITLE: "Mac checker: an ear is missing"
       GH_TOKEN: ${{ github.token }}
       GH_REPO: ${{ github.repository }}
     steps:
+      - uses: actions/checkout@v4     # for mac/ears.py and .github/watch_ears.sh (the ear alert)
       - name: ask the Mac (3 tries, 30 s apart)
         id: mac
         run: |
           for i in 1 2 3; do
             if body="$(curl -fsS -m 20 "$MAC")" && echo "$body" | grep -q '"ok":true'; then
-              echo "up=1" >> "$GITHUB_OUTPUT"; echo "up: $(echo "$body" | head -c 120)"; exit 0
+              echo "up=1" >> "$GITHUB_OUTPUT"; echo "$body" > "$RUNNER_TEMP/health.json"; echo "up: $(echo "$body" | head -c 120)"; exit 0
             fi
             echo "try $i: no answer"; sleep 30
           done
@@ -44,3 +51,6 @@ jobs:
               "2. Terminal: curl http://127.0.0.1:7860/health — if that answers, the tunnel is the problem: sudo tail -30 /Library/Logs/dikduk-tunnel.log" \
               "3. If it does not: tail -30 ~/dikduk/logs/server.log")"
           else echo "still down; alert #$open already open"; fi
+      - name: an ear missing? open or close its alert
+        if: steps.mac.outputs.up == '1'
+        run: bash .github/watch_ears.sh "$RUNNER_TEMP/health.json"

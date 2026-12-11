@@ -34,6 +34,8 @@ jobs:
         run: python -B tools/t_like.py
       - name: Whisper's answers made into a word's facts, the words as it is asked for them, a load that fails tried again (v6.4, v6.5.1; no model)
         run: python -B tools/t_wh.py
+      - name: the ear alert — which ears are missing, and its one issue opened and closed (a made-up gh)
+        run: python -B tools/t_watch.py
       - name: the line score agrees in rule.py and embed.js
         run: python -B tools/t_score.py 3 20000
       - name: the measured numbers did not move (tools/rule_baseline.json)
