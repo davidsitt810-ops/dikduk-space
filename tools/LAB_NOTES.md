@@ -3321,3 +3321,35 @@ lines 1:40, 1:42 and 1:2 as written, and each once more with one vowel wrong on 
 hear clearly in the hazzan's clip — סְפִירוֹת sung "sefarot", מְאִירוֹת sung "me'orot" (the line before ends in
 מְאוֹרוֹת: a mistake a singer makes), מֻכְתָּר sung "mukhtir". Three right takes and three real mistakes between
 vowel families: small, and the first test of §55's check that is not a posterior moved by hand.
+
+## 57. The site has nikud for every line — a machine's. Measured (Dec 12)
+
+§53's question, answered by the site's chat through David: `thepizmonim.com/app/nikud.json` (gzip, 142 KB;
+`{"v":1,"s":{pizmon:[lines]}}`) — Dicta's Nakdan on all 445 pizmonim, 9,492 lines, line for line with
+`lyrics.json`; "checked against the Red Book" says the app's credit, and nothing records who checked or how much.
+The Red Book itself is scans. The checker does not use the file: its server reads `lyrics.json`, and a pizmon line
+has no nikud for it. Fetched with David's leave into the bench (`site_nikud/`; not in the repo).
+
+**What is in it.** The letters of all 9,492 lines are the plain words'. 9,490 parse with the plain line's count of
+words: 79,826 vowels in 40,633 words. Two things a server that takes it must know: the Name is written יְיָ (and
+לַייָ, לַיְיָ, לִייָ, כַּייָ, בַּיי: 234 in all), which `nikud.py` reads as letters, not as the Name
+(`lab/w/site_nikud_mod.py` rewrites it to יְהֹוָה); and the pizmon ids '34.9' and '349' have the same digits (the
+exams' `per`).
+
+**Against a hand** (`lab/w/sn_cmp.py`: the 292 lines of §53 and §55, at the level the checker reads — the vowel's
+class after each letter): 1,189 of 1,279 words the same (93.0%); 54 of 2,537 vowels of another class (2.1%), and
+23 words with a vowel more or less. What the 90 differing words are:
+- a kamats katan left a plain kamats — 30 of the 54: כָּל twenty-two times, חָכְמָה, צָהֳרַיִם, פָּעֳלָם, צָהֳלָה,
+  גָּדְלְךָ, שָׁמְרֵם. The parser reads "ah" where "oh" is sung. A short list of words would mend most of it;
+- the suffix written ־ָךְ where I wrote ־ְךָ (לָךְ eight times, חַסְדָּךְ, עַמָּךְ, עֻזָּךְ, בָּךְ …), twice the
+  other way: the same vowel, one letter over;
+- about 25 words that are another READING (נְשָׁמוֹת עִמּוֹ or נִשְׁמוֹת עַמּוֹ; מְעֻלֶּה or מַעְלָה; יְהוֹדֶה or
+  יְהוּדָה; שָׁם or שֵׁם; רָחַם or רִחַם; עֵדוֹת or עֵדוּת …). Some are the machine's mistakes and some are mine:
+  nine of the ninety were on my own list of unsure words, and nobody here has the book to say.
+
+**The stricter check with the site's nikud all the way** (the three ears taught on the first set with ITS labels,
+judged on the second with its labels; `sp_test.py` with `SP_TRAIN`, `SP_TEST`): the four ears averaged hear 80.7%
+of the vowels as pointed (84.3% in ticked words), the family 86.3% (89.4%) — the hand's numbers to a point — and
+the check gives **5 false notes on 418 ticked right words (1.2 per 100) and tells 38% of a simulated mistake**;
+with my pointing 6 (1.4 per 100) and 42%. A machine's nikud serves this check as well as a hand's: where it is
+wrong the hazzan is not heard to sing it, and the check is silent there by its own rule.

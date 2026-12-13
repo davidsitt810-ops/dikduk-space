@@ -273,6 +273,14 @@ Server only — **nothing for the site to do**, `embed.js` is still the file of 
 - **A question for the site, from David (Dec 10):** does the site have the pizmonim's words WITH nikud anywhere — a
   pointed copy of `lyrics.json`'s lines, or a source they were typed from? Nothing needs switching on; the checker's
   side wants to know whether it exists and where. (Why: see the next point and LAB_NOTES §53.)
+  **Answered Dec 12** (the site's chat, through David): yes — `app/nikud.json` on the live site (gzip, 142 KB;
+  `{"v":1,"s":{"<pizmon>":[lines]}}`), all 445 pizmonim and 9,492 lines, line for line with `lyrics.json`; the vowels
+  are Dicta's Nakdan's (a machine), "checked against the Red Book" with no record of who or how much; the Red Book
+  itself is scans. The checker does not read the file: its server takes `lyrics.json` only and a pizmon line has no
+  nikud for it. Measured on the checker's side (LAB_NOTES §57): the letters are the plain words' in every line; the
+  vowels agree with 292 lines pointed by hand on 93 words in 100; the Name is written יְיָ, which the checker's
+  parser does not know as written. **Nothing for the site to do.** If the checker comes to use it, its server will
+  fetch the file beside `lyrics.json` — no new field from the page.
 - **Sung pizmon lines show no vowel notes any more.** They compared the visitor's vowels with the hazzan's sung
   vowels, and counted for the first time they were wrong about three times in four (LAB_NOTES §52). The result on a
   line without nikud now has no `vowels` and carries `vowels_off: "sung"`; the embed then shows no vowel note and no
