@@ -3510,3 +3510,47 @@ SAME recipe with a larger teaching set (stage B of `sp_arch.py`) is allowed and 
 
 A rehearsal of the code ran on two pizmonim of the OLD 32 (`SET3=dry`: 11 takes); its numbers mean nothing and
 were not used.
+
+**The result (Dec 20, 04:20).** Run as planned; the recipe untouched. (The chain was stopped once by the bench's
+two-hour limit on a background command, at 440 takes; the rest of the exam and the judging were done as shorter
+commands. Nothing was scored before the exam was whole.)
+
+The server on these 656 right takes (v6.5.2, the hazzan a main recording of another kind): 28 takes called "can't
+hear" (4.3%); of 2,681 marked words **2,345 ticked (87.5%), 318 "couldn't hear" (11.9%), 18 marked wrong (0.67%)** —
+Menaged 0 of 663, Sayegh 0 of 122, Cabasso 1 of 292, Archives 1 of 154, Shrem 12 of 1,300, MKairey 4 of 150. Of the
+18, ten are the line's FIRST word and three its last: a line time that cuts the word off would look just so (to be
+heard, not assumed — they are on the listening page below). The table: 10,746 vowels, 4,606 of them in 2,318 ticked
+words of 626 takes.
+
+Folds (the teaching without the fold's pizmonim and singer): Shrem 328 lines, taught on 917 clips; Menaged 155, on
+1,063; Cabasso 70, on 1,098; Archives 41, on 1,149; MKairey + Sayegh 62, on 1,122.
+
+| on 2,318 ticked right words | the four ears (family) | false notes, per 100 | told | with the bar of 4.0 |
+|---|---|---|---|---|
+| **the frozen recipe** | 89.7% (94.2%) | **32 = 1.38** | **64%** | **4 = 0.17 per 100, 45% told** |
+| the shipped head as first ear | 88.0% (93.6%) | 38 = 1.64 | 60% | 11 = 0.47, 46% |
+| the ears of Dec 12 | 87.3% (92.7%) | 21 = 0.91 | 41% | 18 = 0.78, 38% |
+
+The ears alone, vowels of ticked words: the taught head 85.2% (shipped 79.6%), the three classifiers 84.8 / 86.2 /
+87.2 (Dec 12's: 78 to 79); by class A 96, E 87, I 86, O 85, U 76. By singer, false notes of ticked right words:
+Menaged 12 of 519, Shrem 14 of 1,159, MKairey 3 of 137, Sayegh 2 of 93, Archives 1 of 145, Cabasso 0 of 265.
+
+**Read as the plan said:** 1.38 per 100 and 64% — under 1.5 and over 45: §58's picture stands, on pizmonim nobody
+tuned on and a voice the ears never heard. (32 notes: between 0.9 and 2.0 per 100 at 95%.) The bar, fixed
+beforehand, is the better half of it: **4 false notes in 2,318 right words (between 0.05 and 0.44 per 100) with
+45% of a simulated mistake still told** — Dec 12's ears at the same bar give 18 and 38%. If one sung word in fifty
+has a wrong vowel family, a hint with the bar is right about five times in six; without it, one in two.
+
+What this does not show: a REAL mistake. The simulated one is the singer's own sound of another vowel put in the
+place; a real slip may be nearer the right vowel than that. David's six takes (§56) are the first real ones. And
+a "false" note may be a true difference of that singer's (accent, a variant): of the 32, eighteen are "the take
+heard ah" on a page's o, i, e or u, six are a patah heard "eh".
+
+**For David's ear** (`lab/w/notes_page.py`; the artifact "Vowel Note Check", private to him, taps kept in its
+`marks`): the 32 notes of this set and the ten of the dev sets, strongest first, each with the marked word cut
+from both recordings; and the 18 words the server marked wrong, each with both whole lines. His taps say which
+notes are false, which are an accent, and which of the 18 words were really sung.
+
+Next, in order: David's taps; the same recipe with a larger teaching set (`lab/w/stageb.py`: stage B, allowed by
+the plan); then, on his word, a build — the server reading the site's nikud for a pizmon line and giving at most
+one vowel hint a take, with the bar.
