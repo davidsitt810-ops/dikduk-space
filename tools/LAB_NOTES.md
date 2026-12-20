@@ -3466,3 +3466,47 @@ suspects of §49 have no taps yet; the six takes of §56 are not recorded yet.
 Bench (`lab/w`, copies in `dikduk_bench/`): `sp_arch.py`, `sp_curve.py`, `sp_curve2.py` (`SP_VAR=kk`,
 `SP_GOP=<head>`), `sp_head.py`, `sp_kk.py`, `site_nikud_kk.py`, `sn_cmp2.py`; `week50/`: the logs, the list of the
 866 words, the pairs, and the taught head (`head_kk_n1200_e6.pt`: a lab file, not a shipped ear).
+
+## 59. The third set: the plan, written down before a take of it is scored (Dec 20, 01:35)
+
+§58's numbers were tuned on the lines they were counted on. This section fixes the recipe and the set FIRST; the
+result goes below it when the run is done, whatever it is.
+
+**The set** (`lab/w/set3.py pairs`; the bench now works in `/home/claude/dklab`, the old scratch folder is read
+only). Outside the 32 pizmonim of the dev sets: a pizmon's main recording — the hazzan the site would give a
+visitor, whatever it is — and ANOTHER singer's solo recording (the exam's own SOLO names) sharing three or more
+usable timed lines (3 to 8 words, 3 to 16 s in both, the two durations within a factor of two, the site's line
+parsing, not a line the scan of §49 doubted); one pair a pizmon, the solo recording sharing most lines; up to 10
+lines of it, chosen as `exam_pizmon.py right` chooses. **99 pizmonim, 766 shared lines, 656 takes** — by the take's
+singer: Shrem 328, Menaged 155, Cabasso 70, Archives 41, MKairey 35, Sayegh 27. In all 99 the hazzan is a main
+recording that is NOT one of the solo names (CD tracks and the like): nearer the site than the dev sets, where
+both sides were solo voices, and harder.
+
+**How it is run.** The takes through a dev server of v6.5.2 (`exam_pizmon.py right … pz9_right 10`) for the
+server's own ticks; the main recordings are put into its cache from the bench's copies and the lyrics are served to
+it from the bench (`set3.py cache`; nothing is fetched from the archive or the site). Every take and hazzan clip
+through the three models exactly as a teaching clip is made (`sp_arch.run`).
+
+**The recipe** (`set3.py judge`; in the file's head, word for word):
+- the page: the site's nikud (the bench's copy of Dec 12) with `site_nikud_kk.py`'s kamats katan, as committed;
+- four ears: the vowel head taught on sung clips (CTC from the shipped head, 6 epochs, LR 3e-4, batch 12), by
+  substitution; three ridge-logistic classifiers (ridge 30) on the vowel's pooled frames (Arabic layer 9, the phone
+  model's 18, Whisper's 6);
+- taught on the archive's teaching clips of §58 (the 80% the pointed line fits best) — and for each fold WITHOUT
+  the fold's pizmonim and WITHOUT any recording of the fold's singer: a new pizmon and a voice never heard, as a
+  visitor is. Folds by the take's singer; a singer with fewer than 40 takes joins "the rest", all of whose singers
+  are left out together;
+- the check of §55 unchanged: the hazzan heard in the page's family and the take in another (the four ears'
+  averaged log-posteriors; ah / eh-ee / oh-oo); both vowels placed 0.06 s or more; each ear alone agrees on both;
+  a take with more than one note shows none; counted on ticked words of takes the server did not call unusable;
+- the numbers: false notes per 100 ticked right words, and the share told of a simulated mistake (the same
+  singer's posterior at another vowel of another family, 8 draws); both again with a bar of 4.0 on the margin;
+- beside it: the shipped head as first ear; and the ears of Dec 12 (taught on the first dev set, ridge 1).
+
+**How it will be read.** The dev sets said 1.0 false note per 100 and 58% told. I expect worse here (a voice
+never heard, a hazzan with music behind him). At 1.5 per 100 or under and 45% told or over, §58's picture stands;
+over 2 per 100, the check is not fit to show without the bar. No knob is turned after the run; a second run of the
+SAME recipe with a larger teaching set (stage B of `sp_arch.py`) is allowed and will be reported beside the first.
+
+A rehearsal of the code ran on two pizmonim of the OLD 32 (`SET3=dry`: 11 takes); its numbers mean nothing and
+were not used.
