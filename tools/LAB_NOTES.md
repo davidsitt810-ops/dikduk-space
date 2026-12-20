@@ -3142,6 +3142,8 @@ started; what a small probe on the 151 pointed lines says comes first.
 
 ## 54. The Mac ran v6.4 without Whisper for a day; and a probe of sung vowels (Dec 10, evening)
 
+*(Dec 20: this section's verdict on teaching the vowel ear on singing — "flat" — was a small sample's; with 1,200 clips it is +5 to +8 points. See §58.)*
+
 **The Mac.** After the merge of v6.5 the Mac's `/health` was read for the first time since David updated it (Dec 9,
 about 22:30): `version 6.4`, commit d6a8bd6 — and `ears.whisper: {size: null, why: "ChunkedEncodingError:
 ('Connection broken: IncompleteRead(84578579 bytes read, 882416501 more expected)'…"}`. The model's first fetch
@@ -3353,3 +3355,114 @@ of the vowels as pointed (84.3% in ticked words), the family 86.3% (89.4%) — t
 the check gives **5 false notes on 418 ticked right words (1.2 per 100) and tells 38% of a simulated mistake**;
 with my pointing 6 (1.4 per 100) and 42%. A machine's nikud serves this check as well as a hand's: where it is
 wrong the hazzan is not heard to sing it, and the check is silent there by its own rule.
+
+## 58. Taught on 1,500 sung lines of the archive, the vowel ears DO get better — §54's "does not do it" was a small sample (Dec 12, night; written up Dec 20)
+
+The work was done on the night of Dec 12 and the chat stopped before it was written up or told to David; this is
+the record, from the bench's logs (`dikduk_bench/week50/`), written when he asked "where is this at" a week on.
+
+**Why now.** §57: a machine's nikud serves the check as a hand's does — so every timed line of the archive is a
+POINTED sung line, and the ears can be taught on far more than the 2,800 vowels §54 had.
+
+**The teaching set** (`lab/w/sp_arch.py make 2 1500`). Of the archive's 1,121 recordings, the usable line clips —
+3 to 8 words, 3 to 16 s, the site's line parsing with the plain line's count of words, not a line the scan of §49
+doubted, and NOT a pizmon of the 32 the two test sets are made of — are 8,361, 16.1 hours (970 recordings, 385
+pizmonim). Stage A took two lines of a recording: 1,500 clips of 912 recordings, 373 pizmonim, 12,613 vowels; per
+clip the Arabic model's layer 12 (for a head), each vowel's pooled frames in the three ears' layers (a9, h18, w6;
+placed by the shipped head's forced path), the head's own five posteriors by substitution, and how well the pointed
+line fits the clip (the path's mean log-probability). 3.2 s a clip. The shipped head hears 74.5% of these vowels as
+pointed. The 80% of clips the line fits best — 1,200 clips, 9,911 vowels — are what is taught from (the rest: a
+line time or a text that is off).
+
+**A first look** (`sp_curve.py ears`; the site's labels as they are; the three small ears taught on the first set
+plus N archive clips, judged on the second set's 418 ticked right words):
+
+| taught on | a9 / h18 / w6 (ticked words) | the four together | family | false notes | told |
+|---|---|---|---|---|---|
+| the first set alone (§57) | 76.4 / 76.9 / 76.5 | 84.3 | 89.4 | 5 | 38% |
+| + 500 archive clips | 80.0 / 78.4 / 77.8 | 86.0 | 90.5 | 4 | 40% |
+| + 1,200 | 79.5 / 78.7 / 81.6 | 86.5 | 90.4 | 8 | 43% |
+| + 1,200, ridge 10 | 82.3 / 82.0 / 83.8 | 86.7 | 90.2 | 9 | 50% |
+| the archive alone (1,200) | 77.1 / 75.6 / 80.1 | 87.1 | 91.3 | 4 | 40% |
+
+The ears get better, and a heavier ridge suits the larger set. The check tells more AND gives more notes on right
+words: it has no bar, so ears that agree more often fire more often — to compare two sets of ears they must be read
+at the same number of false notes.
+
+**The check's whole curve** (`sp_curve2.py`). Ears taught on the archive ALONE have heard neither test set (other
+pizmonim), so both judge them: 972 ticked right words. Each note now carries its margin (the lesser of: the
+hazzan's family over his next one, the take's heard family over the page's), and a bar on it walks the curve. With
+the site's labels, the two sets as one: ridge 1 — 9 false (0.93 per 100), 43% told; ridge 10 — 14, 50%; ridge 30 —
+17, 52%; at most 8 false: 42 / 47 / 50%.
+
+**The kamats katan** (`site_nikud_kk.py`). The Nakdan leaves every kamats a plain one, and `nikud.py` reads a plain
+kamats "ah": כָּל alone is 526 of the file's 40,642 words taught to an ear as "kal". Rules, kept to what is sure,
+write U+05C7 where "o" is said: the word כל with its prefixes (not מֻשְׂכָּל, הֵיכָל); a kamats before a hataf
+kamats (צָהֳרַיִם, פָּעֳלוֹ; not the article's כָּאֳנִיָּה); stems with a kamats and a sheva (קָדְשׁוֹ, מָרְדְּכַי,
+חָכְמָה, חָפְשִׁי, קָרְבָּן, עָנְיִי, אָזְנוֹ, אָרְחוֹת, יָפְיוֹ, עָרְלָה, יָחְנְךָ …; גָּדְלוֹ, גָּבְהוֹ, תָּקְפּוֹ but not
+גָּדְלוּ, גָּדְלָה); an imperative with its object (שָׁמְרֵנִי, זָכְרֵם; not בָּרְכֵנִי); an infinitive with its
+object after בְּ לְ כְּ מִ (לְעָבְדוֹ, בְּשָׁכְבִי; not בְּיָדְךָ, לְעָלְמֵי, לְלָיְלָה). **866 words in 40,642 (2.1%),
+156 different**; the list was read word by word and two first-draft mistakes taken out (יְקָרְבוּ, מְחָרְפִים: a
+pi'el's long "a"). Left as "ah" for want of a sure rule: חָרְפִּי, נָכְרִיָּה, גָּפְרִית, עָצְמָה, כָּזְבִּי and
+their like, a handful. Against the 292 lines pointed by hand (`sn_cmp2.py`, through the module, which knows all
+six spellings of the Name — hence 1,192 and not §57's 1,189): words the same **93.2% → 95.4%**; vowels of another
+class **54 → 25 of 2,537 (2.1% → 1.0%)**, the "o read as a" 30 → 1. Not a fault of the site's: books print כָּל so.
+In the teaching set 151 of 12,613 vowels changed their name (`sp_kk.py`); the two test sets were placed again with
+the mended page (`slots_kk.npz`, `slots8_kk.npz`).
+
+**The vowel head itself** (`sp_head.py`: CTC on the archive's clips from the shipped `full_head.pt`, LR 3e-4, judged
+by substitution on both sets; vowels of ticked words heard as pointed):
+
+| the head | first set | second set | weakest classes (I / U), first · second |
+|---|---|---|---|
+| shipped (read speech only) | 75.8 | 75.5 | 42 / 58 · 46 / 51 |
+| + 300 sung clips, 6 epochs | 78.7 | 81.0 | 63 / 60 · 68 / 57 |
+| + 600 | 78.5 | 82.8 | 61 / 60 · 70 / 55 |
+| + 1,200 | **81.2** | **83.3** | 69 / 63 · 71 / 63 |
+| + 1,200, 12 epochs | 79.6 | 82.2 | 66 / 64 · 73 / 67 |
+
+(All vowels: 71.9 → 76.8 and 73.2 → 79.1; the family 86.6 → 89.6 and 84.8 → 90.2.) **§54 is overturned.** It taught
+on 302 clips in five folds — about 240 to learn from — found +2 and called it flat; the curve says +3 to +5 at 300
+clips, +5 to +8 at 1,200, still rising, and twice the epochs on the same clips is WORSE: what limits it is how much
+singing it has heard, and six in seven of the usable clips are not used yet. It makes sense in hindsight: the letter head was
+raised on the archive's sung lines in October (§11, §19), the vowel head never — pizmonim had no nikud.
+
+**The check with all of it** — the mended page, the three ears taught on the archive alone, and the taught head
+(1,200 clips, 6 epochs) as the first ear in the shipped one's place; the two sets as one, 972 ticked right words:
+
+| ridge | false notes (per 100) | told | told at no more than 4 false (0.4 per 100) |
+|---|---|---|---|
+| 1 | 10 (1.03) | 48% | 32% |
+| 10 | 14 (1.44) | 55% | 38% |
+| 30 | **10 (1.03)** | **58%** | 40% |
+| 100 | 11 (1.13) | 60% | 42% |
+
+With the shipped head as first ear: 9 to 17 false and 47 to 56%. Against §55 / §57 (1.2 to 1.4 per 100, 38 to
+42%): the same false notes and half again as many mistakes told. The four ears together hear 88% of the vowels of
+ticked words as pointed, their family 93%.
+
+**What this is not.** The ridge was chosen, and the notes were read, on these two sets: they are DEV sets now, and
+58% is too kind. A number to give David needs lines nobody tuned on — and there are plenty
+(`week50/pairs_all.json`): outside the 32 pizmonim the archive has **561 pairs** of a main recording and another
+singer's, **3,612 shared usable lines in 241 pizmonim** (in the 32 only 35 lines are left unused). The plan: hold
+some 60 of those pizmonim out of the teaching altogether; freeze the recipe BEFORE their takes are looked at (the
+kk rules as they are; ridge 30; the head on every good clip outside the held-out pizmonim, 6 epochs; the three
+guards of §55; reported both with no bar and with a bar of 4.0); one run. The server's own answers for those takes
+give, on the side, the word rule's "missing" on a few thousand more sung words.
+
+**The notes that are left** (ridge 30; `week50/show_kk_sung_30.log`; the page and my hand agree on every one of
+these words, so none is the nikud's): three are a patah the take is heard to sing "eh", on long vowels —
+גַּדְּלוּהוּ, מַלְאֲכֵי, לְזַמֵּר (0.18 to 0.80 s). That may be the Aleppo accent (a toward e), and then it is not a
+false note but a question of what the checker should call a mistake — David's ear and David's call. Four are "the
+take heard ah" on a vowel placed for 0.06 to 0.12 s (וְיוֹם, אִישׁ, כְּאִישׁוֹן; וְתִנְקוֹם hidden by the
+more-than-one rule): a longer least duration would drop them — not tried, it would be tuning on the dev sets.
+
+**Elsewhere, read Dec 20.** Mac and Space both answer v6.5.2 at ab3b9fb with Whisper loaded (David rebuilt the
+Space: `commit_from: build`); the hole of §56 is closed on both. The site's chat has since read the Red Book against
+the file (project doc `claude/nikud-check.md`: builds 82 and 83 mend 14 words); the bench's copy is Dec 12's. The
+scheduled task "Dikduk Mac watch" of §56 is no longer in David's list — not removed from here; asked. The ten
+suspects of §49 have no taps yet; the six takes of §56 are not recorded yet.
+
+Bench (`lab/w`, copies in `dikduk_bench/`): `sp_arch.py`, `sp_curve.py`, `sp_curve2.py` (`SP_VAR=kk`,
+`SP_GOP=<head>`), `sp_head.py`, `sp_kk.py`, `site_nikud_kk.py`, `sn_cmp2.py`; `week50/`: the logs, the list of the
+866 words, the pairs, and the taught head (`head_kk_n1200_e6.pt`: a lab file, not a shipped ear).

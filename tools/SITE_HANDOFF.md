@@ -281,6 +281,12 @@ Server only — **nothing for the site to do**, `embed.js` is still the file of 
   vowels agree with 292 lines pointed by hand on 93 words in 100; the Name is written יְיָ, which the checker's
   parser does not know as written. **Nothing for the site to do.** If the checker comes to use it, its server will
   fetch the file beside `lyrics.json` — no new field from the page.
+  **Dec 20, for the site's chat to know (nothing to do):** the Nakdan's file marks no kamats katan — 866 of its
+  40,642 words carry a plain kamats where "o" is said (כָּל 526 times; קָדְשׁוֹ, מָרְדְּכַי, חָכְמָה, צָהֳרַיִם …).
+  Books print it so and the Words tab is right as it is. It matters only to code that turns the signs into SOUNDS
+  (a transliteration, a search by sound, the checker): such code needs rules, and the checker's bench has them
+  (`site_nikud_kk.py`, LAB_NOTES §58; the list of the 866 is kept with it). The bench's copy of the file is Dec 12's,
+  from before builds 82 and 83 mended 14 words against the Red Book.
 - **Sung pizmon lines show no vowel notes any more.** They compared the visitor's vowels with the hazzan's sung
   vowels, and counted for the first time they were wrong about three times in four (LAB_NOTES §52). The result on a
   line without nikud now has no `vowels` and carries `vowels_off: "sung"`; the embed then shows no vowel note and no
