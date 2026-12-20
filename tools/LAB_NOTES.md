@@ -3554,3 +3554,35 @@ notes are false, which are an accent, and which of the 18 words were really sung
 Next, in order: David's taps; the same recipe with a larger teaching set (`lab/w/stageb.py`: stage B, allowed by
 the plan); then, on his word, a build — the server reading the site's nikud for a pizmon line and giving at most
 one vowel hint a take, with the bar.
+
+**A look at the run, after the fact** (`lab/w/set3_look.py`; descriptive — the recipe's bar stays 4.0). The bar's
+whole curve is smooth, no cliff either side of the 4.0 chosen beforehand: no bar 32 false notes and 64% told; bar 2
+— 24 and 62%; bar 3 — 13 and 56%; 3.5 — 8 and 52%; **4 — 4 and 45%**; 4.5 — 3 and 37%; 5 — 2 and 29%; 6 — none
+and 12%. A simulated mistake is told alike whichever families are swapped (44 to 50% at the bar). For 19 in 100
+ticked vowels the check is blind by its own rule: the hazzan is not heard in the page's family (6), an ear
+disagrees about him (7), or his vowel is placed for under 0.06 s (6). The taught head hears every left-out singer
+better than the shipped one (vowels of ticked words: Shrem 84.8 against 79.1, Menaged 83.9 / 76.9, Cabasso 90.8 /
+85.7, Archives 85.9 / 82.2, MKairey 86.3 / 80.5, Sayegh 79.2 / 76.3). The hazzan's clips — CD tracks and named
+hazzanim alike — are heard as well as the takes (the four: 89%, the family 93%): the music behind a main recording
+is not what limits this.
+
+**The second run: a teaching set more than twice as large changes nothing** (Dec 20, 06:40; `stageb.py make 2000`,
+`collect`; `set3.py judge _B`). Stage B: 2,000 more lines of the same recordings (of the 6,861 usable ones stage A
+left), the kamats katan in the page from the start: with stage A's, **3,500 clips, 28,805 vowels, 381 pizmonim,
+960 recordings, about 7 hours**. The same recipe, the same folds (taught on 2,013 to 2,657 clips a fold):
+
+| the same 2,318 ticked right words | the head / a9 / h18 / w6 | the four (family) | false notes, per 100 | told | with the bar of 4.0 |
+|---|---|---|---|---|---|
+| run A — 1,500 clips | 85.2 / 84.8 / 86.2 / 87.2 | 89.7% (94.2%) | 32 = 1.38 | 64% | 4 = 0.17, 45% |
+| run B — 3,500 clips | 85.6 / 85.3 / 87.0 / 87.2 | 89.8% (94.4%) | 29 = 1.25 | 66% | 6 = 0.26, 47% |
+
+Half a point on the ears and the same curve (B at 4.5: 4 false and 39%); 22 of the shown notes are the same notes
+in both runs. **So §58's "what limits it is how much singing it has heard" was wrong beyond the first thousand
+clips** — its curve of 300 / 600 / 1,200 clips rose by less than its own noise on sets a fifth the size of this
+one. The first 1,500 lines gave the gain (the head 79.6 → 85.2 on voices never heard); the next 2,000 gave 0.4.
+The other 4,861 usable lines are not worth their five hours. What is left in the way is not the amount of
+teaching: a machine's nikud (one vowel in a hundred another class against a hand), how a sung vowel really sounds
+(the "ah" a long note opens into, the patah toward "eh"), and what frozen models of read speech can tell — a
+base taught on singing is a GPU's job (§41), not this bench's.
+
+Either teaching set serves a build; nothing here says to prefer one.
