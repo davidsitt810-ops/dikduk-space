@@ -245,7 +245,7 @@ ears, each asked: do the words of THIS line fit this clip better than the words 
   after it.
 - This replaces the short list under v6.3 below (those 32 pizmonim were the first look).
 
-## v6.6 (Dec 20; branch `v66`, NOT merged) — one vowel hint on a sung line
+## v6.6 (Dec 20; merged Dec 21) — one vowel hint on a sung line
 
 Server only. **Nothing for the site to do, and nothing changes for the site if nothing is done**: `embed.js` is the
 file of v6.5.2, there is no new string, and a check the site's page sends costs what it cost. This section is for

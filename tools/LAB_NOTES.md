@@ -3793,3 +3793,7 @@ shows, names the hazzan's vowel from the page and the take's by its family, and 
 shows for an answer with no hint, with `vowel_hint_off`, or from a server before v6.6; no script error, no
 sideways scroll. One thing it turned up: on a take the page calls noisy the line above said "your vowels were not
 checked this time" right over a hint — beside a hint it now keeps the advice and drops that clause.
+
+*(Dec 21, morning: David — "Merge". `v66` fast-forwarded into `main`. Live on the Mac once `mac/update.sh` runs there, on
+the Space at its next Factory rebuild. He also asked for the ears to be taught again on teaching clips placed without
+the noise: §62.)*

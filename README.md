@@ -516,7 +516,7 @@ Settings (environment variables) new in v6.5.2, beside `DK_KEY`, `DK_PUBLIC`, `D
   `hazzan_key` (`DK_HAZZAN_KEY` is read), `review_token_header` (`x-dk-token` is read). A page tests these, e.g.
   `SRV && Array.isArray(SRV.caps) && SRV.caps.includes('meta_header')`, never `version`.
 
-v6.6 (Dec 20; branch `v66`, not merged — David said "build it on a branch"): **one vowel hint on a sung line**
+v6.6 (Dec 20; merged into main Dec 21 on David's word): **one vowel hint on a sung line**
 (LAB_NOTES §54–§61). Vowel notes on sung lines have been off since v6.5: held against the hazzan's slots they were
 wrong three times in four (§52). This is another check, and it says far less. Server only; `embed.js` is untouched
 and the site's checks cost what they did.
@@ -583,7 +583,7 @@ and the site's checks cost what they did.
   words), `tools/t_sunghint.py` (the placing; the rule's every guard; 3,000 random takes against the bench's own
   arithmetic — the same vowels, margins and the one shown). The pointed-line module gives the lab's own text on all
   9,492 lines of the site's file (0 differ), and every line is found by its pizmon and its words.
-- To have it: merge `v66` into `main` on David's word; `bash ~/dikduk/app/mac/update.sh` on the Mac (it now says
+- To have it: `bash ~/dikduk/app/mac/update.sh` on the Mac (it now says
   "Vowel hint (sung lines): ready …" after the Whisper line); a Factory rebuild of the Space. Until then nothing
   changes anywhere.
 
