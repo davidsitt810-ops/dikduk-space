@@ -1173,7 +1173,7 @@ def lyrics():
     return _LYR['data']
 
 # ---- what this server is: the code, the heads and the models it runs, so every verdict can be traced to them
-VERSION = 6.6    # 6.5.2 + one vowel hint on a sung line, for the checks that ask for it (sunghint.py; /health 'caps' has 'vowel_hint')
+VERSION = 6.61   # 6.6 with the hint's ears taught again on clips placed as the server places vowels (LAB_NOTES §62)
 HERE_DIR = os.path.dirname(os.path.abspath(__file__))
 
 def file_sha(path, n=12):

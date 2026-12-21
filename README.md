@@ -516,6 +516,14 @@ Settings (environment variables) new in v6.5.2, beside `DK_KEY`, `DK_PUBLIC`, `D
   `hazzan_key` (`DK_HAZZAN_KEY` is read), `review_token_header` (`x-dk-token` is read). A page tests these, e.g.
   `SRV && Array.isArray(SRV.caps) && SRV.caps.includes('meta_header')`, never `version`.
 
+v6.61 (Dec 21; branch `v661`): **the hint's ears taught again** (LAB_NOTES §62). §61 found that the bench had
+placed every teaching clip's vowels with the placing head's dropout on. The 3,500 teaching clips were made again with
+the head as the server runs it, the ears taught again by the same recipe (`sung_head.pt`, `sung_ears.npz`: the 2,800
+clips the pointed line fits best, 22,731 vowels, 372 pizmonim, 903 recordings), and tested on the same held-out set
+against a rule written down before the result. At the bar: the same 7 false hints in 2,318 right words, 48% of a
+simulated mistake told (the v6.6 ears: 47%); through the phone line 7 in 2,175 and 45% (the same). It is a tie, and
+the rule keeps the ears taught as the server places vowels. Nothing else changes: the code is v6.6's.
+
 v6.6 (Dec 20; merged into main Dec 21 on David's word): **one vowel hint on a sung line**
 (LAB_NOTES §54–§61). Vowel notes on sung lines have been off since v6.5: held against the hazzan's slots they were
 wrong three times in four (§52). This is another check, and it says far less. Server only; `embed.js` is untouched

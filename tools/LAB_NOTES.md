@@ -3819,3 +3819,33 @@ false hints at the bar are no more than the old ears' (7; 7) and they tell no fe
 ears' less one point (46%; 44%). Otherwise the shipped ears stay. With seven false hints a side a difference of one
 or two is noise either way: this keeps a change only when it makes neither number worse, and the four ears'
 accuracy on the vowels of ticked words is reported beside it.
+
+**The result** (Dec 21, 11:00; `set3.py judge` with `SET3_TEACH=e`, each fold taught on the re-made clips; then
+`score` through the phone line with the same folds):
+
+| ticked right words | the head / a9 / h18 / w6 | the four (family) | false notes, no bar | told | **at the bar of 4.0** |
+|---|---|---|---|---|---|
+| as recorded, the shipped ears (§61) | 85.6 / 85.4 / 87.1 / 87.2 | 89.5% (94.3%) | 36 = 1.55 | 66% | 7 = 0.30, 47% |
+| as recorded, **taught again** | 85.9 / 85.2 / 86.8 / 87.1 | 89.5% (94.4%) | 43 = 1.86 | 65% | **7 = 0.30, 48%** |
+| the phone line, the shipped ears (§60) | 84.6 / 84.7 / 85.4 / 87.0 | 89.1% (94.0%) | 33 = 1.52 | 64% | 7 = 0.32, 45% |
+| the phone line, **taught again** | 84.4 / 84.3 / 85.3 / 87.2 | 88.9% (93.8%) | 29 = 1.33 | 64% | **7 = 0.32, 45%** |
+
+**By the rule written before, the new ears replace the shipped ones**: at the bar neither number is worse, as
+recorded or through the line. **Honestly, it is a tie.** Every ear within half a point; without the bar seven more
+false notes as recorded and four fewer through the line, which is the noise of a few dozen notes; at the bar the
+same seven false hints each way and one point more told as recorded. The noise in the teaching clips' placing cost
+the ears nothing this test can measure. The re-taught ears ship because they were taught as the server places
+vowels, which is what the rule was written to keep, not because they hear better. Their bar curve, as recorded:
+0: 43 false, 65% told · 2: 32, 64% · 3: 20, 59% · 3.5: 15, 54% · **4: 7, 48%** · 4.5: 4, 40% · 5: 3, 31% · 6: 0,
+15%. Through the line: 0: 29, 64% · 2: 19, 63% · 3: 15, 57% · 3.5: 11, 52% · **4: 7, 45%** · 4.5: 4, 37% · 5: 2,
+29% · 6: 1, 13%. By singer, no bar, as recorded: Menaged 15/519, Shrem 21/1,159, MKairey 4/137, Cabasso 2/265,
+Sayegh 1/93, Archives 0/145.
+
+The clips: all 3,500 made again in 2 h 58 m on this bench (two runs: the first was stopped at the bench's two-hour
+limit after 2,298 clips, the second made the other 1,202), 28,805 vowels as before. 10,210 of them (35%) are placed
+otherwise, by one frame at the median; of the 2,800 clips the recipe keeps, 2,760 are the same clips.
+
+**The ears that ship** (`lab/w/ship_ears.py all` with `SET3_TEACH=e`, 501 s): the same recipe once on every re-made
+clip: the 2,800 the pointed line fits best, 22,731 vowels, 372 pizmonim, 903 recordings. `sung_head.pt` (10.2 MB) and
+`sung_ears.npz` (82 KB) replace v6.6's; VERSION 6.61. As with v6.6's, these ears have heard the third set's pizmonim
+and singers, so no number of theirs on it is honest; the honest numbers are the folds' above.
