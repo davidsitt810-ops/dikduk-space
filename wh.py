@@ -32,6 +32,7 @@ SIZE = (os.environ.get('DK_WHISPER') or 'small').strip().lower()
 LAYER = {'base': 5, 'small': 10}      # of the encoder's 6 / 12: the layer whose frames tell a said word best (§48)
 SR = 16000; SPF = 0.02                # Whisper's frames: 50 a second
 MAX_S = 30.0; WIN_PAD = 1.0; WIN_MIN = 6.0
+KEEP = (6,)                           # (v6.6) the encoder layers a caller may ask encode() to keep beside `layer` (sunghint.py: small's 6th of 12)
 
 
 class Ear:
@@ -46,8 +47,10 @@ class Ear:
         self.pre = list(self.tok.prefix_tokens); self.eot = self.tok.eos_token_id; self.lock = threading.Lock(); self._tok = {}; self._lp0 = {}
         self.null = self.encode(np.zeros(2 * SR, dtype=np.float32), full=True)[0]   # no sound (the full window, as the model was made)
 
-    def encode(self, x, full=False):
-        """a clip -> (the encoder's last layer (1, T, width), layer `layer` over the clip's own length (n, width) as numpy)"""
+    def encode(self, x, full=False, keep=None):
+        """a clip -> (the encoder's last layer (1, T, width), layer `layer` over the clip's own length (n, width) as numpy).
+           (v6.6) keep: a dict that gets the frames of the layers in KEEP too ({6: (n, width)}), for the sung-vowel hint
+           (sunghint.py's 'w6' ear) — the same pass, nothing run twice"""
         torch = self.torch; x = np.asarray(x, dtype=np.float32)[:int(MAX_S * SR)]; n = max(1, min(1500, int(np.ceil(x.shape[0] / 320)))); enc = self.m.model.encoder
         feat = self.fe(x, sampling_rate=SR, return_tensors='pt').input_features
         with torch.inference_mode(), self.lock:
@@ -59,6 +62,7 @@ class Ear:
             for i, layer in enumerate(enc.layers, 1):
                 h = layer(h, None, None)[0]
                 if i == self.layer: mid = h
+                if keep is not None and i in KEEP: keep[i] = h[0, :n].float().numpy()
             last = enc.layer_norm(h)
             return last, (last if self.layer == len(enc.layers) else mid)[0, :n].float().numpy()
 
@@ -92,10 +96,10 @@ class Ear:
         last, mid = enc
         return {'feat': LK.feat(mid), 'lp': self.words(last, words), 'lp0': self.words0(words), 'size': self.size}
 
-    def hear(self, x, words):
+    def hear(self, x, words, keep=None):
         """a clip and its line's words -> heard(); None when the clip is longer than Whisper's window (or has no sound to speak of)"""
         if len(x) > MAX_S * SR or len(x) < 0.3 * SR: return None
-        return self.heard(self.encode(x), words)
+        return self.heard(self.encode(x, keep=keep), words)
 
 
 def gains(lp, lp0):

@@ -271,6 +271,29 @@ try:
 except Exception as e:
     FT = None; print('no fine-tuned encoder:', e, flush=True)
 
+# (v6.6) ONE VOWEL HINT ON A SUNG LINE (sunghint.py, pznikud.py; LAB_NOTES §54-§61). Vowel notes on sung lines are off
+# since v6.5 (SUNG_VOWELS, below): held against the hazzan's slots they were wrong three times in four. This is another
+# check, measured on lines nobody tuned on: the site's pointed copy of the line says which vowel stands where, four ears
+# taught on singing score that vowel in the take and in the hazzan's own line, and the answer carries at most ONE hint
+# ("the hazzan sings 'oh' here; yours sounded like 'ah'") — on a ticked word, where every ear alone agrees and the margin
+# clears a bar. Measured (§59): 4-6 false hints in 2,318 right words, 45-47% of a simulated mistake told. It is never a
+# mark and never in the score.
+#   the two files (sung_head.pt, sung_ears.npz) are loaded when they are there; DK_SUNG_HINT=off: not loaded
+#   a check gets the hint when it ASKS for it (hint=1: the server's own page does). The site's page does not ask, and its
+#   checks cost what they cost in v6.5.2. DK_SUNG_HINT=all: every sung check with a hazzan and a pizmon id (the bench)
+import pznikud as PZ, sunghint as SG
+HINT = None; HINT_WHY = None; HINT_MODE = (os.environ.get('DK_SUNG_HINT') or '').strip().lower()
+try:
+    if HINT_MODE in ('off', '0', 'no', 'none'): HINT_WHY = 'off'
+    elif FULL is None or FT is not None: HINT_WHY = 'it needs the shipped vowel head'
+    else:
+        _d = os.path.dirname(os.path.abspath(__file__))
+        HINT = SG.Ears(os.environ.get('DK_SUNG_HEAD') or os.path.join(_d, 'sung_head.pt'), os.environ.get('DK_SUNG_EARS') or os.path.join(_d, 'sung_ears.npz'), LetterHead, FULL_SYM)
+        if HINT.layer != FULL_LAYER: raise ValueError(f'the sung head reads layer {HINT.layer}, the vowel head {FULL_LAYER}')
+        print('sung-vowel hint ready: ears', HINT.tag, '· bar', SG.BAR, '· for', 'every sung check' if HINT_MODE == 'all' else 'the checks that ask (hint=1)', flush=True)
+except Exception as e:
+    HINT = None; HINT_WHY = f'{type(e).__name__}: {str(e)[:160]}'; print('no sung-vowel hint:', HINT_WHY, flush=True)
+
 def head_lp(AH):
     """Hebrew-letter log-probs from the head, on the Arabic model's hidden layer"""
     if HEAD is None or HEAD_LAYER not in AH: return None
@@ -466,16 +489,16 @@ def run_model(x: np.ndarray, want_emb=False):
     with torch.inference_mode(), LOCK:
         out = MODEL(inp.input_values.to(DEV), output_hidden_states=True)
     lp = torch.log_softmax(out.logits[0].float(), dim=-1).cpu().numpy()
-    H = {l: out.hidden_states[l][0].float().cpu().numpy() for l in sorted(set(CLF_LAYERS) | {LK.LAYER})}   # (+ the layer the take is compared with the hazzan on: like.py)
+    H = {l: out.hidden_states[l][0].float().cpu().numpy() for l in sorted(set(CLF_LAYERS) | {LK.LAYER} | ({SG.LAYERS['h18']} if HINT is not None else set()))}   # (+ the layer the take is compared with the hazzan on: like.py; v6.6: + the sung-vowel hint's)
     return lp, x.shape[0] / SR / lp.shape[0], H
 
 def arabic_lp(x: np.ndarray):
-    """-> Arabic-letter log-probs (T, V), seconds per frame, hidden layers {12, 18} (T, 1024)"""
+    """-> Arabic-letter log-probs (T, V), seconds per frame, hidden layers {12, 18} (T, 1024) (v6.6: and 9, for the sung-vowel hint)"""
     inp = AR_PROC(x, sampling_rate=SR, return_tensors='pt')
     with torch.inference_mode(), LOCK:
         out = AR_MODEL(inp.input_values.to(DEV), output_hidden_states=True)
     lp = torch.log_softmax(out.logits[0].float(), dim=-1).cpu().numpy()
-    AH = {l: out.hidden_states[l][0].float().cpu().numpy() for l in (12, 18) if l < len(out.hidden_states)}
+    AH = {l: out.hidden_states[l][0].float().cpu().numpy() for l in ((SG.LAYERS['a9'], 12, 18) if HINT is not None else (12, 18)) if l < len(out.hidden_states)}
     return lp, x.shape[0] / SR / lp.shape[0], AH
 
 def arabic_place(lp, words):
@@ -771,6 +794,8 @@ def analyse(x: np.ndarray, words, want_emb=False, alts=None, full=None, keep=Non
     ar_lp, ar_spf, AH = arabic_lp(x); ar_hits = arabic_place(ar_lp, words)
     if FT is not None: hlp, flp = ft_lps(x)
     else: hlp, flp = head_lp(AH), full_lp(AH)
+    if aux is not None and HINT is not None and FT is None and flp is not None:   # (v6.6) what the sung-vowel hint reads of this audio (sunghint.Ears.side)
+        aux['hint'] = {'flp': flp, 'a9': AH.get(SG.LAYERS['a9']), 'a12': AH.get(FULL_LAYER), 'h18': H.get(SG.LAYERS['h18']), 'spf': ar_spf}
     # (v5.7) a student's own vowel head gives his vowel slots only: each word's vskel (in the word marks' pw) stays the
     # shipped head's, as the word rule was measured (his head moved 6 of 234 marks of Faraj's, 5 to ok, 1 to not sure)
     flp_own = full_lp(AH, full) if (full is not None and FT is None) else None
@@ -973,8 +998,9 @@ def health():
             # pushes, so after a restart /hazzan would not have them); the v5.1 embed hides both when false.
             # (v6.5.2) 'caps': what this server can do beyond v6.5.1, for the pages to test instead of the version (the live
             # 5.5 and 6.4 servers have none of these, and a version gate would have sent them what they cannot read)
-            'caps': ['meta_header', 'review_delete', 'hazzan_key', 'review_token_header'],
-            'letters': sorted(LT.BY_C), 'follow': True, 'reviews': DURABLE_DISK, 'sung_vowels': SUNG_VOWELS, 'ears': {'whisper': WH.state(), 'letter_head': HEAD is not None, 'vowel_head': FULL is not None, 'student': STU is not None, 'fine_tuned': FT is not None, 'classifier_v2': bool(CLF2), 'tehillim_lyrics': len(TEHILLIM_LYR), 'tehillim_audio': os.path.isdir(TEHILLIM_DIR) and len(os.listdir(TEHILLIM_DIR)) or (TEHILLIM_BASE or 0),
+            # (v6.6) 'vowel_hint': a check that asks (hint=1) gets `vowel_hint` (or `vowel_hint_off`: why not) on a sung line
+            'caps': ['meta_header', 'review_delete', 'hazzan_key', 'review_token_header'] + (['vowel_hint'] if HINT is not None else []),
+            'letters': sorted(LT.BY_C), 'follow': True, 'reviews': DURABLE_DISK, 'sung_vowels': SUNG_VOWELS, 'sung_hint': hint_state(), 'ears': {'whisper': WH.state(), 'letter_head': HEAD is not None, 'vowel_head': FULL is not None, 'student': STU is not None, 'fine_tuned': FT is not None, 'classifier_v2': bool(CLF2), 'tehillim_lyrics': len(TEHILLIM_LYR), 'tehillim_audio': os.path.isdir(TEHILLIM_DIR) and len(os.listdir(TEHILLIM_DIR)) or (TEHILLIM_BASE or 0),
                      'tehillim_perakim': sorted(int(m.group(1)) for m in (re.match(r'tehillim-(\d{3})\.mp3$', f) for f in (os.listdir(TEHILLIM_DIR) if os.path.isdir(TEHILLIM_DIR) else [])) if m)}}
 
 @app.get('/info')
@@ -982,6 +1008,29 @@ def info():
     return {'phone_model': PH_ID, 'phones': list(VOCAB.keys()), 'throat': THROAT, 'alt': ALT, 'emb_layer': EMB_LAYER}
 
 _LYR = {'t': 0, 'data': None}
+# (v6.6) the site's pointed copy of the pizmonim (pznikud.py): app/nikud.json beside its lyrics.json, read when a hint is first asked for
+NIKUD_URL = os.environ.get('DK_NIKUD') or re.sub(r'lyrics\.json(?=$|[?#])', 'nikud.json', LYRICS_URL)
+_NIK = {'t': 0, 'lines': None, 'ok': 0, 'err': None}; _NIK_LOCK = threading.Lock()
+def pz_nikud():
+    """the pointed lines (pznikud.Lines), refreshed once an hour; None while the file cannot be had (the last good copy is
+       kept through a failed refresh, and the site is asked again in five minutes, not on every check)"""
+    if HINT is None or NIKUD_URL == LYRICS_URL: return None
+    if _NIK['lines'] is None or time.time() - _NIK['t'] > 3600:
+        with _NIK_LOCK:
+            if _NIK['lines'] is None or time.time() - _NIK['t'] > 3600:
+                try:
+                    L = PZ.Lines(get_capped(NIKUD_URL, 20 << 20))
+                    if not len(L): raise ValueError('no pointed lines in it')
+                    _NIK.update({'lines': L, 't': time.time(), 'ok': time.time(), 'err': None})
+                except Exception as e:
+                    _NIK['err'] = f'{type(e).__name__}: {str(e)[:160]}'; _NIK['t'] = time.time() - 3600 + 300
+    return _NIK['lines']
+def hint_state():
+    """for /health: the sung-vowel hint's ears, or why there are none; and the site's pointed lines as last read"""
+    if HINT is None: return {'on': False, 'why': HINT_WHY}
+    L = _NIK['lines']
+    return {'on': True, 'for': 'all' if HINT_MODE == 'all' else 'ask', 'ears': HINT.tag, 'bar': SG.BAR, 'taught': {k: HINT.meta.get(k) for k in ('made', 'clips', 'vowels', 'pizmonim', 'recordings')},
+            'nikud': {'url': NIKUD_URL, 'lines': len(L) if L is not None else None, 'read': int(_NIK['ok']) or None, 'err': _NIK['err']}}
 
 def warm_up():
     """after start: analyse Rabbi Alouf's pesukim of the perakim whose audio is here (23 first), so a visitor's first
@@ -1120,7 +1169,7 @@ def lyrics():
     return _LYR['data']
 
 # ---- what this server is: the code, the heads and the models it runs, so every verdict can be traced to them
-VERSION = 6.52   # 6.5.1 + the safety fixes of v5.2 (Nov 1, never merged) and of the v6.4 audit; /health 'caps' says which
+VERSION = 6.6    # 6.5.2 + one vowel hint on a sung line, for the checks that ask for it (sunghint.py; /health 'caps' has 'vowel_hint')
 HERE_DIR = os.path.dirname(os.path.abspath(__file__))
 
 def file_sha(path, n=12):
@@ -1171,8 +1220,9 @@ def build_commit():
     except Exception: pass
     return None, None
 
-_FILES = {'app.py': 'app.py', 'rule.py': 'rule.py', 'order.py': 'order.py', 'vowels.py': 'vowels.py', 'nikud.py': 'nikud.py', 'shva.py': 'shva.py', 'letters.py': 'letters.py', 'words.py': 'words.py', 'like.py': 'like.py', 'wh.py': 'wh.py',
-          'letter_head': os.environ.get('DK_LETTER_HEAD') or 'letter_head.pt', 'full_head': os.environ.get('DK_FULL_HEAD') or 'full_head.pt', 'throat_models.json': 'throat_models.json', 'throat_models_v2.json': 'throat_models_v2.json'}
+_FILES = {'app.py': 'app.py', 'rule.py': 'rule.py', 'order.py': 'order.py', 'vowels.py': 'vowels.py', 'nikud.py': 'nikud.py', 'shva.py': 'shva.py', 'letters.py': 'letters.py', 'words.py': 'words.py', 'like.py': 'like.py', 'wh.py': 'wh.py', 'pznikud.py': 'pznikud.py', 'sunghint.py': 'sunghint.py',
+          'letter_head': os.environ.get('DK_LETTER_HEAD') or 'letter_head.pt', 'full_head': os.environ.get('DK_FULL_HEAD') or 'full_head.pt', 'throat_models.json': 'throat_models.json', 'throat_models_v2.json': 'throat_models_v2.json',
+          'sung_head': os.environ.get('DK_SUNG_HEAD') or 'sung_head.pt', 'sung_ears': os.environ.get('DK_SUNG_EARS') or 'sung_ears.npz'}
 if FT is not None: _FILES['ft_heads'] = os.path.join(FT_PATH, 'heads.pt')
 FILES = {}
 for k, p in _FILES.items():
@@ -1298,6 +1348,78 @@ def ref_wh(E, f, t0, t1, words, want_emb=False, nikud=None):
     arr = lambda v: np.array([np.nan if a is None else a for a in v], dtype=np.float32); tmp = f'{p}.{os.getpid()}.part.npz'
     os.makedirs(os.path.dirname(key), exist_ok=True); np.savez(tmp, feat=h['feat'], lp=arr(h['lp']), lp0=arr(h['lp0'])); os.replace(tmp, p)
     return h
+
+# ---- (v6.6) one vowel hint on a sung line (sunghint.py)
+HINT_WORDS = (3, 8); HINT_LINE_S = (3.0, 16.0); HINT_TAKE_S = (2.0, WH.MAX_S)   # the lines it was measured on (§59): 3-8 words, 3-16 s in the hazzan's recording; a take within Whisper's window
+HINT_PAD = 0.25   # the hazzan's line is heard with a quarter second more on either side, as a take is recorded (and as the bench cut both)
+HINT_ALL = os.environ.get('DK_HINT_ALL') == '1'   # the bench: every vowel that passed the guards in the answer, not only the hint
+
+def hint_inputs(x, E, pre=None, w6=None):
+    """what sunghint.Ears.side reads of an audio: the shipped vowel head's log-probs, the Arabic model's layers 9 and 12,
+       the phone model's layer 18, Whisper's layer 6. pre: what analyse() kept of it (aux['hint']); w6: Whisper's layer
+       from the pass that heard the take — None: run now (the hazzan's clip)"""
+    if pre is None:
+        _, _, H = run_model(x); _, ar_spf, AH = arabic_lp(x)
+        pre = {'flp': full_lp(AH), 'a9': AH.get(SG.LAYERS['a9']), 'a12': AH.get(FULL_LAYER), 'h18': H.get(SG.LAYERS['h18']), 'spf': ar_spf}
+    if w6 is None:
+        k = {}; E.encode(x, keep=k); w6 = k.get(SG.LAYERS['w6'])
+    return pre, w6
+
+def hint_seg(f, t0, t1):
+    x = decode_audio(fetch_archive(f)); a = max(0.0, t0)
+    return x[int(max(0.0, a - HINT_PAD) * SR):int((min(t1, a + REF_MAX) + HINT_PAD) * SR)]
+
+def ref_hint(E, f, t0, t1, words, want_emb, nik, pv):
+    """the hazzan's side of the hint for his line under its pointed text (sunghint.Ears.side: four ears' scores for each
+       vowel, and how long each is placed) — kept beside his analysis (ref_<hash>.hint_<tag>.npz, a few KB; the tag is
+       the ears, the code and the pointed line). None when the pointed line cannot be laid over his clip"""
+    key = ref_key(f, t0, t1, words, want_emb, None); tag = hashlib.sha1(f"{HINT.tag}|{FILES.get('sunghint.py')}|{HINT_PAD}|{nik}".encode()).hexdigest()[:10]; p = f'{key[:-5]}.hint_{tag}.npz'
+    if os.path.exists(p):
+        try:
+            with np.load(p) as z: return {'P': z['P'], 'dur': z['dur'], 'V': [tuple(v) for v in json.loads(str(z['V']))]} if int(z['ok']) else None
+        except Exception: pass   # a file cut short, or removed meanwhile (ref_trim): made again
+    x = hint_seg(f, t0, t1)
+    if x.shape[0] < SR * HINT_LINE_S[0]: return None
+    pre, w6 = hint_inputs(x, E)
+    side = HINT.side(pv, pre['flp'], pre['a9'], pre['a12'], pre['h18'], w6, pre['spf'])
+    if os.path.exists(key) and room_ok(REF_DIR):   # as ref_like: only beside its analysis, with room to spare
+        try:
+            tmp = f'{p}.{os.getpid()}.part.npz'
+            if side is None: np.savez(tmp, ok=0)
+            else: np.savez(tmp, ok=1, P=side['P'].astype(np.float32), dur=side['dur'].astype(np.float32), V=json.dumps(side['V']))
+            os.replace(tmp, p)
+        except Exception as e: print("the hazzan's side of the vowel hint not kept:", str(e)[:120], flush=True)
+    return side
+
+def sung_hint(out, x, W, ref, t0, t1, want_emb, pid, aux, w6, sm):
+    """-> {'vowel_hint': {...}} when the check was made (its 'hint' is the one hint, or None: nothing to say), else
+       {'vowel_hint_off': why}. The hint: {'i': the word, 'k': the letter the vowel follows, 'page': the page's vowel
+       class, 'haz' / 'you': what the hazzan and the take were heard to sing (A E I O U), 'fam': their families
+       ('ah' | 'eh-ee' | 'oh-oo'), 'margin': how far over the bar's scale (nats)}"""
+    off = lambda why: {'vowel_hint_off': why}
+    if not pid: return off('no pizmon id came with the check')
+    if 'ref' not in out: return off("no hazzan's line to hold the take against" + (' (his clip was set aside)' if out.get('ref_doubt') else ''))
+    if not sm or sm.get('cant_hear') or sm.get('no_speech') or sm.get('line_wrong'): return off('the take was not heard well enough')
+    if not (HINT_WORDS[0] <= len(W) <= HINT_WORDS[1] and HINT_LINE_S[0] <= t1 - t0 <= HINT_LINE_S[1] and HINT_TAKE_S[0] <= x.shape[0] / SR <= HINT_TAKE_S[1]):
+        return off(f'a line outside those it was measured on ({HINT_WORDS[0]}-{HINT_WORDS[1]} words, {HINT_LINE_S[0]:g}-{HINT_LINE_S[1]:g} s; a take of {HINT_TAKE_S[0]:g}-{HINT_TAKE_S[1]:g} s)')
+    E = WH.ready()
+    if E is None or E.size != HINT.whisper or w6 is None or not aux.get('hint') or parse_verse is None: return off('an ear is missing (Whisper ' + HINT.whisper + ')')
+    L = pz_nikud(); data = lyrics(); s = (data.get('s') or {}).get(str(pid)) if isinstance(data, dict) else None
+    nik = L.find(pid, [str(w) for w in W], (s or {}).get('l') or [], he_words) if (L is not None and s) else None
+    if not nik: return off('no pointed copy of this line')
+    from nikud import clean_verse
+    pv = parse_verse(clean_verse(nik))
+    if len(pv) != len(W): return off("the pointed copy does not split into the line's words")
+    h = aux['hint']; take = HINT.side(pv, h['flp'], h['a9'], h['a12'], h['h18'], w6, h['spf'])
+    haz = ref_hint(E, ref, t0, t1, W, want_emb, nik, pv) if take is not None else None
+    if take is None or haz is None: return off('the pointed line could not be laid over the sound')
+    one, found = SG.decide(take, haz, sm['marks'])
+    vh = {'bar': SG.BAR, 'vowels': len(take['V']), 'ears': HINT.tag, 'hint': one}
+    if one is not None:
+        # the word as the page has it and the pointed word the ears were asked for (never shown as text to read: a machine pointed it)
+        vh['hint'] = {**{k: v for k, v in one.items() if k != 'over'}, 'word': str(W[one['i']]), 'pointed': pv[one['i']][0]}
+    if HINT_ALL: vh['all'] = found; vh['nik'] = nik
+    return {'vowel_hint': vh}
 
 def ref_line(f: str, t0: float, t1: float, words, want_emb=False, nikud=None):
     key = ref_key(f, t0, t1, words, want_emb, nikud)
@@ -1475,7 +1597,7 @@ def job_status(jid: str):
     return out
 
 @app.post('/check')
-async def check(request: Request, words: str = Query(...), ref: str = None, t0: float = 0, t1: float = 0, emb: int = 0, drill: str = None, nikud: str = None, job: int = 0, pid: str = None, alts: str = None, key: str = None, vc: str = None, student: str = None, enroll: int = 0):
+async def check(request: Request, words: str = Query(...), ref: str = None, t0: float = 0, t1: float = 0, emb: int = 0, drill: str = None, nikud: str = None, job: int = 0, pid: str = None, alts: str = None, key: str = None, vc: str = None, student: str = None, enroll: int = 0, hint: int = 0):
     W = he_words(words)
     VC = voice_card(vc)
     # a drill take is kept for training: only with the key, so nobody else can add to (or poison) the training data
@@ -1509,7 +1631,7 @@ async def check(request: Request, words: str = Query(...), ref: str = None, t0: 
     if x.shape[0] > SR * 40:
         x = x[:SR * 40].copy()
     def work(progress):
-        out = run_check(x, W, ref, t0, t1, emb, drill, nikud, progress, ALT, VC, student if student and STUDENT_OK(student) else None, bool(enroll))
+        out = run_check(x, W, ref, t0, t1, emb, drill, nikud, progress, ALT, VC, student if student and STUDENT_OK(student) else None, bool(enroll), pid=pid, hint=bool(hint))
         if drill_err: out['drill_err'] = drill_err
         return out
     if too_busy(not job):   # again: others were let in while this one was read and decoded (no await between here and new_job / PLAIN)
@@ -1537,7 +1659,8 @@ def drop_card(vn, VC):
         if keep: out[i] = keep
     return out, n
 
-def run_check(x, W, ref, t0, t1, emb, drill, nikud, progress=lambda s: None, alts=None, VC=None, student=None, enroll=False):
+def run_check(x, W, ref, t0, t1, emb, drill, nikud, progress=lambda s: None, alts=None, VC=None, student=None, enroll=False, pid=None, hint=False):
+    if pid is None and isinstance(alts, str): pid = alts   # (callers of before v6.6 pass the text's id as alts)
     if isinstance(alts, str): alts = other_lines(alts, W)   # the text's id -> its other lines (may fetch the site's lyrics: not on the event loop)
     W = read_by_nikud(W, nikud)   # (v6.0) the Name pointed for "Elohim" is listened for as it is said
     progress('listening to your take')
@@ -1546,6 +1669,8 @@ def run_check(x, W, ref, t0, t1, emb, drill, nikud, progress=lambda s: None, alt
     mine = STU.head(student) if (STU and student) else None
     keep = {} if (STU and student and enroll and mine is None) else None
     aux = {}
+    # (v6.6) the one vowel hint of a sung line, when the check asks for it (or DK_SUNG_HINT=all): sung_hint, at the end
+    want_hint = HINT is not None and (hint or HINT_MODE == 'all') and bool(ref) and not nikud; wk = {} if want_hint else None
     take, lp, spf = analyse(x, W, bool(emb) or bool(drill), alts, full=mine, keep=keep, aux=aux)
     out = {'words': W, 'take': take, 'server': STAMP}
     for w in take['words']: w['pw'] = word_pw(w, None)
@@ -1581,7 +1706,7 @@ def run_check(x, W, ref, t0, t1, emb, drill, nikud, progress=lambda s: None, alt
                 # (v6.4) a SUNG line (no nikud) is heard by a fourth ear: Whisper's opinion of each word given the sound,
                 # in the take and in the hazzan's own line, and its frames against his (wh.py; words.py's 'sungw')
                 try:
-                    tw = E.hear(x, whisper_words(W)); rw = ref_wh(E, ref, t0, t1, W, bool(emb), None) if tw is not None else None
+                    tw = E.hear(x, whisper_words(W), keep=wk); rw = ref_wh(E, ref, t0, t1, W, bool(emb), None) if tw is not None else None
                     # (v6.5: a hazzan line over Whisper's window — the take's own facts all the same)
                     if tw is not None: out['wh'] = WH.facts(tw, rw, rnb, R['spf'], R['words'])
                 except Exception as e:
@@ -1664,12 +1789,20 @@ def run_check(x, W, ref, t0, t1, emb, drill, nikud, progress=lambda s: None, alt
     out['vowel_names'] = VOWEL_NAME
     # (v5.1) the line's score out of 100 and how sure: the parts other than the words here, the words part from the
     # marks the page shows (strict moves it) — rule.score_parts / score_of, embed.js scoreOf
+    sm = None
     try:
         sm = summarize(out)
         out['score_parts'] = score_parts(out, sm, (nikud or '').count('\u05b0'))
         out['score'] = score_of(out['score_parts'], sm['marks'])
     except Exception as e:
         out['score_err'] = str(e)[:200]
+    if want_hint:
+        # (v6.6) after the marks (it speaks only of a ticked word) and after the score (it is not in it)
+        try:
+            progress('one more listen: the vowels')
+            out.update(sung_hint(out, x, W, ref, t0, t1, bool(emb), pid, aux, (wk or {}).get(SG.LAYERS['w6']), sm))
+        except Exception as e:
+            out['vowel_hint_off'] = 'it could not be made'; out['hint_err'] = f'{type(e).__name__}: {str(e)[:200]}'
     if STU and student:
         try:
             # (v6.5.2) with the take's own sound by its hash: the same take twice is kept once (audit NS-4: 30 copies of one clip made a voice)

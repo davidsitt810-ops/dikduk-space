@@ -119,6 +119,8 @@ now = [0.0]; n = [0]
 def down(u): n[0] += 1; raise OSError('refused')
 st = EARS.watch('u', 20, 5, read=down, sleep=lambda t: now.__setitem__(0, now[0] + t), clock=lambda: now[0], out=lambda *a, **k: None)
 check('ears: watch stops after its time when the server does not answer', st[0] == 'down' and n[0] == 5 and now[0] == 20.0, (st, n, now))
+check('ears: the vowel hint of sung lines (v6.6) — ready, not loaded, and a server before it', EARS.hint({'sung_hint': {'on': True, 'for': 'ask', 'ears': 'abc123'}}) == 'Vowel hint (sung lines): ready, for the checks that ask for it (ears abc123)'
+      and EARS.hint({'sung_hint': {'on': False, 'why': 'FileNotFoundError: sung_head.pt'}}) == 'Vowel hint (sung lines): not loaded (FileNotFoundError: sung_head.pt)' and EARS.hint({'ok': True}) is None and EARS.hint(None) is None)
 up = open(os.path.join(HERE, '..', 'mac', 'update.sh'), encoding='utf-8').read()
 check('update.sh ends by saying whether the ear is there, and cannot fail on it', 'mac/ears.py" 90 || true' in up)
 

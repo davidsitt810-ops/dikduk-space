@@ -245,6 +245,38 @@ ears, each asked: do the words of THIS line fit this clip better than the words 
   after it.
 - This replaces the short list under v6.3 below (those 32 pizmonim were the first look).
 
+## v6.6 (Dec 20; branch `v66`, NOT merged) — one vowel hint on a sung line
+
+Server only. **Nothing for the site to do, and nothing changes for the site if nothing is done**: `embed.js` is the
+file of v6.5.2, there is no new string, and a check the site's page sends costs what it cost. This section is for
+the day David wants the hint on the site's own page.
+
+- **What the server can add to a check** (a server whose `/health` `caps` lists `vowel_hint`; README v6.6). A check
+  of a pizmon line sent with `hint=1` beside its usual `words`, `ref`, `t0`, `t1` and `pid` gets back, with
+  everything else as before, either
+  `vowel_hint: {bar, vowels, ears, hint}` — `hint` is `null` (nothing to say: the usual answer) or ONE vowel:
+  `{i, k, page, haz, you, fam, margin, word, pointed}` — `i` the word (0-based), `page` the page's vowel class
+  (`A E I O U`), `fam` the two families heard, the hazzan's then the take's (`"ah"`, `"eh-ee"`, `"oh-oo"`) —
+  or `vowel_hint_off: "<why it was not made>"`. A server before v6.6 ignores `hint=1`.
+- **How to show it, if it is shown** (the server's own page does it this way): one soft line under the notes, on a
+  word the page ticked, never a red mark, never in the score, at most one a take —
+  *One vowel to listen for in ⟨word⟩: the hazzan sings “oh” there, and yours sounded more like “ah”. Hear him, then
+  you. A hint, not a mark: listen and judge for yourself.* Name the hazzan's vowel from `page` (A ah · E eh · I ee ·
+  O oh · U oo) and the take's from `fam[1]` (ah · eh / ee · oh / oo): within a family a sung vowel is not told apart
+  well enough to say which. Show nothing when the take was not made out, or word `i` is not ticked.
+- **Do not show `pointed`** (or any of the server's pointed text) as words to read: a machine pointed it (Dicta's
+  Nakdan — the site's own `nikud.json`, read by the server once an hour from beside `lyrics.json`), and it is the
+  ears' target, not a text. It is right on about 95 words in 100.
+- **How sure it is** (LAB_NOTES §59, §61): on 2,318 words that were sung right, by voices the ears had never heard,
+  4 to 6 false hints — one in 400 to 600 right words; and it tells about 45 in 100 of a *simulated* wrong vowel. A
+  real singer's real mistake has not been measured yet. It needs the hazzan's line, a pizmon line of 3 to 8 words
+  and 3 to 16 seconds, and Whisper loaded on the server.
+- **What it costs**: the first check of a hazzan line with `hint=1` takes about 3 seconds longer, once; after that
+  a check takes what it took.
+- **The site's `nikud.json` is now read by the checker** (the Mac and the Space, hourly, like `lyrics.json`) once
+  v6.6 is merged and running. It must stay line for line with `lyrics.json`: a line whose letters are not the plain
+  line's simply gets no hint. Nothing else is asked of it. (Dec 20's note on the kamats katan, below, still holds.)
+
 ## v6.5.2 (Dec 11) — and v6.5.1 (approved Dec 11)
 
 - **The site's copy of `embed.js` needs copying again** (loaded from jsDelivr `@main`, it updates by itself once

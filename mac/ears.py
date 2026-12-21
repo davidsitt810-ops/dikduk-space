@@ -29,6 +29,14 @@ def say(h):
     return 'failed', f'Whisper: NOT loaded ({why[:160]})'      # 6.4 and 6.5: one try, then nothing
 
 
+def hint(h):
+    """(v6.6) a /health answer -> a line about the one vowel hint of sung lines (sunghint.py), or None for a server before v6.6"""
+    s = (h or {}).get('sung_hint')
+    if not isinstance(s, dict): return None
+    if s.get('on'): return f"Vowel hint (sung lines): ready, for {'every sung check' if s.get('for') == 'all' else 'the checks that ask for it'} (ears {s.get('ears')})"
+    return f"Vowel hint (sung lines): not loaded ({str(s.get('why') or 'no reason given')[:160]})"
+
+
 def watch(url, seconds=90.0, every=5.0, read=read, sleep=time.sleep, clock=time.monotonic, out=print):
     """look until the ear is loaded, off or failed, or `seconds` have passed; the last (state, line)"""
     t0 = clock(); state, line, last = 'down', 'Whisper: the server does not answer', None
@@ -46,6 +54,10 @@ def main(argv):
     seconds = float(argv[1]) if len(argv) > 1 else 90.0; url = argv[2] if len(argv) > 2 else 'http://127.0.0.1:7860'
     state, line = watch(url, seconds)
     print(line)
+    try:
+        hl = hint(read(url))
+        if hl: print(hl)
+    except Exception: pass
     if state == 'trying': print(f'  the first load fetches 1 GB and can take a while; the server keeps at it by itself. {LOOK}')
     elif state == 'failed': print(f'  {AGAIN}')
     elif state == 'down': print(f'  {LOOK}')

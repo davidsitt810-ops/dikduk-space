@@ -68,6 +68,7 @@ select{padding-right:28px}
 .w.off small{color:var(--bad)}.w.unsure small{color:var(--mute)}.w.ok small{color:var(--good)}
 .notes{margin:12px 0 0;padding:0 0 0 18px;font-size:15px;line-height:1.5}.notes:empty{display:none}
 .notes li{margin:4px 0}.notes .he{font-size:18px}
+.vhint{margin:12px 0 0;padding:10px 12px;border-left:3px solid var(--warn);background:rgba(127,127,127,.08);border-radius:0 8px 8px 0;font-size:15px;line-height:1.5}.vhint .he{font-size:18px}.vhint button{font:inherit;color:inherit;background:none;border:0;padding:0;text-decoration:underline;cursor:pointer}.vhint small{display:block;opacity:.75;margin-top:2px}
 .tr{border-top:1px solid var(--line);padding:8px 0;display:flex;flex-direction:column;gap:2px;font-size:14px}
 .tr .hd{display:flex;align-items:baseline;gap:8px}.tr .lt{font-family:var(--he);font-size:24px;color:var(--gold)}
 .tr>div{display:flex;gap:8px;flex-wrap:wrap;align-items:baseline}.tr .k{color:var(--mute);flex:none;min-width:84px}.tr .v{font-variant-numeric:tabular-nums}
@@ -149,10 +150,12 @@ textarea{width:100%;min-height:80px;font:12px/1.4 ui-monospace,Menlo,monospace;c
    <div class="words" id="res"></div>
    <p class="hint" id="tapHint">Tap a word to hear the hazzan sing it, then you.</p>
    <ul class="notes" id="notes"></ul>
+   <p class="vhint" id="vhint" hidden></p>
    <div class="sub" id="meP" hidden><h3 style="margin-top:0">Your own voice</h3><p class="hint" id="meTxt" style="margin:0 0 10px"></p><div class="after" id="meBtns" style="margin:0"></div></div>
    <div class="sub" id="thP" hidden><h3 style="margin-top:0">Throat letters ע and ח</h3><div id="th"></div></div>
    <div class="after"><button class="btn gold" id="againLine" type="button">Sing it again</button><button class="btn" id="otherLine" type="button">Another line</button></div>
    <details class="lab-only" id="detP"><summary>Details: numbers, vowels, every sound heard</summary>
+    <p class="hint" id="vhLab" hidden></p>
     <table class="nums" id="nums"></table>
     <div id="vwP" hidden><h3>Vowels</h3><div id="vw"></div></div>
     <div id="svP" hidden><h3>Shva na / nah</h3><div id="sv"></div></div>
@@ -367,6 +370,7 @@ async function waitJob(id){const t0=Date.now();let misses=0;
 $('#check').onclick=async()=>{if(!TAKE||!LINE)return;busyText('sending your recording');$('#busy').hidden=false;$('#check').disabled=true;err('');
  try{const q=new URLSearchParams({words:LINE.text,job:1});if(REC&&LINE.t0!=null){q.set('ref',REC);q.set('t0',LINE.t0);q.set('t1',LINE.t1);}
   if(P&&P.s.ln&&P.s.ln[LINE.k])q.set('nikud',P.s.ln[LINE.k]);if(P&&P.id&&!P.any)q.set('pid',P.id);
+  if(REC&&LINE.t0!=null&&!q.has('nikud')&&q.has('pid'))q.set('hint','1');   /* (v6.6) a sung line with a hazzan: ask for the one vowel hint (a server before v6.6 ignores it) */
   if(LEARN){q.set('student',SID);q.set('enroll','1');}
   if(P&&P.any){q.set('words',LINE.words);const o=P.s.l.filter((x,i)=>i!==LINE.k&&x).slice(0,30);if(o.length)q.set('alts',o.join('|'));}   /* any line: the passage's other verses are the rivals */   /* the text's id: the server scores its other lines against this one (rival) */
   const r=await fetch(url('/check?'+q),{method:'POST',body:TAKE.blob,headers:{'content-type':TAKE.blob.type||'application/octet-stream'}});
@@ -515,6 +519,15 @@ function render(j){const W=j.words,TW=j.take.words,RW=j.ref?j.ref.words:null,F=(
  const VLOST=!VCLEAN&&!VPART&&!NOISY&&!noSpeech&&!cantHear&&!lineWrong&&(j.vowels!=null||j.vowels_nikud!=null);
  $('#vlost').hidden=!(VLOST||(VPART&&!NOISY))||strictUnclear;$('#vlost').textContent='Your vowels were '+(VPART?'only partly':'not')+' checked this time: the recording was not clear enough for that. Try again with the phone close to your mouth.';
  $('#notes').innerHTML=lines.join('');
+ /* (v6.6) the one vowel hint of a sung line (server: sunghint.py): something to listen for on a ticked word, never a mark and not in the score.
+    The hazzan's vowel is named as the page has it; the take's by its family (within a family a sung vowel is not told apart well enough) */
+ {const VH=j.vowel_hint&&j.vowel_hint.hint,el=$('#vhint'),SND={A:'ah',E:'eh',I:'ee',O:'oh',U:'oo'},FAM={'ah':'ah','eh-ee':'eh / ee','oh-oo':'oh / oo'};
+  const show=!!VH&&!cantHear&&!noSpeech&&!lineWrong&&VH.i<W.length&&M0[VH.i]==='ok'&&SND[VH.page]&&VH.fam&&FAM[VH.fam[1]];el.hidden=!show;
+  if(show){el.innerHTML='One vowel to listen for in '+he(W[VH.i])+': the hazzan sings “'+SND[VH.page]+'” there, and yours sounded more like “'+FAM[VH.fam[1]]+'”. <button type="button" id="vhPlay">Hear him, then you</button><small>A hint, not a mark: listen and judge for yourself.</small>';
+   $('#vhPlay').onclick=()=>{const b=$('#res').querySelector('.w[data-i="'+VH.i+'"]');if(b)b.click();};}
+  const lab=$('#vhLab'),vh=j.vowel_hint;lab.hidden=!(vh||j.vowel_hint_off);
+  if(vh)lab.textContent='Vowel hint: '+vh.vowels+' vowels held against the hazzan (ears '+vh.ears+', bar '+vh.bar+'): '+(vh.hint?'word '+(vh.hint.i+1)+', page '+vh.hint.page+', hazzan '+vh.hint.haz+', you '+vh.hint.you+', margin '+vh.hint.margin:'nothing to say')+'.';
+  else if(j.vowel_hint_off)lab.textContent='Vowel hint not made: '+j.vowel_hint_off+(j.hint_err?' ('+j.hint_err+')':'')+'.';}
  meShow(j.student||null);
  /* throat letters: the verdict per ע / ח, you and the hazzan */
  const rows=[];TW.forEach((t,i)=>{if(M0[i]==='off'||cantHear||noSpeech)return;(t.throat||[]).forEach(th=>{const r=RW&&RW[i]&&(RW[i].throat||[]).find(x=>x.k===th.k);rows.push({w:W[i],c:th.c,you:th,him:r});});});
