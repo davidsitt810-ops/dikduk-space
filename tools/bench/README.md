@@ -143,6 +143,31 @@ what the page tells of each, and how many of the page's words it ticks; the comm
 A recording already heard is skipped (one file per recording in `<scan dir>`), so a leg that was cut short is
 started again as it was. `srvtext.py` gives a bench tool the server's own text-to-sounds lines without its models.
 
+## A phone line (§60), and the vowel hint of sung lines (v6.6, §59–§61)
+
+    # the same sung takes through a telephone line (300-3,400 Hz, GSM 06.10, G.711): degrade.py's kind `tel`
+    DEGRADE=tel DK_LAB_V=$LAB/v python3 tools/bench/exam_pizmon.py right lyrics.json pairs3.json <mp3 dir> pz9tel_right 10
+    DK_LAB_V=$LAB/v python3 tools/bench/compare_marks.py pz9_right pz9tel_right     # the word marks, side by side
+
+    # the hint by the SERVER's own path against the bench's scores, on takes whose singer the ears never heard:
+    # a folder of ONE fold's ears (sung_head.pt, sung_ears.npz — the test's judge keeps them: lab/w/set3.py, SET3_SAVE),
+    # the lyrics and the pointed lines served from a local folder, every vowel that passes the guards in the answer
+    (cd <folder with lyrics.json and nikud.json> && python3 -m http.server 7871 --bind 127.0.0.1 &)
+    bash tools/bench/server.sh $B . DK_WHISPER_WAIT=1 DK_LYRICS=http://127.0.0.1:7871/lyrics.json \
+        DK_SUNG_HINT=all DK_HINT_ALL=1 DK_SUNG_HEAD=<fold>/sung_head.pt DK_SUNG_EARS=<fold>/sung_ears.npz
+    DK_LAB_V=$LAB/v python3 tools/bench/exam_pizmon.py right lyrics.json <that singer's pairs> <mp3 dir> hint_<singer> 10
+    DK_LAB_V=$LAB/v python3 tools/bench/hint_parity.py hint_<singer> <the bench's table .npz> <its scores .npz> <singer>
+
+With `DK_HINT_ALL=2` the answers carry both sides' scores too, and `hint_parity.py` holds them against the bench's
+tables ear by ear: the take's side must agree to the last digit (it is the same audio); the hazzan's differs by
+where his line is cut, a sample apart (LAB_NOTES §61 — that is how a bench that placed its vowels with the head's
+dropout left on was found).
+
+The hazzan's recordings are put into the server's cache beforehand under the names it would give them
+(`<DK_CACHE>/mp3_<sha1 of the file name>`), so an exam fetches nothing. The repo's own `sung_head.pt` and
+`sung_ears.npz` were taught on every teaching clip — the test's pizmonim and singers among them — so a count of
+hints made with THEM on those takes is not a measurement; the fold's ears are.
+
 ## The page tests
 
     SAID=model.json python3 tools/bench/front.py 7863 &    # this checkout's pages and last steps in front of the server that is

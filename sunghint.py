@@ -20,9 +20,11 @@ four (LAB_NOTES §52). This is another check, built and measured on the bench (�
                - the word was ticked, the take was heard, the hazzan's clip is his line,
              and a take with more than one such vowel gets none (two are more often the ear's doing than the singer's).
 
-Measured on 656 right takes of 99 pizmonim nobody tuned on, each singer left out of the teaching (§59): 4 to 6 false
-hints in 2,318 ticked right words (about 1 in 400 to 600) and 45 to 47% of a SIMULATED mistake told; without the bar
-1.3 per 100 and 65%. A real mistake has not been measured yet. It is a hint — never a red mark, never in the score.
+Measured on 656 right takes of 99 pizmonim nobody tuned on, each singer left out of the teaching (§59; the numbers
+are §61's, where the bench's own placing was put right): 7 false hints in 2,318 ticked right words (one in 330) and
+47% of a SIMULATED mistake told; without the bar 1.55 per 100 and 66%. A real mistake has not been measured yet. It
+is a hint — never a red mark, never in the score. And it has a grain: the models' frames are 20 ms wide, so a vowel
+near the bar's edge can pass or not with a thousandth of a second in where a recording is cut (§61).
 
 The rule (decide) and the placing (viterbi) need numpy only: tools/t_sunghint.py. The ears need torch and the two
 files; when either file is missing the server answers without a hint, as v6.5 did."""

@@ -268,11 +268,16 @@ the day David wants the hint on the site's own page.
   Nakdan — the site's own `nikud.json`, read by the server once an hour from beside `lyrics.json`), and it is the
   ears' target, not a text. It is right on about 95 words in 100.
 - **How sure it is** (LAB_NOTES §59, §61): on 2,318 words that were sung right, by voices the ears had never heard,
-  4 to 6 false hints — one in 400 to 600 right words; and it tells about 45 in 100 of a *simulated* wrong vowel. A
-  real singer's real mistake has not been measured yet. It needs the hazzan's line, a pizmon line of 3 to 8 words
+  7 false hints — one in 330 right words; and it tells about 47 in 100 of a *simulated* wrong vowel. A real
+  singer's real mistake has not been measured yet. It needs the hazzan's line, a pizmon line of 3 to 8 words
   and 3 to 16 seconds, and Whisper loaded on the server.
 - **What it costs**: the first check of a hazzan line with `hint=1` takes about 3 seconds longer, once; after that
   a check takes what it took.
+- **Five recordings the checker could not read** (found while testing; fixed in v6.6, nothing for the site to do):
+  `318pizmon.mp3` (the main recording of 391.01), `ma neimu.mp3` (the main recording of 283), `halelu et.mp3` (350),
+  `dm hekhali.mp3` (568) and `melekh sur olamim.mp3` (345). They are good mp3s; the server's decoder misread them
+  (a temp file named `.bin`), so a check against them said "No hazzan recording to compare with". With v6.6 they
+  work as any other. Of the 1,121 recordings looked at, these five were all.
 - **The site's `nikud.json` is now read by the checker** (the Mac and the Space, hourly, like `lyrics.json`) once
   v6.6 is merged and running. It must stay line for line with `lyrics.json`: a line whose letters are not the plain
   line's simply gets no hint. Nothing else is asked of it. (Dec 20's note on the kamats katan, below, still holds.)

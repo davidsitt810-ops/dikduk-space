@@ -276,8 +276,8 @@ except Exception as e:
 # check, measured on lines nobody tuned on: the site's pointed copy of the line says which vowel stands where, four ears
 # taught on singing score that vowel in the take and in the hazzan's own line, and the answer carries at most ONE hint
 # ("the hazzan sings 'oh' here; yours sounded like 'ah'") — on a ticked word, where every ear alone agrees and the margin
-# clears a bar. Measured (§59): 4-6 false hints in 2,318 right words, 45-47% of a simulated mistake told. It is never a
-# mark and never in the score.
+# clears a bar. Measured on voices the ears never heard (§59, corrected in §61): 7 false hints in 2,318 right words
+# (one in 330), 47% of a simulated mistake told. It is never a mark and never in the score.
 #   the two files (sung_head.pt, sung_ears.npz) are loaded when they are there; DK_SUNG_HINT=off: not loaded
 #   a check gets the hint when it ASKS for it (hint=1: the server's own page does). The site's page does not ask, and its
 #   checks cost what they cost in v6.5.2. DK_SUNG_HINT=all: every sung check with a hazzan and a pizmon id (the bench)
@@ -423,7 +423,11 @@ AUDIO_FORMATS = 'mov,mp4,m4a,3gp,3g2,mj2,matroska,webm,wav,w64,mp3,ogg,flac,aac,
 def decode_audio(data: bytes, max_s=None) -> np.ndarray:
     """any container ffmpeg reads -> float32 mono 16 kHz; max_s: decode no more than that many seconds (a small upload
        can hold hours of silence, which would decode to gigabytes)"""
-    with tempfile.NamedTemporaryFile(suffix='.bin', delete=False) as f:
+    # (v6.6) no suffix on the temp file: ffmpeg breaks a tie between its probes by the file's NAME, and '.bin' names a
+    # format of its own (binary text). Five of the archive's 1,121 recordings at hand — mp3s whose tag leaves the content
+    # probe at 50 — were read as that and refused (before v6.5.2's whitelist they failed another way): pizmonim 283 and
+    # 391.01 never had their main recording as the hazzan. With no suffix all 1,121 decode (LAB_NOTES §61)
+    with tempfile.NamedTemporaryFile(delete=False) as f:
         f.write(data); src = f.name
     try:
         # (v6.5.2) audio containers only: ffmpeg guesses the format from the bytes, and a DASH manifest posted as a "take"
@@ -1352,7 +1356,7 @@ def ref_wh(E, f, t0, t1, words, want_emb=False, nikud=None):
 # ---- (v6.6) one vowel hint on a sung line (sunghint.py)
 HINT_WORDS = (3, 8); HINT_LINE_S = (3.0, 16.0); HINT_TAKE_S = (2.0, WH.MAX_S)   # the lines it was measured on (§59): 3-8 words, 3-16 s in the hazzan's recording; a take within Whisper's window
 HINT_PAD = 0.25   # the hazzan's line is heard with a quarter second more on either side, as a take is recorded (and as the bench cut both)
-HINT_ALL = os.environ.get('DK_HINT_ALL') == '1'   # the bench: every vowel that passed the guards in the answer, not only the hint
+HINT_ALL = os.environ.get('DK_HINT_ALL') in ('1', '2')   # the bench: every vowel that passed the guards in the answer, not only the hint (2: and both sides' scores, to hold against the bench's tables)
 
 def hint_inputs(x, E, pre=None, w6=None):
     """what sunghint.Ears.side reads of an audio: the shipped vowel head's log-probs, the Arabic model's layers 9 and 12,
@@ -1419,6 +1423,7 @@ def sung_hint(out, x, W, ref, t0, t1, want_emb, pid, aux, w6, sm):
         # the word as the page has it and the pointed word the ears were asked for (never shown as text to read: a machine pointed it)
         vh['hint'] = {**{k: v for k, v in one.items() if k != 'over'}, 'word': str(W[one['i']]), 'pointed': pv[one['i']][0]}
     if HINT_ALL: vh['all'] = found; vh['nik'] = nik
+    if os.environ.get('DK_HINT_ALL') == '2': vh['sides'] = {n: {'P': np.round(np.asarray(sd['P'], dtype=np.float64), 4).tolist(), 'dur': np.round(np.asarray(sd['dur'], dtype=np.float64), 4).tolist(), 'V': [list(v) for v in sd['V']]} for n, sd in (('take', take), ('haz', haz))}
     return {'vowel_hint': vh}
 
 def ref_line(f: str, t0: float, t1: float, words, want_emb=False, nikud=None):

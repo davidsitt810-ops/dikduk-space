@@ -3358,6 +3358,8 @@ wrong the hazzan is not heard to sing it, and the check is silent there by its o
 
 ## 58. Taught on 1,500 sung lines of the archive, the vowel ears DO get better — §54's "does not do it" was a small sample (Dec 12, night; written up Dec 20)
 
+*(Dec 20, night: every clip of this section and the next was made by `sp_arch.py` with the placing head's dropout left on — random noise in which frames a vowel is given. The numbers here are as they were measured; §61 found it and measured the third set again without the noise: the same to within a note. The teaching clips themselves have not been made again.)*
+
 The work was done on the night of Dec 12 and the chat stopped before it was written up or told to David; this is
 the record, from the bench's logs (`dikduk_bench/week50/`), written when he asked "where is this at" a week on.
 
@@ -3468,6 +3470,8 @@ Bench (`lab/w`, copies in `dikduk_bench/`): `sp_arch.py`, `sp_curve.py`, `sp_cur
 866 words, the pairs, and the taught head (`head_kk_n1200_e6.pt`: a lab file, not a shipped ear).
 
 ## 59. The third set: the plan, written down before a take of it is scored (Dec 20, 01:35)
+
+*(Dec 20, night: the results below — 4 and 6 false hints, 45% and 47% told — were measured with the placing noise §61 found. Without it, the same ears and the same bar: 7 false hints in the same 2,318 words, 47% told. Read §61's table as this section's result.)*
 
 §58's numbers were tuned on the lines they were counted on. This section fixes the recipe and the set FIRST; the
 result goes below it when the run is done, whatever it is.
@@ -3586,3 +3590,206 @@ teaching: a machine's nikud (one vowel in a hundred another class against a hand
 base taught on singing is a GPU's job (§41), not this bench's.
 
 Either teaching set serves a build; nothing here says to prefer one.
+
+## 60. Through a phone line: the words hold, and so do the vowels — on grown voices; a child's is not in this test (Dec 20, evening)
+
+David, Dec 20, 13:32: "i want to build this into the kids hotline singing checker thing also how can i do that" —
+and, asked which part, "Both" (the word-by-word check and the vowel hint). The hotline is a telephone: a kid calls,
+sings, and the recording is what a phone line carried. Nothing on this bench had ever been through one (§40's
+"phone" is a phone's microphone in a room, sent as Opus — not a telephone call). So, before anything is built for
+it, the question a build would stand on: **can these ears hear words and vowels through a telephone line at all?**
+He said run it.
+
+**The line** (`tools/bench/degrade.py`, the new kind `tel`; `DEGRADE=tel`): the telephone band (300 to 3,400 Hz,
+fourth-order skirts), 8 kHz, a mobile codec (GSM 06.10 full rate, 13 kbit/s — ffmpeg's libgsm; no AMR encoder is at
+hand), then G.711 mu-law as the network and a call recording carry it, and back to 16 kHz for the models. The line
+alone: no room, no noise, no handset's own microphone. On a clip: 0–300 Hz 167 → 158 dB, 300–3,400 Hz 179 → 177.
+**The takes**: the third set (§59) — 656 right takes of 99 pizmonim, grown singers, never tuned on — each through
+the line; the hazzan's side as it is (on the hotline the model recording is a clean file too). **Not in this test:
+a child's voice** (higher, breathier, less steady — nothing here stands in for it), a real handset, a real room.
+
+**The words** (the server as it runs, v6.5.2, each take sent to it; `tools/bench/compare_marks.py pz9_right
+pz9tel_right`; 0 errors in 656):
+
+| the same 656 right takes | as recorded | through the phone line |
+|---|---|---|
+| takes it could not use ("couldn't make out the words") | 28 | 52 (50, and one "no singing", one "not this line") |
+| words ticked (of 2,681 marked) | 2,345 = 87.5% | 2,228 = 83.1% |
+| "couldn't hear" | 318 = 11.9% | 441 = 16.4% |
+| **marked wrong (every one false: the takes are right)** | 18 = 0.67% | **12 = 0.45%** |
+| the hazzan's clip set aside | 10 | 10 |
+| medians: the letter head over the line · a word's 'said' · Whisper, what the sound adds to a word | .52 · .98 · 2.44 nats | .46 · .95 · 2.18 nats |
+
+Word by word: 2,168 ticked in both; 176 ticked as recorded and "couldn't hear" through the line; 59 the other way;
+of the 18 false "wrong", 11 stay, 6 become "couldn't hear", 1 a tick; **one word is newly marked wrong** (554:10,
+its first word). So the line costs the word check four ticks in a hundred and twenty-four takes in 656, all of them
+turned into "couldn't hear" — and it does not make the checker accuse: that is the answer v6.1 was built to give
+("only tell me I didn't say a word if you know"). One take in 656 is told "this does not sound like this line".
+
+**The vowels** (`lab/w/set3.py` with `SET3=tel`: §59's frozen recipe as it stood — every fold's ears taught on the
+archive's CLEAN singing, without the fold's singer; only the takes went through the line, exactly as the server was
+sent them; the hazzan's clips as they are). The numbers are those of the night's second measurement: the first was
+made with the bench's placing noise (§61 — it gave 6 false hints as recorded and 8 through the line, 47% and 45%
+told); both rows below are with the placing as the server does it, the same ears scoring both
+(`set3.py score`, `SET3_EVAL=1`), so the two rows differ by the line and nothing else.
+
+| ticked right words | the head / a9 / h18 / w6 | the four (family) | false notes, per 100 | told | with the bar of 4.0 |
+|---|---|---|---|---|---|
+| as recorded: 2,318 words of 626 takes | 85.6 / 85.4 / 87.1 / 87.2 | 89.5% (94.3%) | 36 = 1.55 | 66% | 7 = 0.30, 47% |
+| **through the phone line**: 2,175 words of 603 takes | 84.6 / 84.7 / 85.4 / 87.0 | 89.1% (94.0%) | 33 = 1.52 | 64% | **7 = 0.32, 45%** |
+
+Each ear loses a point or less and the four together 0.4; the check itself loses nothing these counts can show
+(seven false hints either way). The bar's curve is the same curve (0: 33 false and 64% told · 2: 21, 63% · 3: 15,
+58% · 3.5: 11, 52% · **4: 7, 45%** · 4.5: 5, 37% · 5: 3, 28% · 6: 1, 13%), the hazzan's side passes for 83 ticked
+vowels in 100, and a simulated mistake is told 37 to 53 times in 100 at the bar, by the pair of families swapped
+("ah" sung "eh" the least; as recorded 43 to 54). Ears that never heard a telephone hear a sung vowel through one
+about as well as without: a vowel is mostly its first two formants, and on a grown voice both lie inside the band.
+(The shipped head as the first ear: 77.5% on these vowels and 10 false at the bar.)
+
+**With fewer ears** (`lab/w/ears_subsets.py`: the same rule over a subset of the four, from the saved scores — a
+look after the fact, made for the hotline's size question: its server is a small one — a checker there has under
+2 GB — and the three models need 3.5):
+
+| the ears asked | models to load | as recorded: bar 4 · bar 5 | the phone line: bar 4 · bar 5 |
+|---|---|---|---|
+| the four | three | 0.30 / 47% · 0.13 / 30% | 0.32 / 45% · 0.14 / 28% |
+| the head, Arabic 9, Whisper 6 | two (no phone model) | 0.43 / 49% · 0.17 / 33% | 0.41 / 47% · 0.18 / 31% |
+| the head, Arabic 9, phone 18 | two (no Whisper) | 0.47 / 50% · 0.13 / 33% | 0.37 / 47% · 0.18 / 31% |
+| the head, Arabic 9 | ONE: the Arabic model | 0.65 / 52% · 0.26 / 38% | 0.51 / 51% · 0.23 / 36% |
+| one ear alone (the head · Arabic 9 · phone 18 · Whisper 6), bar 4 | | 1.47 / 55% · 0.56 / 36% · 0.43 / 36% · 0.39 / 35% | 1.43 / 54% · 0.41 / 36% · 0.37 / 34% · 0.18 / 35% |
+
+(false notes per 100 ticked right words / simulated mistakes told; a tenth of a point is two or three notes, so
+the rows with three ears are not to be told from the four.) What the table does say: ONE model, the Arabic one
+(the taught head and its layer-9 classifier), with the bar at 5 gives about the four ears' false-hint rate and
+tells 36 to 38 in 100 instead of 45 to 47, as recorded and through the line alike. That model alone, hearing a
+12 s line on one core: 5 s, and **1.9 to 2.2 GB of memory at its peak** (measured beside a running exam) — still
+over what the hotline's server can give. An 8-bit copy of it is 355 MB on disk and 3.1 s a line; what an 8-bit copy HEARS is not
+measured (its frames are not the frames the ears were taught on).
+
+**What this section does and does not say.** On grown singers, through an imitated line, with the hazzan clean:
+the word check keeps its caution and the vowel check keeps its numbers. It says nothing about a child's voice, a
+real handset in a real room, a speakerphone, or a call's own noise; and nothing here cuts a call into lines or
+knows which line a kid is singing — the dikduk checker is handed one line and its words. Those are the hotline
+checker's to supply and to test, on real calls, in its own workspace (a hand-off note for that chat was given to
+David, Dec 20; it is not kept in this repo, which is public).
+
+## 61. v6.6: the vowel hint in the server, on a branch — held against the bench, which turned out to have a mistake of its own (Dec 20, night)
+
+David, Dec 20 (asked whether to build §59's check): "Build it on a branch". Branch `v66`; nothing merged, nothing
+on the Mac, the Space or the site.
+
+**What was built.**
+- `pznikud.py` — the site's pointed lines as the checker reads them: `site_nikud_mod.py`'s Name and
+  `site_nikud_kk.py`'s five kamats-katan rules, ported; the file gzipped or plain; a line found by its pizmon and
+  its own words, and only when the pointed line's letters are the plain line's. Against the lab's modules on the
+  bench's copy of the file: **all 9,492 lines the same text** (40,642 words, 866 kamats katan), and every line
+  found by its pizmon and words (two repeated lines of pizmon 504 are pointed יוֹחַאי in one place and יוֹחָאי in the
+  other — the same family; the first is taken). `tools/t_pznikud.py`, 175 checks, no models.
+- `sunghint.py` — the placing (the shipped head's best path through the pointed line), the substitution score, the
+  ears' files, one audio's side (four ears × the line's vowels × five scores, and how long each vowel is placed),
+  and the rule (`decide`). `tools/t_sunghint.py`: every guard of the rule by a made-up case, and **3,000 random
+  takes against set3.py's own arithmetic — the same vowels found, the same margins, the same one shown** (one
+  difference turned up on the way and was mine: the bar was held against the margin's two decimals, so 3.996 passed
+  a bar of 4; it is held against the margin itself now).
+- The ears (`lab/w/ship_ears.py all`: §59's frozen recipe, once, on every teaching clip): `sung_head.pt` (10.5 MB:
+  CTC from `full_head.pt`, 6 epochs, LR 3e-4, batch 12) and `sung_ears.npz` (84 KB: the three ridge-30 classifiers)
+  — taught on the 2,800 of the 3,500 teaching clips the pointed line fits best: 22,677 vowels, 373 pizmonim, 905
+  recordings. These ears have heard the third set's pizmonim and singers; **no number of theirs on that set is
+  honest**, and none is given. The honest numbers are the third set's, each fold taught without its singer — as
+  measured again below.
+- `app.py` (VERSION 6.6), `wh.py`: a check that ASKS (`hint=1`; `DK_SUNG_HINT=all` for the bench) gets
+  `vowel_hint` — or `vowel_hint_off` and why. The take's side comes from the pass that analysed it (the Arabic
+  model's layer 9 and the phone model's layer 18 are now kept beside the layers already kept; Whisper's layer 6 from
+  the pass that heard the take); the hazzan's side is one more pass over his line with a quarter second on either
+  side, as a take is recorded and as the bench cut both, kept beside his analysis. It speaks only of a ticked word,
+  after the marks and the score are made, and is in neither. A hazzan clip the guard set aside (§50) gets no hint —
+  stricter than the bench, which held 10 such takes against their clip all the same: 25 of the 2,318 ticked words
+  and none of the notes of either run, so the bench's counts are the server's in this.
+- The server's own page shows the hint as one soft line; `embed.js` is untouched (`SITE_HANDOFF.md`, v6.6).
+
+**The server cuts the hazzan's line by decoding his file and slicing it; the bench cut with ffmpeg's seek.** Held
+against each other on 14 main recordings of the third set: the same samples to within one (correlation .985 to
+1.000) — the same audio to the ear, and a sample apart to the models (what that does to a score: below).
+
+**What it costs** (`lab/w/hint_cost.py`, this bench's two cores, takes of about 5 s): a check 3.2 s without the
+hint and 3.0 s with it — the take's side is free, its frames are already there; the first time a hazzan line is
+asked a hint for, 2.7 s more, once (his own first analysis is 3.0 s). A check that does not ask pays nothing.
+
+**The server's own path against the bench — and what it found in the bench** (`tools/bench/hint_parity.py`). The
+test's judge now keeps each fold's ears as the server reads them (`SET3_SAVE`: taught again tonight they are run
+B's ears to the last digit — the 5,373 hazzan vowels get the same scores); a v6.6 server started with ONE fold's
+ears (Menaged's: taught without him and without his pizmonim) was sent his 155 takes (`exam_pizmon.py right`),
+asked for every vowel that passes the guards (`DK_HINT_ALL=1`), and its answers laid beside the bench's scores:
+
+- **The check itself is untouched**: on all 155 takes (and the 27 of a first trial) the word marks are the marks
+  the v6.5.2 server gave; the whole answer but the hint is the same, to a last rounded digit here and there (6 of
+  27 answers: 0.723 for 0.722 — the models' own run-to-run noise).
+- The hint was made for 130 takes (12 were not heard well enough, 3 had their hazzan set aside, 10 had no hazzan
+  at all — next paragraph). Vowels that pass the guards at any margin: the bench 10, the server 12, **9 the same
+  vowel, their margins the same at the median and within 0.38**; one only the bench found, three only the server,
+  all four under the bar. At the bar: the bench 2, the server 3 — the same two, and one the bench had at 3.97 and
+  the server at 4.14.
+
+Close, and not the same — and the take is the same audio on both sides, so it should have been the same to the
+last digit. With the server's own scores in the answer (`DK_HINT_ALL=2`) the difference was found in a minute: the
+taught head's scores for the take agree to 0.001, and **a third of the vowels are placed on other frames**. The
+bench's placing head had its DROPOUT ON. `sp_lib.shipped()` returned the shipped head in training mode;
+`sp_slots.py` (§54, §55) and `log_probs()` switch a head to eval themselves, `sp_arch.py` (Dec 12) did not — so
+every clip `sp_arch.run` made, the 3,500 teaching clips and the third set's 1,312 and tonight's 656 through the
+phone line, had its vowels placed by a head with random noise in it (the same clip twice gives other frames for
+two or three of its eight vowels; in eval mode it gives the same frames every time, and they are the server's).
+**So the vowel numbers of §58, §59 and §60 were measured with a noisier placing than the server's**, in the
+teaching and in the test alike. The word numbers do not pass through any of this. `shipped()` now returns the head
+in eval mode; the third set was made again (`SET3_EVAL=1`) and scored with the same ears (`set3.py score`: each
+fold's kept ears, no teaching — on the old tables it gives run B's numbers to the digit):
+
+| the third set: 2,318 ticked right words of 626 takes; run B's ears | the head / a9 / h18 / w6 | the four (family) | false notes, per 100 | told | with the bar of 4.0 |
+|---|---|---|---|---|---|
+| as §59 measured it (the placing head's dropout on) | 85.6 / 85.3 / 87.0 / 87.2 | 89.8% (94.4%) | 29 = 1.25 | 66% | 6 = 0.26, 47% |
+| **the placing as the server does it** | 85.6 / 85.4 / 87.1 / 87.2 | 89.5% (94.3%) | 36 = 1.55 | 66% | **7 = 0.30, 47%** |
+
+**The numbers hold.** One false hint more at the bar (7 in 2,318: one in 330 right words), the same 47 in 100 of
+a simulated mistake told; without the bar seven notes more (the noise made the ears disagree a little more often,
+and a note needs them all to agree). The bar's curve: 0 — 36 false and 66% told · 2 — 28, 65% · 3 — 16, 59% ·
+3.5 — 12, 54% · **4 — 7, 47%** · 4.5 — 5, 39% · 5 — 3, 30% · 6 — 1, 14%. By singer, no bar: Menaged 13/519, Shrem
+16/1,159, MKairey 4/137, Cabasso 2/265, Sayegh 1/93, Archives 0/145. (I told David the noise had "most likely made
+the ears look a little worse than they are". It had not: it made them look the same.) What is NOT re-measured: the
+ears themselves were taught on clips placed with the noise on (all 3,500; §58's curves too). They are the ears
+this test tested and the ears that ship, so the numbers above are theirs; ears taught on clips placed without the
+noise might hear a little better, and making those clips again is four hours of this bench — not done.
+
+**And now the server's own path IS the bench's**, held against the corrected tables: on the 47 takes that carry
+their scores, **the take's side agrees to the last digit — all four ears, 326 vowels, every vowel on the same
+frames**; the hazzan's side differs by where his line is cut (next paragraph: a vowel's scores by 0.1 to 0.4 at
+the median, 47 of 326 vowels a frame or more otherwise). On Menaged's 155 takes: of the bench's 13 vowels that
+pass the guards the server finds 12, with the same margins (within 0.17), and none the bench does not have; at the
+bar each shows 3 hints — two the same, and one each that the other has just under the bar or not at all (144:12:
+3.97 in the bench, 4.14 in the server; 555:16: 4.93 in the bench, and in the server the vowel does not pass the
+guards on the hazzan's line as the server cuts it). By the server's own path: **3 hints on 480 ticked right words of a singer its ears never heard** (the
+bench on the same takes: 3). The other four folds (501 takes) were not sent through the server: the bench's count
+is the measurement, and this is the check that the server computes what the bench counts.
+
+**How much a hazzan's scores move with where his line is cut** (found on the way; it bounds how alike two honest
+runs can be). The server decodes his file and slices it; the bench cut with ffmpeg's seek: the same samples to
+within one, correlation .995 to .999 — and a vowel's five scores from the taught head differ by 0.3 to 0.6 at the
+median, the best vowel another for one or two vowels in eight. Moving the server's own cut by ONE sample does as
+much (0.2 to 0.4; a flip in two lines of three), by 10 ms twice that. The models' frames are 20 ms wide and a
+vowel near a tie falls either way with the frame grid: a hint at the bar's edge comes and goes with a thousandth
+of a second. That is the method's own grain, the same on the take's side; no count of hints can be repeated more
+exactly than that, and the bar is what keeps most of it out.
+
+**A recording the server could not read** (found by the same run: 10 of Menaged's takes had no hazzan). Pizmon
+283's main recording, `ma neimu.mp3`, was refused by the server's decoder: "Format not on whitelist". It is an
+mp3. `decode_audio` wrote the bytes to a temp file named `….bin`; ffmpeg breaks a tie between its probes by the
+file's name, `.bin` names a format of its own (binary text), and an mp3 whose tag leaves the content probe at 50
+loses the tie. Of the archive's 1,121 recordings at hand **five** are read so (`318pizmon.mp3` — the main
+recording of 391.01 — `ma neimu.mp3`, `halelu et.mp3`, `dm hekhali.mp3`, `melekh sur olamim.mp3`): on the site
+those recordings have never worked as the hazzan (before v6.5.2's whitelist they failed another way), and a
+student's upload of that kind would not decode either. v6.6 writes the temp file with no suffix: all 1,121 decode
+by the server's own command, and 283's ten takes get their hazzan and their hint.
+
+**The page** (`lab/w/hint_page.js`, headless, 400 px, light and dark; a kept answer with a hint put in): the line
+shows, names the hazzan's vowel from the page and the take's by its family, and its link plays the word; nothing
+shows for an answer with no hint, with `vowel_hint_off`, or from a server before v6.6; no script error, no
+sideways scroll. One thing it turned up: on a take the page calls noisy the line above said "your vowels were not
+checked this time" right over a hint — beside a hint it now keeps the advice and drops that clause.

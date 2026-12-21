@@ -522,7 +522,9 @@ function render(j){const W=j.words,TW=j.take.words,RW=j.ref?j.ref.words:null,F=(
  /* (v6.6) the one vowel hint of a sung line (server: sunghint.py): something to listen for on a ticked word, never a mark and not in the score.
     The hazzan's vowel is named as the page has it; the take's by its family (within a family a sung vowel is not told apart well enough) */
  {const VH=j.vowel_hint&&j.vowel_hint.hint,el=$('#vhint'),SND={A:'ah',E:'eh',I:'ee',O:'oh',U:'oo'},FAM={'ah':'ah','eh-ee':'eh / ee','oh-oo':'oh / oo'};
-  const show=!!VH&&!cantHear&&!noSpeech&&!lineWrong&&VH.i<W.length&&M0[VH.i]==='ok'&&SND[VH.page]&&VH.fam&&FAM[VH.fam[1]];el.hidden=!show;
+  const show=!!VH&&!cantHear&&!noSpeech&&!lineWrong&&VH.i<W.length&&M0[VH.i]==='ok'&&SND[VH.page]&&VH.fam&&FAM[VH.fam[1]];el.hidden=!show;if(!show)el.innerHTML='';
+  /* a hint is a vowel that WAS checked: the lines above must not say the vowels were not (the noise advice stays) */
+  if(show){$('#vlost').hidden=true;if(!$('#noisy').hidden)$('#noisy').textContent='There is background noise in this recording. Try a quieter spot, with the phone close to your mouth.';}
   if(show){el.innerHTML='One vowel to listen for in '+he(W[VH.i])+': the hazzan sings “'+SND[VH.page]+'” there, and yours sounded more like “'+FAM[VH.fam[1]]+'”. <button type="button" id="vhPlay">Hear him, then you</button><small>A hint, not a mark: listen and judge for yourself.</small>';
    $('#vhPlay').onclick=()=>{const b=$('#res').querySelector('.w[data-i="'+VH.i+'"]');if(b)b.click();};}
   const lab=$('#vhLab'),vh=j.vowel_hint;lab.hidden=!(vh||j.vowel_hint_off);

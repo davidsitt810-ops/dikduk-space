@@ -516,6 +516,77 @@ Settings (environment variables) new in v6.5.2, beside `DK_KEY`, `DK_PUBLIC`, `D
   `hazzan_key` (`DK_HAZZAN_KEY` is read), `review_token_header` (`x-dk-token` is read). A page tests these, e.g.
   `SRV && Array.isArray(SRV.caps) && SRV.caps.includes('meta_header')`, never `version`.
 
+v6.6 (Dec 20; branch `v66`, not merged — David said "build it on a branch"): **one vowel hint on a sung line**
+(LAB_NOTES §54–§61). Vowel notes on sung lines have been off since v6.5: held against the hazzan's slots they were
+wrong three times in four (§52). This is another check, and it says far less. Server only; `embed.js` is untouched
+and the site's checks cost what they did.
+
+- **What a check can now carry.** A check of a pizmon line that asks for it (`hint=1`, with `pid` and the hazzan's
+  `ref`, `t0`, `t1`) gets `vowel_hint` in its answer: `{bar, vowels, ears, hint}`, where `hint` is `null` (nothing
+  to say) or ONE vowel — `{i, k, page, haz, you, fam, margin, word, pointed}`: the word, the letter the vowel
+  follows, the page's vowel class, what the hazzan and the take were heard to sing (A E I O U) and their families
+  (`ah` · `eh-ee` · `oh-oo`). When the check could not be made the answer says why in `vowel_hint_off` (no pointed
+  copy of the line, the hazzan's clip set aside, the take not heard well enough, a line outside 3–8 words or 3–16 s,
+  Whisper not loaded). It is never a mark and never in the score. `/health`: `caps` lists `vowel_hint`, and
+  `sung_hint` says which ears are loaded and when the site's pointed lines were last read.
+- **How it is made** (`sunghint.py`, `pznikud.py`). The site keeps a pointed copy of every pizmon line beside its
+  lyrics (`app/nikud.json`: a machine's nikud, Dicta's Nakdan; the same as a hand's on 93 words in 100, §57). The
+  server reads it hourly, rewrites the Name as `nikud.py` knows it, and writes a kamats katan where a rule is sure
+  (866 of its 40,642 words — `כָּל` alone is 526; against the hand 95.4 words in 100 then, §58). That text is never
+  shown; it is the ears' target. Four ears score each vowel of the line five ways (A E I O U), in the take and in the
+  hazzan's own line: a vowel head **taught on singing** (`sung_head.pt`: `full_head.pt`'s shape, raised on 2,800
+  lines of the archive's recordings) asked by substitution (the line scored with each vowel in that place, over every
+  alignment), and three small classifiers (`sung_ears.npz`) on the frames of the vowel itself — the Arabic model's
+  layer 9, the phone model's layer 18, Whisper's layer 6 — where the shipped vowel head's best path places it. A
+  hint only where the hazzan is heard in the page's family and the take in another; both vowels placed 0.06 s or
+  more; every ear alone agreeing, on both sides; the margin over a bar of 4.0 (fixed before the test); the word
+  ticked; the take heard; the hazzan's clip his line. A take with two such vowels gets none.
+- **Measured** on 656 right takes of 99 pizmonim nobody tuned on, each singer's fold taught without him and without
+  his pizmonim (§59, and §61 where the bench's own mistake was put right): **7 false hints in 2,318 ticked right
+  words (one in 330) and 47% of a *simulated* mistake told**; without the bar 1.55 per 100 and 66%. A real mistake
+  has not been measured — David's six El Mistater memos and his taps on the "Vowel Note Check" page are that test.
+- **The server's own path against the bench** (`tools/bench/hint_parity.py`, §61): a server started with one fold's
+  ears and sent that singer's 155 takes. The word marks are v6.5.2's on every take. The take's side of the hint is
+  the bench's to the last digit (326 vowels, four ears). The hazzan's side differs by the grain of where his line is
+  cut (a sample apart: a few tenths in a score), and so: of the bench's 13 vowels that pass the guards the server
+  finds 12, with the same margins (within 0.17); at the bar each shows 3 hints, two of them the same. That check
+  is also what found the bench's mistake — its placing head had been running with its dropout on since Dec 12, so
+  §58–§60's first vowel numbers were measured with a noisier placing than the server's (6 false hints then, 7 now).
+- **A recording the server could not read** (found by that run; fixed here): `decode_audio` named its temp file
+  `….bin`, ffmpeg breaks a tie between its probes by the name, and five of the archive's 1,121 recordings — mp3s
+  whose tag leaves the content probe at 50 — were read as "binary text" and refused: the main recordings of
+  pizmonim 283 and 391.01 among them have never worked as the hazzan. The temp file has no suffix now; all 1,121
+  decode.
+- **What it costs.** Nothing for a check that does not ask. One that asks: on the bench's two cores nothing measurable for
+  the take itself (its frames are already there: 3.2 s a check without the hint, 3.0 s with it), and about 3 s more
+  the first time a hazzan line is asked a hint for. The hazzan's side is made once a
+  line and kept beside his analysis (`ref_<hash>.hint_<tag>.npz`, a few KB). No new model: the three the server
+  already loads (it needs Whisper small; with `DK_WHISPER=base` or `off` there is no hint).
+- **Where it shows.** On the server's own page (`/`, `/try`): one soft line under the notes — "One vowel to listen
+  for in *word*: the hazzan sings “oh” there, and yours sounded more like “ah”. Hear him, then you. A hint, not a
+  mark: listen and judge for yourself." The hazzan's vowel is named as the page has it, the take's by its family.
+  The site's page shows nothing new until the site chat chooses to (`tools/SITE_HANDOFF.md`, v6.6).
+- **Through a phone line** (§60: the same 656 takes through an imitated telephone call — 300–3,400 Hz, GSM, G.711):
+  the word check ticks 83.1% of the words (as recorded 87.5%), says "couldn't hear" for 16.4% (11.9%), and wrongly marks
+  12 of 2,681 words missing (18); the vowel ears, taught only on clean singing, hear 89.1% of the vowels (89.5%),
+  with 7 false hints in 2,175 right words (0.32 per 100; as recorded 0.30) and 45% of a simulated mistake told
+  (47%). Grown voices and an imitated line: a child's voice and a real handset are not in it. What that means for
+  the hotline checker, and what only its own chat can test, is in a hand-off note given to David (not in this repo).
+- Settings: `DK_SUNG_HINT` — unset: the ears are loaded when the two files are there, and a check gets the hint
+  when it asks; `all`: every sung check with a hazzan and a pizmon id (the bench); `off`: not loaded.
+  `DK_NIKUD` — the pointed lines' address (default: `nikud.json` beside `DK_LYRICS`). `DK_SUNG_HEAD`,
+  `DK_SUNG_EARS` — other ear files (the bench's folds). `DK_HINT_BAR` — the bar (4.0). `DK_HINT_ALL=1` — every
+  vowel that passed the guards in the answer (`vowel_hint.all`), for the bench; `2`: and both sides' scores
+  (`vowel_hint.sides`).
+- Tests (no models, in the repo's automatic checks): `tools/t_pznikud.py` (175 checks: the Name, each kamats-katan
+  rule's own examples and the look-alikes it must leave, the file gzipped or plain, a line found by its pizmon and
+  words), `tools/t_sunghint.py` (the placing; the rule's every guard; 3,000 random takes against the bench's own
+  arithmetic — the same vowels, margins and the one shown). The pointed-line module gives the lab's own text on all
+  9,492 lines of the site's file (0 differ), and every line is found by its pizmon and its words.
+- To have it: merge `v66` into `main` on David's word; `bash ~/dikduk/app/mac/update.sh` on the Mac (it now says
+  "Vowel hint (sung lines): ready …" after the Whisper line); a Factory rebuild of the Space. Until then nothing
+  changes anywhere.
+
 The archive's line times, scanned (Dec 9; LAB_NOTES §49; `bench/sync_scan.py`). The checker cuts
 the hazzan's line by the site's sync events, and some events point at another line. Every line event of every
 synced recording (1,121 recordings of 445 pizmonim, 16,649 events; David approved the download into the bench) was
