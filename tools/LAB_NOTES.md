@@ -3797,3 +3797,25 @@ checked this time" right over a hint — beside a hint it now keeps the advice a
 *(Dec 21, morning: David — "Merge". `v66` fast-forwarded into `main`. Live on the Mac once `mac/update.sh` runs there, on
 the Space at its next Factory rebuild. He also asked for the ears to be taught again on teaching clips placed without
 the noise: §62.)*
+
+## 62. The ears taught again, on teaching clips placed without the noise — the plan, written before a take is scored (Dec 21, 07:45)
+
+David, Dec 21 (a tappable choice: "Re-teach the ears (~5 h)"), after §61 found that the bench placed every teaching
+clip's vowels with the head's dropout on. The ears that ship were taught on those clips; the test of §61 measured
+them as they are (7 false hints in 2,318 ticked right words, 47% of a simulated mistake told; through the phone
+line 7 in 2,175, 45%). This asks whether ears taught on clips placed as the server places them do better.
+
+**What is made again, and nothing else.** The 3,500 teaching clips — the same lines of the same recordings (stage
+A's 1,500 and stage B's 2,000, all found again by their keys: 960 recordings, 381 pizmonim) — each made by
+`sp_arch.run` with the placing head in eval mode (`lab/w/remake.py` → `sp/arche`), with the kamats katan in the
+page from the start (stage A's had it added after, §58). The frozen recipe of §59 as it stands: the 80% of the
+clips the pointed line fits best; the head CTC from `full_head.pt`, 6 epochs, LR 3e-4, batch 12; the classifiers
+ridge 30 on z-scored pooled frames; folds by the take's singer, each taught without the fold's pizmonim and
+without the fold's singer's recordings. The test as §61 made it again: the third set (`set3e`) and its takes
+through the phone line (`set3tele`), the rule, the bar of 4.0.
+
+**The reading, fixed now.** The new ears replace the shipped ones if, as recorded AND through the phone line, their
+false hints at the bar are no more than the old ears' (7; 7) and they tell no fewer simulated mistakes than the old
+ears' less one point (46%; 44%). Otherwise the shipped ears stay. With seven false hints a side a difference of one
+or two is noise either way: this keeps a change only when it makes neither number worse, and the four ears'
+accuracy on the vowels of ticked words is reported beside it.
