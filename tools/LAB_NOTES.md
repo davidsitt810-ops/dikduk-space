@@ -3849,3 +3849,6 @@ otherwise, by one frame at the median; of the 2,800 clips the recipe keeps, 2,76
 clip: the 2,800 the pointed line fits best, 22,731 vowels, 372 pizmonim, 903 recordings. `sung_head.pt` (10.2 MB) and
 `sung_ears.npz` (82 KB) replace v6.6's; VERSION 6.61. As with v6.6's, these ears have heard the third set's pizmonim
 and singers, so no number of theirs on it is honest; the honest numbers are the folds' above.
+
+*(Dec 22, morning: David — "Merge". `v661` fast-forwarded into `main`. Live on the Mac once `mac/update.sh` runs there
+(it was still on 6.52 that morning: one run brings v6.6 and v6.61 together), on the Space at its next Factory rebuild.)*

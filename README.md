@@ -516,7 +516,7 @@ Settings (environment variables) new in v6.5.2, beside `DK_KEY`, `DK_PUBLIC`, `D
   `hazzan_key` (`DK_HAZZAN_KEY` is read), `review_token_header` (`x-dk-token` is read). A page tests these, e.g.
   `SRV && Array.isArray(SRV.caps) && SRV.caps.includes('meta_header')`, never `version`.
 
-v6.61 (Dec 21; branch `v661`): **the hint's ears taught again** (LAB_NOTES §62). §61 found that the bench had
+v6.61 (Dec 21; merged into main Dec 22 on David's word): **the hint's ears taught again** (LAB_NOTES §62). §61 found that the bench had
 placed every teaching clip's vowels with the placing head's dropout on. The 3,500 teaching clips were made again with
 the head as the server runs it, the ears taught again by the same recipe (`sung_head.pt`, `sung_ears.npz`: the 2,800
 clips the pointed line fits best, 22,731 vowels, 372 pizmonim, 903 recordings), and tested on the same held-out set
