@@ -131,19 +131,24 @@ const DOWN='The server did not answer. It may be waking up: this page keeps tryi
 async function health(){const el=$('#srv');try{const r=await fetch(url('/health'),{cache:'no-store'});const j=await r.json();el.className='pill ok';el.textContent='Ready';if($('#err0').textContent===DOWN)$('#err0').textContent='';HAS_STORAGE=!!j.storage;HDR=Array.isArray(j.caps)&&j.caps.includes('meta_header');if(j.storage&&j.storage.durable===false)$('#keep').hidden=false;}
  catch(e){el.className='pill bad';el.textContent='Server not reachable';$('#err0').textContent=DOWN;setTimeout(health,8000);}}
 async function loadSet(){let J=null;try{const r=await fetch(url('/scripts'),{cache:'no-store'});if(r.ok)J=await r.json();}catch(e){}
+ if(J&&J[SET]){J[SET].tasks=J[SET].tasks.filter(t=>t.words);if(!J[SET].tasks.length)J=null;}   /* a line whose words the server does not have (yet) is not offered: "undefined" stood there as the text to sing */
  if(!J){$('#intro').textContent='The recording list did not load: this page keeps trying.';$('#begin').disabled=true;setTimeout(loadSet,8000);return;}
  S=J[SET];$('#begin').disabled=!S;if(!S){$('#intro').textContent='There is no recording list called "'+SET+'".';$('#begin').disabled=true;return;}
  $('#title').textContent=S.title;$('#intro').textContent=S.intro;
- person();const left=S.tasks.filter(t=>!DONE.includes(t.id)).length;
+ who();}
+/* the start card tells of the person whose name is in the box: it told of the last one who recorded on this phone */
+function who(){const b=$('#begin'),n=$('#name').value.trim();if(n&&FIRST)NAME=n;clearTimeout(+b.dataset.arm);delete b.dataset.arm;person();card0();}
+$('#name').onchange=()=>{if(S)who();};
+function card0(){const left=S.tasks.filter(t=>!DONE.includes(t.id)).length;
  $('#resume').textContent=DONE.length?`${DONE.length} of ${S.tasks.length} already saved from this phone; ${left?left+' to go.':'all done.'}`:`${S.tasks.length} recordings.`;
- $('#begin').textContent=!DONE.length?'Start':left?'Continue':'Start over';$('#score0').hidden=!(DONE.length&&scored());}
+ $('#begin').firstChild.data=!DONE.length?'Start':left?'Continue':'Start over';$('#score0').hidden=!(DONE.length&&scored());}   /* .data, not textContent: this runs while a finger is on Start (the name box loses the focus), and Safari drops a tap whose text node is replaced under it */
 /* the machine's verdicts are for David's own lists (or ?score=1) */
 const scored=()=>S.tasks.some(t=>t.check!==false)&&(['david','sung'].includes(SET)||!!Q.get('score'));
 /* a second tap within 5 s: what is done is forgotten on this phone (the recordings stay on the server) */
 function sure(b,fn){if(b.dataset.arm){clearTimeout(+b.dataset.arm);delete b.dataset.arm;b.textContent='Start over';fn();return;}b.textContent='Tap again to start over';b.dataset.arm=setTimeout(()=>{delete b.dataset.arm;b.textContent='Start over';},5000);}
 function fresh(){DONE=[];ls(own('dk.rec.done.'+SET),'[]');SKIP=[];ls(own('dk.rec.skip.'+SET),'[]');}
 $('#begin').onclick=()=>{NAME=$('#name').value.trim();if(!NAME){$('#err0').textContent='Your name first, so the recordings are filed under you.';$('#name').focus();return;}ls('dk.rec.name',NAME);person();
- const go=()=>{$('#start').hidden=true;$('#scoreP').hidden=true;next();};if(S.tasks.some(t=>!DONE.includes(t.id)))go();else sure($('#begin'),()=>{fresh();go();});};
+ const go=()=>{$('#start').hidden=true;$('#scoreP').hidden=true;next();};if(S.tasks.some(t=>!DONE.includes(t.id)))go();else{card0();sure($('#begin'),()=>{fresh();go();});}};
 function next(){const i=S.tasks.findIndex((t,k)=>k>I&&!DONE.includes(t.id)&&(WRAP||!SKIP.includes(t.id)));
  if(i<0&&!WRAP&&S.tasks.some(t=>!DONE.includes(t.id))){WRAP=true;I=-1;next();return;}   /* then the skipped ones, once */
  if(i<0){finish();return;}show(i);}
@@ -166,7 +171,7 @@ function show(i){stopRec();hush();I=i;T=S.tasks[i];TAKE=null;$('#after').hidden=
  else{$('#text').className='hero';const shown=T.nikud||T.words;$('#text').innerHTML=T.word?hiWord(shown,T.word):esc(shown);}
  $('#text').scrollTop=0;   /* a whole perek scrolls in its own box: the next one opened where the last one ended */
  $('#hear').hidden=!T.ref;$('#rec').hidden=!canRec;if(!canRec)$('#note').textContent='Recording inside this page is not allowed in this browser. Open the link in Safari on an iPhone, or Chrome.';
- window.scrollTo({top:0,behavior:'smooth'});}
+ window.scrollTo({top:innerHeight<500?$('#ask').getBoundingClientRect().top+scrollY-6:0,behavior:'smooth'});}   /* a low screen (a phone held sideways): from the instruction on, so that Record stands under the text and not over it */
 /* the word the instruction talks about, underlined in the (pointed) text */
 function hiWord(text,word){const W=text.split(' ');const k=W.findIndex(w=>heL(w)===heL(word));return W.map((w,i)=>i===k?`<span class="hl">${esc(w)}</span>`:esc(w)).join(' ');}
 /* ---------- hearing the hazzan (Rabbi Alouf for Tehillim, the archive for a pizmon) ---------- */
@@ -190,14 +195,15 @@ $('#rec').onclick=async()=>{if(MR&&MR.state==='recording'){MR.stop();return;}
   const mt=['audio/mp4','audio/webm;codecs=opus','audio/webm',''].find(t=>!t||MediaRecorder.isTypeSupported(t));
   const mr=new MediaRecorder(st,mt?{mimeType:mt}:undefined),ch=[],t0=Date.now();let tk=null;MR=mr;mr.ondataavailable=e=>{if(e.data.size)ch.push(e.data);};
   mr.onstop=()=>{BUSY=false;st.getTracks().forEach(t=>t.stop());clearInterval(tk);$('#hear').disabled=false;if(MR===mr)$('#rec').textContent='● Record';if(MR!==mr||T!==forT)return;
-   SECS=(Date.now()-t0)/1000;setTake(new Blob(ch,{type:mr.mimeType||'audio/mp4'}),SECS*1000<max?'':long?' (it stopped by itself: 15 minutes is the longest)':' (it stopped by itself: 40 seconds is the longest)');};
+   SECS=(Date.now()-t0)/1000;setTake(new Blob(ch,{type:mr.mimeType||'audio/mp4'}),SECS*1000<max?'':SECS*1000>max+(long?65000:1500)?null:long?' (it stopped by itself: 15 minutes is the longest)':' (it stopped by itself: 40 seconds is the longest)');};
   const long=T.do==='perek',max=long?15*60*1000:39500;   /* the server hears 40 s of a line; a whole perek (89: 384 words) takes a slow reader over 8 minutes */
   hush();mr.start(250);$('#hear').disabled=true;$('#after').hidden=true;$('#rec').textContent='■ Stop · 0.0 s';$('#note').textContent='Recording… tap Stop when you are done.';if(long)$('#text').scrollIntoView({behavior:'smooth',block:'start'});
   tk=setInterval(()=>{if(T!==forT){clearInterval(tk);if(mr.state==='recording')mr.stop();return;}if(mr.state!=='recording'){clearInterval(tk);return;}
    $('#rec').textContent='■ Stop · '+((Date.now()-t0)/1000).toFixed(1)+' s';if(Date.now()-t0>max)mr.stop();},200);}
  catch(e){BUSY=false;$('#err').textContent='The microphone could not be used: '+e.message;}};
-function setTake(blob,cut){TAKE=blob;if(TAKE_URL)URL.revokeObjectURL(TAKE_URL);TAKE_URL=URL.createObjectURL(blob);$('#note').textContent='';
- $('#took').textContent='Recorded · '+(SECS<60?SECS.toFixed(1)+' s':Math.floor(SECS/60)+' min '+Math.round(SECS%60)+' s')+cut;$('#after').hidden=false;$('#rec').hidden=true;question();$('#after').scrollIntoView({behavior:'smooth',block:'start'});}
+/* cut: what is said of the end of it; null: the clock went on far past the longest, so the page stood still meanwhile (the phone locked, a call), and nobody knows how much of it is in the take */
+function setTake(blob,cut=''){TAKE=blob;if(TAKE_URL)URL.revokeObjectURL(TAKE_URL);TAKE_URL=URL.createObjectURL(blob);$('#note').textContent='';
+ $('#took').textContent=cut===null?'Recorded, but the recording was interrupted. Play it back before you save it.':'Recorded · '+(SECS<60?SECS.toFixed(1)+' s':Math.floor(SECS/60)+' min '+Math.round(SECS%60)+' s')+cut;$('#after').hidden=false;$('#rec').hidden=true;question();$('#after').scrollIntoView({behavior:'smooth',block:'start'});}
 $('#play').onclick=()=>{if(!TAKE_URL)return;hush();if(!YOU||YOU.dataset.src!==TAKE_URL){YOU=new Audio(TAKE_URL);YOU.dataset.src=TAKE_URL;}YOU.currentTime=0;YOU.play().catch(()=>{});};
 $('#redo').onclick=()=>{TAKE=null;$('#after').hidden=true;$('#rec').hidden=false;$('#rec').click();};
 /* ---------- the label question after recording: exact, by tapping ---------- */
@@ -230,6 +236,8 @@ function missing(L){if(T.do==='skip'||T.do==='wrong'||T.do==='vowel')return L.wo
  /* the planted-mistake tasks, the shva ones too (v5.2): with no answer the server counts the take neither caught nor missed */
  if(T.do==='ayin'||T.do==='het'||T.do==='shvana'||T.do==='shvanah')return L.done==null?'Tap Yes or Not really first.':null;return null;}
 /* ---------- save ---------- */
+/* what went wrong, in plain words: a cut line, or a tunnel's page instead of an answer */
+const plainNet=e=>e.name==='SyntaxError'||/failed to fetch|load failed|networkerror|network connection|appears to be offline/i.test(e.message)?'the server did not answer':e.message;
 $('#save').onclick=async()=>{if(!TAKE)return;const L=labels();const m=missing(L);if(m){$('#err').textContent=m;return;}$('#err').textContent='';const forT=T;
  $('#save').disabled=true;$('#busy').hidden=false;$('#busy').innerHTML='<span class="spin"></span><span>Saving…</span>';
  const meta={set:SET,task:T.id,name:NAME,who:WHO,text:T.text,do:T.do,word:T.word||null,labels:L,note:L.note||null,mime:TAKE.type||'',secs:SECS,check:T.check!==false,device:navigator.userAgent.slice(0,120)};
@@ -240,7 +248,7 @@ $('#save').onclick=async()=>{if(!TAKE)return;const L=labels();const m=missing(L)
   /* the task this take was for (Skip may have moved on while it was uploading) */
   if(!DONE.includes(forT.id))DONE.push(forT.id);ls(own('dk.rec.done.'+SET),JSON.stringify(DONE));SKIP=SKIP.filter(x=>x!==forT.id);ls(own('dk.rec.skip.'+SET),JSON.stringify(SKIP));$('#busy').innerHTML='<span>Saved ✓</span>';
   setTimeout(()=>{$('#busy').hidden=true;$('#save').disabled=false;if(T===forT){$('#rec').hidden=!canRec;next();}},500);}
- catch(e){$('#err').textContent='Could not save: '+e.message+' — tap Save again.';$('#busy').hidden=true;$('#save').disabled=false;}};
+ catch(e){$('#err').textContent=T===forT?'Could not save: '+plainNet(e)+' — tap Save again.':(forT.label||forT.text)+' did not reach the server. It is still on your list.';$('#busy').hidden=true;$('#save').disabled=false;}};
 $('#skipBtn').onclick=()=>{if(MR&&MR.state==='recording')MR.stop();if(!SKIP.includes(T.id))SKIP.push(T.id);ls(own('dk.rec.skip.'+SET),JSON.stringify(SKIP));$('#rec').hidden=!canRec;next();};
 function finish(){stopRec();hush();T=null;$('#task').hidden=true;$('#end').hidden=false;const sk=S.tasks.filter(t=>!DONE.includes(t.id)).length;
  $('#endTxt').textContent=`${S.tasks.length} recordings in this list; filed under ${NAME}.`+(sk?` ${sk} skipped: open this page again to record ${sk>1?'them':'it'}.`:'');

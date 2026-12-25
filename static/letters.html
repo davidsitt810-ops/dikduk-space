@@ -111,9 +111,9 @@ function marked(pointed,k){const g=String(pointed||'').match(/[\u05d0-\u05ea][\u
 function showEx(){const ex=examples();$('#tip').textContent=tipFor();if(!ex.length){$('#exw').innerHTML='<small>no example word yet</small>';$('#hear').disabled=true;$('#next').hidden=true;$('#you').textContent='';return;}
  EX=EX%ex.length;const e=ex[EX];const k=e.k||0;$('#exw').innerHTML=marked(e.pointed||e.w,k)+`<small>Rabbi Alouf, Tehillim ${e.per}:${e.ps+1}</small>`;$('#hear').disabled=false;$('#next').hidden=ex.length<2;
  $('#you').textContent=k>0?`He says the ${CUR.c} inside this word. You: say just the letter with its vowel (${CUR.c}ֶ), not the whole word — the machine judges the first sound it hears.`:'You: say his word, or just the letter with its vowel. The machine judges the first sound it hears.';
- if(HIS)HIS.pause();HIS=new Audio(url('/letters/audio/'+e.audio));HIS.onerror=()=>{HIS=new Audio(RAW+'letters/'+e.audio);};}
+ if(HIS)HIS.pause();const a=HIS=new Audio(url('/letters/audio/'+e.audio));a.onerror=()=>{if(HIS===a)HIS=new Audio(RAW+'letters/'+e.audio);};}   /* a: one that fails late must not put its word under the next letter */
 $('#next').onclick=()=>{EX++;showEx();};
-$('#hear').onclick=()=>{if(HIS){hush();HIS.currentTime=0;HIS.play().catch(()=>{});}};
+$('#hear').onclick=()=>{if(HIS&&!(MR&&MR.state==='recording')){hush();HIS.currentTime=0;HIS.play().catch(()=>{});}};
 $('#his').onclick=()=>$('#hear').onclick();
 /* another letter (or another vowel of it): a take still being recorded or judged was for the one before, so it is dropped */
 function reset(){stopRec();$('#busy').hidden=true;$('#rec').disabled=false;$('#out').hidden=true;$('#err').textContent='';$('#rec').hidden=false;$('#note').textContent='Tap, then say it right away. The recording stops by itself.';}
@@ -132,12 +132,14 @@ $('#rec').onclick=async()=>{if(MR&&MR.state==='recording'){MR.stop();return;}if(
   hush();mr.start(100);T0=Date.now();$('#out').hidden=true;$('#err').textContent='';$('#rec').textContent='● 2.5';$('#note').textContent='Say it now…';
   TK=setInterval(()=>{const left=Math.max(0,2.5-(Date.now()-T0)/1000);$('#rec').textContent='● '+left.toFixed(1);if(left<=0&&mr.state==='recording')mr.stop();},100);}
  catch(e){BUSY=false;if(st)st.getTracks().forEach(t=>t.stop());$('#err').textContent='The microphone could not be used: '+e.message;}};
+/* what went wrong, in plain words: a cut line, or a tunnel's page instead of an answer */
+const plainNet=e=>e.name==='SyntaxError'||/failed to fetch|load failed|networkerror|network connection|appears to be offline/i.test(e.message)?'the server did not answer':e.message;
 async function send(blob,k){if(TAKE_URL)URL.revokeObjectURL(TAKE_URL);TAKE_URL=URL.createObjectURL(blob);MINE=null;
  $('#busy').hidden=false;$('#rec').disabled=true;$('#note').textContent='';
  try{const q=new URLSearchParams({c:CUR.c});if(WANT)q.set('want',WANT);if($('#strict').checked)q.set('strict','1');
   const r=await fetch(url('/letter?'+q),{method:'POST',body:blob,headers:{'Content-Type':blob.type||'application/octet-stream'}});const j=await r.json();
   if(k!==RK)return;if(!r.ok||j.err)throw new Error(j.err||('server '+r.status));show(j);}
- catch(e){if(k!==RK)return;$('#err').textContent='Could not check it: '+e.message;}
+ catch(e){if(k!==RK)return;$('#err').textContent='Could not check it: '+plainNet(e);}
  $('#busy').hidden=true;$('#rec').disabled=false;}
 function show(j){$('#out').hidden=false;const v=j.v||'unsure';const V=$('#verdict');V.className='verdict '+v;
  $('#mark').textContent=v==='right'?'✓':v==='wrong'?'✕':v==='no_speech'?'…':'~';$('#say').textContent=j.say||'';$('#more').textContent=j.more||'';

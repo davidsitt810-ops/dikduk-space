@@ -51,6 +51,8 @@ const ls=(k,v)=>{try{if(v===undefined)return localStorage.getItem(k);localStorag
    page's master key on the same origin (a hazzan key there would replace it); dk.key is only read, for a browser that opened this page
    before v6.5.2. A ?key= is taken out of the address bar (and so out of a shared screenshot or the history). */
 let KEY=(()=>{const q=new URLSearchParams(location.search),k=q.get('key');if(k){ls('dk.hzkey',k);q.delete('key');try{history.replaceState(null,'',location.pathname+(q.toString()?'?'+q:'')+location.hash);}catch(e){}}return k||ls('dk.hzkey')||ls('dk.key')||'';})();
+/* what went wrong, in plain words: a cut line, or a tunnel's page instead of an answer */
+const plainNet=e=>e.name==='SyntaxError'||/failed to fetch|load failed|networkerror|network connection|appears to be offline/i.test(e.message)?'the server did not answer':e.message;
 const when=t=>t?new Date(t*1000).toLocaleString():'';
 /* (v6.5.2) Remove (POST /review/<id>/delete) only on a server that lists 'review_delete' in /health 'caps': the live 6.4 Mac and 5.5
    Space have no such route, so never by version number (v5.2's page asked for 5.2) */
@@ -82,13 +84,16 @@ async function load(){$('#err').textContent='';
  const by=ls('dk.hazzan.name')||'';document.querySelectorAll('.by').forEach(i=>i.value=by);
  document.querySelectorAll('.send').forEach(b=>b.onclick=async()=>{const c=b.closest('.card'),id=c.dataset.id,text=c.querySelector('textarea').value.trim(),who=c.querySelector('.by').value.trim();
   if(!text){c.querySelector('.msg').textContent='Write an answer first.';return;}ls('dk.hazzan.name',who);b.disabled=true;
-  try{const r=await fetch(API+'/review/'+encodeURIComponent(id)+'/reply?key='+encodeURIComponent(KEY),{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({text,by:who})});const j=await r.json();if(!r.ok||j.err)throw new Error(j.err||r.status);load();}
-  catch(e){c.querySelector('.msg').textContent='Not sent: '+e.message;b.disabled=false;}});
+  try{const r=await fetch(API+'/review/'+encodeURIComponent(id)+'/reply?key='+encodeURIComponent(KEY),{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({text,by:who})});const j=await r.json();if(!r.ok||j.err)throw new Error(j.err||r.status);
+   /* this card alone is drawn as answered: a whole new list lost what was typed in the other cards while the answer was sent */
+   c.classList.add('done');c.querySelector('textarea').outerHTML=`<p class="ans" dir="auto">${esc(text)}</p>`;b.closest('.row').outerHTML=`<div class="small"><bdi>${esc(who)}</bdi> · ${esc(when(Date.now()/1000))}</div>`;c.querySelector('.msg').textContent='';
+   document.querySelectorAll('#list .by').forEach(i=>{if(!i.value)i.value=who;});$('#pill').textContent=document.querySelectorAll('#list .send').length+' waiting';}
+  catch(e){c.querySelector('.msg').textContent='Not sent: '+plainNet(e);b.disabled=false;}});
  document.querySelectorAll('.rm').forEach(b=>b.onclick=async()=>{const c=b.closest('.card'),id=c.dataset.id;
   if(!confirm('Remove this question? Its recording is deleted from the server and the person will get no answer.'))return;b.disabled=true;
   try{const r=await fetch(API+'/review/'+encodeURIComponent(id)+'/delete?key='+encodeURIComponent(KEY),{method:'POST'});const j=await r.json();if(!r.ok||j.err)throw new Error(j.err||r.status);
    c.remove();$('#pill').textContent=document.querySelectorAll('#list .send').length+' waiting';if(!document.querySelector('#list .card'))$('#list').innerHTML='<div class="card"><p class="intro">No questions yet.</p></div>';}
-  catch(e){c.querySelector('.msg').textContent='Not removed: '+e.message;b.disabled=false;}});}
+  catch(e){c.querySelector('.msg').textContent='Not removed: '+plainNet(e);b.disabled=false;}});}
 $('#keyGo').onclick=()=>{const k=$('#keyIn').value.trim();if(!k)return;KEY=k;ls('dk.hzkey',KEY);load();};
 load();
 </script>
