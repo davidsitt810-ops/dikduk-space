@@ -111,29 +111,33 @@ function marked(pointed,k){const g=String(pointed||'').match(/[\u05d0-\u05ea][\u
 function showEx(){const ex=examples();$('#tip').textContent=tipFor();if(!ex.length){$('#exw').innerHTML='<small>no example word yet</small>';$('#hear').disabled=true;$('#next').hidden=true;$('#you').textContent='';return;}
  EX=EX%ex.length;const e=ex[EX];const k=e.k||0;$('#exw').innerHTML=marked(e.pointed||e.w,k)+`<small>Rabbi Alouf, Tehillim ${e.per}:${e.ps+1}</small>`;$('#hear').disabled=false;$('#next').hidden=ex.length<2;
  $('#you').textContent=k>0?`He says the ${CUR.c} inside this word. You: say just the letter with its vowel (${CUR.c}ֶ), not the whole word — the machine judges the first sound it hears.`:'You: say his word, or just the letter with its vowel. The machine judges the first sound it hears.';
- HIS=new Audio(url('/letters/audio/'+e.audio));HIS.onerror=()=>{HIS=new Audio(RAW+'letters/'+e.audio);};}
+ if(HIS)HIS.pause();HIS=new Audio(url('/letters/audio/'+e.audio));HIS.onerror=()=>{HIS=new Audio(RAW+'letters/'+e.audio);};}
 $('#next').onclick=()=>{EX++;showEx();};
-$('#hear').onclick=()=>{if(HIS){HIS.currentTime=0;HIS.play().catch(()=>{});}};
+$('#hear').onclick=()=>{if(HIS){hush();HIS.currentTime=0;HIS.play().catch(()=>{});}};
 $('#his').onclick=()=>$('#hear').onclick();
-function reset(){$('#out').hidden=true;$('#err').textContent='';$('#rec').hidden=false;$('#note').textContent='Tap, then say it right away. The recording stops by itself.';}
+/* another letter (or another vowel of it): a take still being recorded or judged was for the one before, so it is dropped */
+function reset(){stopRec();$('#busy').hidden=true;$('#rec').disabled=false;$('#out').hidden=true;$('#err').textContent='';$('#rec').hidden=false;$('#note').textContent='Tap, then say it right away. The recording stops by itself.';}
 /* ---------- recording: 2.5 s, stops by itself (or on a second tap) ---------- */
 /* one recorder at a time, as in the booth: BUSY from the tap until its stop is handled (two taps while the mic opened made two
    recorders on one chunk list: the mic stayed on and every later take was undecodable); chunks and stream per take */
-let MR=null,T0=0,TK=null,BUSY=false;
-$('#rec').onclick=async()=>{if(MR&&MR.state==='recording'){MR.stop();return;}if(BUSY)return;BUSY=true;let st=null;
+let MR=null,T0=0,TK=null,BUSY=false,RK=0;
+function stopRec(){RK++;if(MR&&MR.state==='recording')MR.stop();}   /* RK: the take that counts */
+const hush=()=>{for(const a of [HIS,MINE])if(a)a.pause();};   /* one voice at a time, and none while the microphone is open: the first sound in the take is judged */
+$('#rec').onclick=async()=>{if(MR&&MR.state==='recording'){MR.stop();return;}if(BUSY)return;if(!(navigator.mediaDevices&&window.MediaRecorder)){$('#err').textContent='This browser cannot record. Open this page in Safari or Chrome.';return;}BUSY=true;hush();const k=++RK;let st=null;
  try{st=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:false,noiseSuppression:false,autoGainControl:false}});
+  if(k!==RK){st.getTracks().forEach(t=>t.stop());BUSY=false;return;}
   const mt=['audio/mp4','audio/webm;codecs=opus','audio/webm',''].find(t=>!t||MediaRecorder.isTypeSupported(t));
   const mr=new MediaRecorder(st,mt?{mimeType:mt}:undefined),ch=[];MR=mr;mr.ondataavailable=e=>{if(e.data.size)ch.push(e.data);};
-  mr.onstop=()=>{BUSY=false;st.getTracks().forEach(t=>t.stop());clearInterval(TK);$('#rec').textContent='● Say it';send(new Blob(ch,{type:mr.mimeType||'audio/mp4'}));};
-  mr.start(100);T0=Date.now();$('#out').hidden=true;$('#err').textContent='';$('#rec').textContent='● 2.5';$('#note').textContent='Say it now…';
+  mr.onstop=()=>{BUSY=false;st.getTracks().forEach(t=>t.stop());clearInterval(TK);$('#rec').textContent='● Say it';if(k===RK)send(new Blob(ch,{type:mr.mimeType||'audio/mp4'}),k);};
+  hush();mr.start(100);T0=Date.now();$('#out').hidden=true;$('#err').textContent='';$('#rec').textContent='● 2.5';$('#note').textContent='Say it now…';
   TK=setInterval(()=>{const left=Math.max(0,2.5-(Date.now()-T0)/1000);$('#rec').textContent='● '+left.toFixed(1);if(left<=0&&mr.state==='recording')mr.stop();},100);}
  catch(e){BUSY=false;if(st)st.getTracks().forEach(t=>t.stop());$('#err').textContent='The microphone could not be used: '+e.message;}};
-async function send(blob){if(TAKE_URL)URL.revokeObjectURL(TAKE_URL);TAKE_URL=URL.createObjectURL(blob);MINE=null;
+async function send(blob,k){if(TAKE_URL)URL.revokeObjectURL(TAKE_URL);TAKE_URL=URL.createObjectURL(blob);MINE=null;
  $('#busy').hidden=false;$('#rec').disabled=true;$('#note').textContent='';
  try{const q=new URLSearchParams({c:CUR.c});if(WANT)q.set('want',WANT);if($('#strict').checked)q.set('strict','1');
   const r=await fetch(url('/letter?'+q),{method:'POST',body:blob,headers:{'Content-Type':blob.type||'application/octet-stream'}});const j=await r.json();
-  if(!r.ok||j.err)throw new Error(j.err||('server '+r.status));show(j);}
- catch(e){$('#err').textContent='Could not check it: '+e.message;}
+  if(k!==RK)return;if(!r.ok||j.err)throw new Error(j.err||('server '+r.status));show(j);}
+ catch(e){if(k!==RK)return;$('#err').textContent='Could not check it: '+e.message;}
  $('#busy').hidden=true;$('#rec').disabled=false;}
 function show(j){$('#out').hidden=false;const v=j.v||'unsure';const V=$('#verdict');V.className='verdict '+v;
  $('#mark').textContent=v==='right'?'✓':v==='wrong'?'✕':v==='no_speech'?'…':'~';$('#say').textContent=j.say||'';$('#more').textContent=j.more||'';
@@ -146,7 +150,7 @@ function lab(j){const f=o=>o?Object.entries(o).filter(([k,v])=>v>=0.05).sort((a,
  if(j.throat)s+=`\nthroat votes: for ${JSON.stringify(j.throat.votes&&j.throat.votes.throat)} against ${JSON.stringify(j.throat.votes&&j.throat.votes.plain)} · classifier ${j.throat.p2!=null?j.throat.p2:j.throat.p}`;
  if(j.why)s+=`\nrule: ${j.why}`;return s;}
 $('#labBtn').onclick=()=>{$('#lab').hidden=!$('#lab').hidden;};
-$('#mine').onclick=()=>{if(!TAKE_URL)return;if(!MINE){MINE=new Audio(TAKE_URL);}MINE.currentTime=0;MINE.play().catch(()=>{});};
+$('#mine').onclick=()=>{if(!TAKE_URL)return;hush();if(!MINE){MINE=new Audio(TAKE_URL);}MINE.currentTime=0;MINE.play().catch(()=>{});};
 try{$('#strict').checked=ls('dk.letters.strict')==='1';}catch(e){}
 $('#strict').onchange=()=>ls('dk.letters.strict',$('#strict').checked?'1':'0');
 health();load();

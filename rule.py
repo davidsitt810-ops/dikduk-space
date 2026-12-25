@@ -217,11 +217,11 @@ def summarize(out):
     # shva na / nah notes (v4.9): as the vowels, only on a clean take and only in words that were there
     shv = [{'w': W[int(i)], 'k': d['k'], 'c': d['c'], 'you': d['you'], 'want': d['want'], 'rule': d['rule'], 'by': d['by']}
            for i, ds in ((out.get('shva') or {}).items() if clean else ()) if int(i) < len(W) and marks[int(i)] != 'off' for d in ds]
-    if cant_hear or no_speech: throat, vow, miss, shv = [], [], {}, []   # the words were not made out: no claims about the letters inside them
+    if cant_hear or no_speech or line_wrong: throat, vow, miss, shv = [], [], {}, []   # the words were not made out, or are not this line's: no claims about the letters inside them
     # too noisy (v5.7): background noise where the take lost its vowel check (or its words) — the page says so, with the
     # remedy. The take's own estimate (app.snr_of) under 26 dB: 93 of the 94 such takes on the phone, 182 of 182 with
     # the noise 10 dB under, 4 of the 26 as recorded (LAB_NOTES §40)
-    snr = out['take'].get('snr'); noisy = bool(snr is not None and snr < RULE['noisy'] and not no_speech and (not vclean or cant_hear))
+    snr = out['take'].get('snr'); noisy = bool(snr is not None and snr < RULE['noisy'] and not no_speech and (cant_hear or (not vclean and (out.get('vowels') is not None or out.get('vowels_nikud') is not None))))   # on a sung line no vowels were to be checked: noise lost him nothing
     # vowels not checked (v6.0): the take had vowels to check (a hazzan or a nikud to compare with) and was not clear
     # enough for them, and nothing else on the page says so — no noise line, no "can't hear", not another line. The
     # page then says it, instead of looking as if the vowels had passed: David's own phone takes of Tehillim 23:2 (the

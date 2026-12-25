@@ -1,6 +1,7 @@
 """The files the live pages are made of parse: every <script> in static/*.html and static/embed.js (node --check) and
 the JSON files the server and the pages read. The Space serves static/ from GitHub main within a minute of a push,
-so a syntax error there breaks the live pages before anyone rebuilds anything. usage: t_static.py"""
+so a syntax error there breaks the live pages before anyone rebuilds anything. And (v6.62) both pages carry the same list
+of doubtful hazzan clips as the scan's file (doubt_list.py). usage: t_static.py"""
 import os, re, sys, json, glob, subprocess, tempfile
 HERE = os.path.dirname(os.path.abspath(__file__)); ROOT = os.path.join(HERE, '..')
 TMP = tempfile.mkdtemp(prefix='dk_static_'); fails = []
@@ -28,6 +29,8 @@ for x in L.get('letters', []):
     for exs in (x.get('examples') or {}).values():
         for e in exs:
             if not os.path.exists(os.path.join(ROOT, 'static', 'letters', e['audio'])): fails.append(f"static/letters/{e['audio']} missing (letters.json names it)")
-print(f'{n} scripts and files checked;', 'all parse' if not fails else f'{len(fails)} problems:')
+sys.path.insert(0, HERE); import doubt_list
+fails += doubt_list.problems()
+print(f'{n} scripts and files checked;', 'all parse, and the pages carry the scan\'s list of doubtful clips' if not fails else f'{len(fails)} problems:')
 for f in fails: print('  ' + f)
 sys.exit(1 if fails else 0)

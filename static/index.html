@@ -5,8 +5,8 @@
    with "Change". The Hebrew line is the only large thing on the page. Dark-first, the site's gold-on-wine look. */
 :root{--bg:#2A1317;--panel:#3A1C22;--line:#5A3038;--fg:#F3E6CF;--mute:#C9AE96;--gold:#D8B060;--good:#9BD3A0;--warn:#F2C230;--bad:#EF7B6E;--ink:#2A1317;
  --he:"Frank Ruhl Libre",Georgia,serif;--ui:"Heebo",system-ui,-apple-system,sans-serif;color-scheme:dark}
-@media (prefers-color-scheme: light){:root:not([data-theme="dark"]){--bg:#FBF6EC;--panel:#FFFFFF;--line:#E6D7C0;--fg:#2A1317;--mute:#6E5A4C;--gold:#A8782A;--good:#2E8B4A;--warn:#B8860B;--bad:#C0392B;--ink:#FFFFFF;color-scheme:light}}
-:root[data-theme="light"]{--bg:#FBF6EC;--panel:#FFFFFF;--line:#E6D7C0;--fg:#2A1317;--mute:#6E5A4C;--gold:#A8782A;--good:#2E8B4A;--warn:#B8860B;--bad:#C0392B;--ink:#FFFFFF;color-scheme:light}
+@media (prefers-color-scheme: light){:root:not([data-theme="dark"]){--bg:#FBF6EC;--panel:#FFFFFF;--line:#E6D7C0;--fg:#2A1317;--mute:#6E5A4C;--gold:#8F6420;--good:#237A3E;--warn:#8A6508;--bad:#C0392B;--ink:#FFFFFF;color-scheme:light}}
+:root[data-theme="light"]{--bg:#FBF6EC;--panel:#FFFFFF;--line:#E6D7C0;--fg:#2A1317;--mute:#6E5A4C;--gold:#8F6420;--good:#237A3E;--warn:#8A6508;--bad:#C0392B;--ink:#FFFFFF;color-scheme:light}
 *{box-sizing:border-box}
 body{background:var(--bg);color:var(--fg);font-family:var(--ui);font-size:16px;line-height:1.45;margin:0;-webkit-text-size-adjust:100%}
 .wrap{max-width:560px;margin:0 auto;padding:16px 16px 72px;display:flex;flex-direction:column;gap:12px}
@@ -15,6 +15,7 @@ h1{font:700 24px/1.15 var(--ui);margin:0}
 .lede{margin:4px 0 0;color:var(--mute);font-size:14px;max-width:34ch}
 .pill{flex:none;font-size:12px;padding:4px 10px;border-radius:999px;border:1px solid var(--line);color:var(--mute);white-space:nowrap;margin-top:4px}
 .pill.ok{border-color:var(--good);color:var(--good)}.pill.bad{border-color:var(--bad);color:var(--bad)}.pill.wait{border-color:var(--warn);color:var(--warn)}
+.vh{position:absolute;width:1px;height:1px;opacity:0;overflow:hidden;margin:0;padding:0}.up{position:relative}.up:focus-within .link{outline:2px solid var(--gold);outline-offset:2px}
 .err{color:var(--bad);font-size:14px;margin:0;padding:10px 12px;border:1px solid var(--bad);border-radius:10px}.err:empty{display:none}
 .step{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:14px}
 .step[hidden]{display:none}
@@ -23,7 +24,7 @@ h3{font:500 14px/1.3 var(--ui);color:var(--mute);margin:14px 0 6px}
 .n{flex:none;width:26px;height:26px;border-radius:50%;background:var(--gold);color:var(--ink);font:700 14px/26px var(--ui);text-align:center}
 .sum{display:flex;align-items:center;gap:10px;font-size:15px;color:var(--mute)}
 .sum .n{background:transparent;color:var(--gold);border:1px solid var(--gold);line-height:24px}
-.sum .txt{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--fg)}
+.sum .txt{flex:1;min-width:0;display:flex;gap:.3em;overflow:hidden;white-space:nowrap;color:var(--fg)}.sum .txt>span{flex:0 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis}
 .sum .txt .he,.he{font-family:var(--he);direction:rtl;unicode-bidi:isolate}
 .link{font:500 14px var(--ui);color:var(--gold);background:none;border:0;padding:4px 2px;cursor:pointer;text-decoration:underline;text-underline-offset:3px}
 .row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
@@ -98,7 +99,7 @@ textarea{width:100%;min-height:80px;font:12px/1.4 ui-monospace,Menlo,monospace;c
   <div><h1 id="h1">Dikduk check</h1><p class="lede">Pick a line, hear the hazzan, sing it, and see word by word how it went.</p></div>
   <span class="pill wait" id="srv">Waking the server…</span>
  </header>
- <p class="err" id="err"></p>
+ <p class="err" id="err" role="alert"></p><p class="vh" id="live" role="status"></p>
 
  <section class="step" id="s1">
   <div class="sum" hidden><span class="n">1</span><span class="txt" id="s1sum"></span><button class="link" data-change="s1">Change</button></div>
@@ -135,7 +136,7 @@ textarea{width:100%;min-height:80px;font:12px/1.4 ui-monospace,Menlo,monospace;c
     <button class="btn wide gold" id="check" type="button">Check my singing</button>
     <p class="busy" id="busy" hidden></p>
    </div>
-   <p class="hint"><label class="link" for="file">Upload a recording instead</label><input type="file" id="file" accept="audio/*,video/*" hidden></p>
+   <p class="hint up"><label class="link" for="file">Upload a recording instead</label><input type="file" class="vh" id="file" accept="audio/*,video/*"></p>
   </div>
  </section>
 
@@ -146,7 +147,7 @@ textarea{width:100%;min-height:80px;font:12px/1.4 ui-monospace,Menlo,monospace;c
    <p class="hint" id="noisy" hidden></p>
    <p class="hint" id="vlost" hidden></p>
    <label class="strict"><input type="checkbox" id="strict"><span>Strict check: only what is clearly right counts</span></label>
-   <label class="strict"><input type="checkbox" id="learn"><span>Learn my voice: my clear takes teach the checker how I sound (their sound features are kept on the server)</span></label>
+   <label class="strict"><input type="checkbox" id="learn"><span>Learn my voice: my clear takes of lines with nikud (Tehillim, or a line pasted with nikud) teach the checker how I sound. Their sound features are kept on the server</span></label>
    <div class="words" id="res"></div>
    <p class="hint" id="tapHint">Tap a word to hear the hazzan sing it, then you.</p>
    <ul class="notes" id="notes"></ul>
@@ -207,24 +208,26 @@ const url=p=>API.replace(/\/$/,'')+p;
 const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const he=w=>`<span class="he" lang="he">${esc(w)}</span>`;
 const err=t=>{$('#err').textContent=t||'';if(t)$('#err').scrollIntoView({behavior:'smooth',block:'nearest'});};
-let SRV=null;
-async function health(){const el=$('#srv');if(!API){el.className='pill bad';el.textContent='No server address';return;}
+let SRV=null,HT=null;const DOWN='The server did not answer. It may be waking up: this page keeps trying.';
+async function health(){const el=$('#srv');clearTimeout(HT);if(!API){el.className='pill bad';el.textContent='No server address';return;}
  el.className='pill wait';el.textContent='Waking the server…';
- try{const r=await fetch(url('/health'),{cache:'no-store'});const j=await r.json();SRV=j;el.className='pill ok';el.textContent='Ready';await loadLyrics();kindHint();fromUrl();}
- catch(e){el.className='pill bad';el.textContent='Server not reachable';err('The server did not answer. It may be waking up — try again in a minute.');}}
+ try{const r=await fetch(url('/health'),{cache:'no-store'});const j=await r.json();SRV=j;await loadLyrics();if(!LY)throw new Error('no words yet');el.className='pill ok';el.textContent='Ready';if($('#err').textContent===DOWN)err('');kindHint();if(!P)fromUrl();}
+ catch(e){el.className='pill bad';el.textContent='Server not reachable';if($('#err').textContent!==DOWN)err(DOWN);HT=setTimeout(health,8000);}}
 /* a link can open the page on a text, and on a line: /try?pz=200&line=3 (pizmon 200, line 3), /try?th=23&line=1
    (Tehillim 23:1), &rec=<file> picks the hazzan recording — this is how the site sends a visitor to one line */
 function fromUrl(){const q=new URLSearchParams(location.search);const pz=q.get('pz'),th=q.get('th'),any=q.get('q');
  if(any){setKind('any');$('#pid').value=any;openAny(any);return;}
  if(!pz&&!th)return;
- if(th){KIND='th';$('#kindTh').classList.add('on');$('#kindPz').classList.remove('on');kindHint();}   /* the box and its hint talk about perakim (v5.2) */
- const id=th?'t'+String(th).replace(/\D/g,''):String(pz).replace(/[^\dA-Za-z]/g,'');$('#pid').value=th?String(th).replace(/\D/g,''):id;
+ if(th){KIND='th';$('#kindTh').classList.add('on');$('#kindPz').classList.remove('on');pressed();kindHint();}   /* the box and its hint talk about perakim (v5.2) */
+ const id=th?'t'+String(th).replace(/\D/g,''):String(pz).replace(/[^\dA-Za-z.]|\.(?!\d)/g,'');$('#pid').value=th?String(th).replace(/\D/g,''):id;
  if(q.get('rec'))REC=q.get('rec');openP(id);
  const k=parseInt(q.get('line')||'',10);if(k>=1){const b=$('#lines').querySelector(`.ln[data-k="${k-1}"]`);if(b)b.click();}}
 /* ---------- steps: the one being worked on is open, finished ones fold to a line ---------- */
 const STEPS=['s1','s2','s3','s4'];
 function foldStep(id,html){const s=$('#'+id);s.querySelector('.body').hidden=true;const sum=s.querySelector('.sum');if(sum){sum.hidden=false;if(html!=null)sum.querySelector('.txt').innerHTML=html;}}
-function openStep(id){const s=$('#'+id);s.hidden=false;s.querySelector('.body').hidden=false;const sum=s.querySelector('.sum');if(sum)sum.hidden=true;
+/* opening a step leaves the take behind: a running recording is stopped and thrown away (it went on with no Stop in sight, and was then judged
+   as the next line), and an answer still on its way is dropped when it comes (it was shown as the verdict of the next line) */
+function openStep(id){stopRec();TAKE=null;const s=$('#'+id);s.hidden=false;s.querySelector('.body').hidden=false;const sum=s.querySelector('.sum');if(sum)sum.hidden=true;
  for(const k of STEPS.slice(STEPS.indexOf(id)+1))$('#'+k).hidden=true;err('');}
 document.querySelectorAll('[data-change]').forEach(b=>b.onclick=()=>{const id=b.dataset.change;if(id==='s3')resetTake();openStep(id);$('#'+id).scrollIntoView({behavior:'smooth',block:'start'});});
 /* ---------- step 1: what to sing ---------- */
@@ -233,7 +236,8 @@ const TH_AUDIO=[1,23,117,121,130,133,134,150];   /* perakim with Rabbi Alouf's r
 function kindHint(){const th=KIND==='th',any=KIND==='any';$('#pid').placeholder=any?'Bereshit 1:1, or paste a line':th?'Perek number, e.g. 23':'Pizmon number, e.g. 200';
  const have=(SRV&&SRV.ears&&SRV.ears.tehillim_perakim)||TH_AUDIO;
  $('#pidHint').textContent=any?'Any pasuk by name (Bereshit 1:1, Tehillim 23, Yeshayahu 40:1-5), or paste a line from a siddur. There is no hazzan here: your words, your vowels (when the line has nikud) and ע ח are checked.':th?'Perakim with Rabbi Alouf’s recording to compare with: '+have.join(', ')+'. Other perakim are checked against the nikud only.':'You can also type a few words of the pizmon.';}
-function setKind(k){KIND=k;$('#kindPz').classList.toggle('on',k==='pz');$('#kindTh').classList.toggle('on',k==='th');$('#kindAny').classList.toggle('on',k==='any');kindHint();$('#pid').focus();}
+function setKind(k){KIND=k;$('#kindPz').classList.toggle('on',k==='pz');$('#kindTh').classList.toggle('on',k==='th');$('#kindAny').classList.toggle('on',k==='any');pressed();kindHint();$('#pid').focus();}
+function pressed(){for(const b of ['kindPz','kindTh','kindAny'])$('#'+b).setAttribute('aria-pressed',$('#'+b).classList.contains('on'));}pressed();
 $('#kindPz').onclick=()=>setKind('pz');
 $('#kindTh').onclick=()=>setKind('th');
 $('#kindAny').onclick=()=>setKind('any');
@@ -244,17 +248,25 @@ let LEARN=ls('dk.learn')==='1';const SID=(()=>{let s=ls('dk.student');if(!s){s='
 const NIK=/[֑-ׇ]/g,FIN={'ך':'כ','ם':'מ','ן':'נ','ף':'פ','ץ':'צ'};
 const heL=w=>String(w||'').replace(NIK,'').replace(/[ךםןףץ]/g,c=>FIN[c]).replace(/[^א-ת]/g,'');
 const heWords=t=>String(t||'').replace(/[־\-]/g,' ').split(/[\s,.;:!?"'״׳()\[\]{}|/\\]+/).filter(w=>heL(w));
-async function loadLyrics(){if(LY)return;try{LY=await (await fetch(url('/lyrics'))).json();}catch(e){err('Could not load the words from the server.');}}
+async function loadLyrics(){if(LY&&!LY._fallback)return;try{const r=await fetch(url('/lyrics')),j=await r.json();if(!r.ok||!j.s)throw new Error('no words');LY=j;}catch(e){}}   /* _fallback: the server has only its own Tehillim so far, so ask again */
 /* phrase times for 319's hazzan (md cd08 15.mp3), hand-checked on the site; other recordings use the sync events */
 const PHR={"md cd08 15.mp3":[[0.35,6.9,0],[7.4,14,1],[20.75,27.7,2],[28.1,34.35,3],[41.4,50.25,4],[50.5,55.25,5],[55.7,61.35,6],[61.85,66.5,7]]};
+/* lines whose place in a recording is doubtful: the scan of every timed line (tools/sync_findings.json) hears another line there, or the piece is under 1.5 s.
+   pizmon:line@start,… (lines from 0, starts in tenths of a second). Such a line gets no ▶ and is checked on its words alone: the wrong piece was played as his
+   singing of it, and the singer held against it. A start or a line number mended on the site no longer matches, so the line comes back by itself */
+const DOUBT=new Set('4:2@193 5:0@132,1@206 12:2@254 15:17@266,31@752,57@1625 17:0@120,1@181,2@239,3@287,10@778,12@744,13@1487 20:3@268 21:11@519 26:1@252,4@85,6@505,8@611,13@992,19@1740,20@1757 29:2@241,8@599,12@627,12@684,18@919,18@964,19@980,20@693 31:9@1999 33:3@226 34:1@214,1@220,2@204,3@229,4@265,8@497,11@721,16@1317,17@1414,18@1438 36:0@185 37:10@1119 38:1@171,2@202 44:1@207 45:1@193,2@238,22@415 49:1@182 52:17@565 54:4@1445 57:2@244 60:0@89,3@174,4@205,5@231 61:1@332,11@467 62:2@158 65:1@136,2@166,3@199 67:0@27,14@911,24@1094 68:0@27,10@394,14@536,17@524,17@606,21@807 69:0@52,0@68,1@97,1@113,2@135,4@193,6@705,8@381,14@513,14@518,20@798,20@831 70:11@407 72:2@99,4@154,5@181,25@561,27@1283 75:1@159,19@754,29@1174,40@1635 106:20@1069,33@1788,37@2000,38@2044,39@2084 107:1@220,2@271,8@693,9@68,10@128 108:0@95,1@159,4@459,5@597,12@1066,14@1202,17@1457,18@1625,22@1912 112:3@430 114:3@246 123:5@1080 124:9@662 125:0@66,7@838 127:0@143,11@2924 131:10@1677 132:1@183 133:0@111,1@136,2@168,3@188,9@312,14@430,15@492,16@509,18@675,19@826,20@849,21@872 134:0@43,17@722,18@734 135:2@464,4@114 138:1@151,3@184,8@295,9@307,12@505,13@517 140:1@162,2@186,14@445 141:0@255,1@287,2@307,5@429 142:2@215,2@326,3@286,9@779,10@862,11@935 144:2@147,3@168,4@214 145:18@685 147:13@919,15@718,15@1101 148:0@75,1@135,2@197 149:6@744 151:1@111,2@179,6@310 153:0@97,2@230,3@241 157:6@402,18@1154,19@1197,19@1224,20@1259 159:5@276 162:0@62,4@253,23@1827,24@1863 163:1@80,2@90,20@880,39@1527,49@1893,50@1905,62@2369,63@2393,66@2474 164:0@163,1@140,1@144,2@236,9@1080,16@388 165:3@108,5@196 166:1@153 167:1@288 169:0@286,15@2804 170:1@157 173:1@451 174:0@56,1@116,2@166 177:1@100 181:1@180,2@201,3@327,3@529,4@251,7@614,15@719 182:14@596 189:0@47,0@204,1@72,1@115,2@101 192:17@856 200:2@189 201:0@42,2@308,4@491,6@684,13@1031,14@1058,15@1083 202:8@500,9@535,29@1539 203:13@714 204:0@63,2@98,3@136 205:2@816,7@723,14@829,16@986 207:0@85,0@125,1@219 212:3@217,4@232,5@244,7@232,9@218,13@434,14@448 213:8@407,9@421,10@431,11@728,16@922,22@1596,34@2005,40@2466 217:4@696,7@1041,8@998,8@1064 220:0@50,2@74,3@91,9@511,11@533,13@613 221:31@867,32@884 227:0@96 230:0@178 238:4@251,8@417 239:0@38,0@50,1@89,1@98,2@118,3@144,3@152,4@179,5@234,23@851,26@965 240:2@259,3@286,5@351,14@624 247:1@130,2@168,3@200,4@237 250:31@1956,49@2976 251:1@182 253:8@352 255:0@220,9@1031 257:1@118,2@174,3@202,4@228,5@280,6@297,7@310 260:1@261,4@541,6@2142 266:7@669 268:1@265,1@282,2@282,2@299,3@483 270:0@67,1@123,2@130,4@191,4@220,9@388 271:2@211,2@289,2@341,3@376,4@402,5@419,6@322,6@424,6@437,8@572,9@589,12@411,13@691,13@692,14@441,14@562,14@702,18@680,27@915,28@931,29@960,30@1277 273:7@500 275:1@133 277:2@205,5@421,6@441,8@403,8@1020,9@503 278:1@180,7@560 279:0@42,1@82,1@257,2@122,5@415,6@427,7@258,7@451,9@487 283:0@105,0@108,1@118,2@140 284:4@256,4@257,4@312,4@337,6@470,8@531 285:1@210,1@211,24@1309,45@2278,46@2311 288:4@1376 289:16@808 291:1@31 293:1@726,1@733,2@755,13@1619 300:5@487,6@524,17@1103,22@1754,25@1809,27@1921,27@2005 303:1@196,3@626 305:2@246 308:2@241,4@385 309:4@516 310:5@2005,6@2670,6@2711 311:0@308 312:6@880 314:0@235,1@243,3@726 321:5@1905,6@871,15@3878 325:4@702,5@736,23@2480 326:1@420 331:3@159 336:0@25,0@66,0@119,1@47,1@130,1@182,7@458,9@480,18@949,18@1013,19@1044,20@1107,21@1490,22@962 339:0@164,1@194,2@237,16@1853 340:0@0,1@19,1@41,2@69,3@104,13@492,14@519,20@679,21@695 341:0@247,1@127,2@179 342:5@522 343:6@1217 344:1@183,2@243 345:0@68,1@116,2@183,3@285,16@889 346:0@240,0@284,1@314,2@447,3@514,11@2013 350:1@218,2@200,3@265 356:1@26,1@93,2@133,3@167,4@296,5@230 358:5@238,6@251 360:1@7,2@298,3@346 361:3@429 368:4@0 378:6@461,7@488,9@620 386:4@559 387:0@39 389:0@396 392:4@571 395:0@85,1@126,2@199,3@210,4@258,18@3027 397:0@50,0@193,1@96,1@263,2@123,3@179 398:1@151,4@294,22@1036 399:1@124 408:0@308,1@321,1@346,5@1374,7@1594 413:0@113,9@1045 415:0@163 416:0@200,1@32,4@297,19@1014 419:3@972,10@3390 420:0@38,1@68,2@102,3@134,4@161,5@186,12@517,13@540,14@559,15@582 423:5@369,11@630,18@1036,20@676 424:2@322 425:1@18,5@240,10@516,11@541,13@587,14@1274,15@658,16@713,17@742,17@1445,20@901,21@932,33@756,34@790,34@2467,35@2534,37@918 427:0@225 431:1@93 436:4@520 437:24@1155,31@1953 438:1@50 439:3@309,5@405,28@2148 448:3@431 450:0@223 454:6@6900 456:13@2372 458:10@838,11@2433 464:0@49,1@77,2@109,3@138,4@169,5@198,6@232,7@261,8@309,11@423 466:1@152,2@226,13@766,14@792,16@854,17@932,18@960 467:6@638 468:0@45,0@56,1@68,1@78,2@110 471:0@49,0@57,1@93,2@145 472:1@115 473:0@868,1@72,1@162,2@94,2@450,3@145,3@474,6@731,8@227,9@241,9@908,13@1324,14@1342,15@1377,36@2383,40@2526 479:6@737,9@1004 483:2@189 484:1@176,12@766 485:0@298,1@308,2@329,3@340,4@368,5@391,5@645,8@680,11@751,12@1415,13@958,13@1444,14@979 490:2@193,3@220,6@442,10@621,11@465,21@726,26@1115 492:4@508,4@886,8@878,15@2017,16@1660,19@2397,20@2545,21@2699 493:3@155,3@176,4@199,4@3706,5@226,6@151,7@277,10@409,16@703,17@723,22@1834 495:0@31,2@85,7@425,28@1120 496:2@98,3@118,10@268,16@532,17@502 498:2@224,7@812 501:0@102,1@140,19@1621,26@728,27@762 503:5@418,34@619 505:0@153 507:22@990 508:0@37,6@647,21@751 509:3@326,6@1013 511:2@256,6@1056,7@1068 514:2@317 515:1@125 518:0@209,1@223,5@763 522:0@30,1@130,1@189,2@184,2@233,10@677,14@874,14@1036,21@1448,23@1933 524:7@295 525:0@285,6@681,6@1517,13@2173 527:13@738 528:1@105,2@162,3@241 529:0@201,9@913,10@957 532:0@145,3@407,4@429,5@454 533:0@93,0@148,1@158,1@202 536:1@90,2@90,5@162,10@577,18@954,28@1516 542:0@42,1@207,2@208,3@221,3@436,4@450,8@426,8@943,9@966,11@525 543:0@9,1@23,2@146,7@304,7@349,8@318 544:1@131,3@281,8@891 545:1@179,9@701 547:0@191 549:1@149 550:1@134 554:0@194,12@531,14@615,35@1989 555:2@231 556:9@250,15@398,16@410,22@562,27@674 557:0@119,1@166,9@3069 564:0@39,0@41,23@902,24@935 566:1@97 571:3@147 575:3@220,10@828 583:0@25,1@65,1@212,5@178,6@195,7@178,13@659,22@693 584:1@104 585:0@59,1@127,17@959 586:0@622,2@261,4@435,6@801,7@847,8@993 593:1@52 594:0@31,0@57,2@278,8@964,19@788 602:8@1194,10@1112 603:3@310 626:10@653 627:11@1133 391.01:7@1471 552.1:2@1038'.split(' ').flatMap(x=>{const [p,l]=x.split(':');return l.split(',').map(y=>p+':'+y);}));
 function recLines(pid,f){const s=LY.s[pid];const ev=(s.t&&s.t[f]||'').split(';').filter(Boolean).map(x=>x.split(',').map(Number));
  const out=s.l.map((t,k)=>({k,text:t,t0:null,t1:null}));
  if(PHR[f]){for(const [a,b,k] of PHR[f])if(out[k]&&out[k].t0==null){out[k].t0=a;out[k].t1=b;}return out;}
  for(let i=0;i<ev.length;i++){const [t,k]=ev[i];if(k<0||!out[k]||out[k].t0!=null)continue;out[k].t0=t/10;out[k].t1=i+1<ev.length?ev[i+1][0]/10:t/10+8;}
+ for(const l of out)if(l.t0!=null&&DOUBT.has(pid+':'+l.k+'@'+Math.round(l.t0*10))){l.t0=l.t1=null;l.doubt=true;}
  return out;}
+/* what a doubtful line says, and where its hazzan can be heard: another recording in which the line has its place */
+function doubtSay(l){const f=Object.keys(P.s.t||{}).find(f=>f!==REC&&recLines(P.id,f)[l.k].t0!=null);
+ return 'I am not sure where the hazzan sings this line in this recording, so the check looks at your words on their own.'+(f?' To hear it sung, tap Change above and choose “'+nice(f)+'”.':'');}
 const isTh=id=>/^t\d+$/.test(String(id));
 const nice=f=>String(f).replace(/\.mp3$/i,'').replace(/^tehillim-0*/,'Rabbi Alouf, perek ').replace(/^extra-/,'');
-function openP(pid){P=null;const s=LY&&LY.s[String(pid)];if(!s){err(isTh(pid)?'No perek '+String(pid).slice(1)+' here.':'No pizmon '+pid+' here.');return;}P={id:String(pid),s};
+function openP(pid){P=null;const s=LY&&LY.s[String(pid)];if(!s){err(!LY||(LY._fallback&&!isTh(pid))?'The words have not loaded yet — wait a moment and tap Open again.':isTh(pid)?'No perek '+String(pid).slice(1)+' here.':'No pizmon '+pid+' here.');return;}P={id:String(pid),s};
  const recs=Object.keys(s.t||{});if(!REC||!recs.includes(REC))REC=recs.includes(s.b)?s.b:recs[0]||null;
  const haveTh=SRV&&SRV.ears&&SRV.ears.tehillim_perakim;   /* the server's own list of perakim whose audio it has */
  const noAudio=isTh(P.id)&&SRV&&SRV.ears&&(haveTh?!haveTh.includes(+P.id.slice(1)):!SRV.ears.tehillim_audio);if(noAudio)REC=null;
@@ -263,7 +275,7 @@ function openP(pid){P=null;const s=LY&&LY.s[String(pid)];if(!s){err(isTh(pid)?'N
  /* which hazzan recording the singing is compared with (most pizmonim have several) */
  if(!REC)$('#recs').innerHTML='<span class="hint" style="margin:0">'+(isTh(P.id)?'Rabbi Alouf’s recording of this perek is not on the server, so there is no hazzan to hear; the words and vowels are checked against the nikud.':'No synced recording of this pizmon: the words are checked on their own.')+'</span>';
  else if(recs.length===1)$('#recs').innerHTML='<span class="hint" style="margin:0">Compared with the recording <b>'+esc(nice(REC))+'</b>.</span>';
- else{$('#recs').innerHTML='<label class="hint" style="margin:0;display:flex;align-items:center;gap:8px;flex:1">Compared with <select id="recSel" style="flex:1">'+recs.map(f=>`<option value="${esc(f)}"${f===REC?' selected':''}>${esc(nice(f))}${f===s.b?' (main)':''}</option>`).join('')+'</select></label>';
+ else{$('#recs').innerHTML='<label class="hint" style="margin:0;display:flex;align-items:center;gap:8px;flex:1;min-width:0">Compared with <select id="recSel" style="flex:1;min-width:0;font-size:16px">'+recs.map(f=>`<option value="${esc(f)}"${f===REC?' selected':''}>${esc(nice(f))}${f===s.b?' (main)':''}</option>`).join('')+'</select></label>';
   $('#recSel').onchange=e=>{REC=e.target.value;openP(pid);};}
  const L=recLines(P.id,REC||recs[0]||null);if(noAudio)L.forEach(l=>{l.t0=null;l.t1=null;});
  $('#lines').innerHTML=L.map(l=>`<div class="lnrow"><button class="hear" data-hear="${l.k}" ${l.t0==null?'disabled':''} aria-label="Hear the hazzan sing line ${l.k+1}">▶</button><button class="ln" data-k="${l.k}" lang="he">${esc(l.text)}</button></div>`).join('');
@@ -274,17 +286,26 @@ $('#go').onclick=async()=>{const v=$('#pid').value.trim();$('#hits').innerHTML='
  if(KIND==='any'){openAny(v);return;}
  await loadLyrics();if(!LY){err('The words have not loaded yet — wait a moment and tap Open again.');return;}
  if(/^t\s*\d+$/i.test(v)){openP('t'+v.replace(/\D/g,''));return;}
- if(/^\d+$/.test(v)){openP(KIND==='th'?'t'+v:v);return;}
- const Q=heWords(v).map(heL);if(!Q.length){err('Type a number, or a few Hebrew words.');return;}
- const hits=[];for(const id in LY.s){if(isTh(id))continue;const T=heWords(LY.s[id].l.join(' ')).map(heL);let h=0;for(const w of Q)if(T.some(t=>t===w||(w.length>=3&&t.includes(w))))h++;if(h===Q.length)hits.push(id);if(hits.length>12)break;}
- $('#hits').innerHTML=hits.map(id=>`<button class="btn" data-id="${id}" type="button">${id} · ${he(LY.s[id].l[0].split(' ').slice(0,4).join(' '))}</button>`).join('')||'<span class="hint" style="margin:0">No pizmon with those words.</span>';
+ if(/^\d+$/.test(v)||(KIND==='pz'&&/^\d+\.\d+$/.test(v))){openP(KIND==='th'?'t'+v:v);return;}   /* five pizmonim have a dot in their number (34.9) */
+ const pas=KIND==='th'&&/^(\d+)\s*[:.]\s*(\d+)$/.exec(v);if(pas){openP('t'+pas[1]);if(!P)return;const b=$('#lines').querySelector(`.ln[data-k="${pas[2]-1}"]`);if(b)b.click();else err('Perek '+pas[1]+' has '+P.s.l.length+' pesukim.');return;}
+ const Q=heWords(v).map(heL);if(!Q.length){err(KIND==='th'?'Type a perek, e.g. 23, a pasuk, e.g. 23:4, or a few Hebrew words.':'Type a number, or a few Hebrew words.');return;}
+ const hits=[];for(const id in LY.s){if(isTh(id)!==(KIND==='th'))continue;const T=heWords(LY.s[id].l.join(' ')).map(heL);let h=0;for(const w of Q)if(T.some(t=>t===w||(w.length>=3&&t.includes(w))))h++;if(h===Q.length)hits.push(id);if(hits.length>12)break;}
+ $('#hits').innerHTML=hits.map(id=>`<button class="btn" data-id="${id}" type="button">${isTh(id)?'Tehillim '+id.slice(1):id} · ${he(LY.s[id].l[0].split(' ').slice(0,4).join(' '))}</button>`).join('')||'<span class="hint" style="margin:0">No '+(KIND==='th'?'perek':'pizmon')+' with those words.</span>';
  $('#hits').querySelectorAll('button').forEach(b=>b.onclick=()=>{$('#pid').value=b.dataset.id;openP(b.dataset.id);});};
 $('#pid').addEventListener('keydown',e=>{if(e.key==='Enter')$('#go').click();});
+/* a one-line box joins pasted lines with spaces: on 'Any line' they are kept apart with ׃, where openAny divides */
+$('#pid').addEventListener('paste',e=>{const t=e.clipboardData&&e.clipboardData.getData('text').trim();if(KIND!=='any'||!t||!/[\r\n]/.test(t))return;e.preventDefault();const b=$('#pid');b.setRangeText(t.split(/\s*[\r\n]+\s*/).join(' ׃ '),b.selectionStart,b.selectionEnd,'end');});
 /* ---------- any line: a pasuk by name from Sefaria ("Miqra according to the Masorah", the pointed text used for
    Tehillim), or a line pasted from a siddur; there is no hazzan, so the take is checked against the nikud ---------- */
 const MARKS=/[\u0591-\u05C7]/g,TAAM=/[\u0591-\u05AF\u05BD\u05C0\u05C3]/g;
-const clean=t=>String(t||'').replace(/<[^>]+>/g,'').replace(/&[a-z#0-9]+;/gi,' ').replace(/\{[פס]\}/g,' ').replace(/\s+/g,' ').trim();
-const plainOf=t=>clean(t).replace(/\u05BE/g,' ').replace(MARKS,'').replace(/[^\u05D0-\u05EA\s]/g,' ').replace(/\s+/g,' ').trim();
+/* invisible characters go, and letters stored with their dots as one sign (ﬡ-ﭏ) are opened into letter and dots */
+const clean=t=>String(t||'').replace(/<[^>]+>/g,'').replace(/&[a-z#0-9]+;/gi,' ').replace(/[\u00AD\u034F\u200B-\u200F\u202A-\u202E\u2060\uFEFF]/g,'').replace(/[\uFB1D-\uFB4F]/g,c=>c.normalize('NFKD')).replace(/\{[פס]\}/g,' ').replace(/\s+/g,' ').trim();
+/* the line as it is checked: letters with their marks and nothing else (words in brackets only when nothing stands outside them). The words and the
+   nikud are both cut from this one text, so they always count the same: when they did not, the vowel check was dropped without a word */
+const pointed=t=>{const c=clean(t),o=c.replace(/\([^)]*\)/g,' ');return (/[\u05D0-\u05EA]/.test(o)?o:c).replace(/[^\u0591-\u05BD\u05BF\u05C1\u05C2\u05C4\u05C5\u05C7\u05D0-\u05EA\s]/g,' ').replace(/\s+/g,' ').trim();};
+/* a siddur prints the kamatz katan of כָּל, לְכָל, וּבְכָל with the plain sign, which the server reads "kal" */
+const kol=t=>t.replace(/(^|\s)((?:[ובלמכש][\u05B0-\u05BC\u05C1\u05C2]*){0,3})כ([\u05BC\u05BD]*)\u05B8([\u05BC\u05BD]*)ל(?=\s|$)/g,'$1$2כ$3\u05C7$4ל');
+const plainOf=t=>pointed(t).replace(MARKS,'').replace(/\s+/g,' ').trim();
 const shownOf=t=>clean(t).replace(TAAM,'').trim();
 const hasNik=t=>/[\u05B0-\u05BC\u05C1\u05C2\u05C7]/.test(t);
 /* (v6.5.2) what is read, not what is written: Sefaria's Masorah text gives a ketiv/qere as <span class="mam-kq-k">(ketiv)</span>
@@ -295,23 +316,26 @@ const hasNik=t=>/[\u05B0-\u05BC\u05C1\u05C2\u05C7]/.test(t);
 const kq=h=>{try{const d=new DOMParser().parseFromString('<body>'+String(h==null?'':h)+'</body>','text/html');
  d.querySelectorAll('.mam-kq-k,sup.footnote-marker,i.footnote').forEach(e=>e.remove());d.querySelectorAll('.mam-kq-q').forEach(e=>{e.textContent=e.textContent.replace(/[[\]]/g,'');});
  return d.body.innerHTML;}catch(e){return String(h==null?'':h);}};
-async function openAny(v){err('');P=null;REC=null;let title=null,verses=null,whole=null;
- let pasted=hasNik(v)||heWords(v).length>4||/[\n׃]/.test(v);
+async function openAny(v){err('');P=null;REC=null;let title=null,verses=null,whole=null,down=false;
+ let pasted=hasNik(v)||heWords(v).filter(w=>!/^(פרק|פסוק)/.test(w)).length>4||/[\n׃]/.test(v);
  if(!pasted){try{const r=await fetch('https://www.sefaria.org/api/texts/'+encodeURIComponent(v)+'?vhe=Miqra_according_to_the_Masorah&context=0&commentary=0');const d=await r.json();
-   if(!d.error){const flat=a=>Array.isArray(a)?a.flatMap(flat):[a];verses=flat(d.he).map(kq).map(clean).filter(x=>plainOf(x));title=v+(d.heRef?' · '+d.heRef:'');const a=d.sections,z=d.toSections;whole=Array.isArray(a)&&Array.isArray(z)&&a.length===z.length&&a.length<=2&&a[0]===z[0]&&d.textDepth===2&&typeof d.sectionRef==='string'?{ref:d.sectionRef,a:a.length===2?+a[1]||1:1}:null;}}catch(e){}
-  if(!verses||!verses.length){if(!heWords(v).length){err('Could not find that pasuk. Try it like this: Bereshit 1:1, or Tehillim 23.');return;}}}
+   /* Hebrew words that only begin with a book's name (יונה מצאה בו מנוח) are a line, not a name: after the name only numbers may come */
+   const nm=(d.heTitleVariants||[]).map(plainOf).filter(t=>t&&plainOf(v).startsWith(t)).sort((a,b)=>b.length-a.length)[0],own=nm&&heWords(plainOf(v).slice(nm.length)).some(w=>w.length>3&&!/^(פרק|פסוק)/.test(w));
+   if(!d.error&&!own){const flat=a=>Array.isArray(a)?a.flatMap(flat):[a];verses=flat(d.he).map(kq).map(clean).filter(x=>plainOf(x));title=v+(d.heRef?' · '+d.heRef:'');const a=d.sections,z=d.toSections;whole=Array.isArray(a)&&Array.isArray(z)&&a.length===z.length&&a.length<=2&&a[0]===z[0]&&d.textDepth===2&&typeof d.sectionRef==='string'?{ref:d.sectionRef,a:a.length===2?+a[1]||1:1}:null;}}catch(e){down=true;}
+  if(!verses||!verses.length){if(!heWords(v).length){err(down?'Sefaria, where the pasuk comes from, did not answer. Try again in a minute, or paste the line itself.':'Could not find that pasuk. Try it like this: Bereshit 1:1, or Tehillim 23.');return;}}}
  if(!verses||!verses.length){verses=v.split(/\n+|׃/).map(clean).filter(x=>plainOf(x));title='Your line'+(verses.length>1?'s':'');whole=null;pasted=true;}
  /* (v6.5.2) a perek over 80 pesukim (Tehillim 119, Bamidbar 7) is cut to its first 80: say so, and how to get the rest (audit P11) */
  const N=verses.length,a0=whole?whole.a:1,rest=[];if(whole)for(let a=a0+80;a<a0+N;a+=80)rest.push(whole.ref+':'+a+'-'+Math.min(a0+N-1,a+79));   /* one perek (or part): its pesukim in blocks of 80 */
  const cut=N<=80?'':pasted?' Only the first 80 lines are shown: paste the rest on its own.':whole?' Only pesukim '+a0+'–'+(a0+79)+(a0===1?' of '+N:'')+' are shown here: for the rest, type '+rest.join(', then ')+'.':' Only the first 80 pesukim are shown here: type a shorter range for the rest.';
  if(N>80)verses=verses.slice(0,80);
  const L=verses.map((x,k)=>({k,text:shownOf(x),words:plainOf(x),t0:null,t1:null}));
- P={id:'any',any:true,s:{l:L.map(l=>l.words),ln:verses.map(x=>hasNik(x)?x:null)}};
- foldStep('s1',esc(title));$('#ptitle').innerHTML=esc(title);
+ P={id:'any',any:true,s:{l:L.map(l=>l.words),ln:verses.map(x=>hasNik(x)?kol(pointed(x)):null)}};
+ const big=L.findIndex(l=>heWords(l.words).length>60);if(big>=0){P=null;err((L.length>1?'Line '+(big+1)+' of what you pasted':'What you pasted')+' has '+heWords(L[big].words).length+' words, and one recording can be checked for 60 at most. Paste it as shorter lines.');return;}
+ foldStep('s1','<span>'+esc(title)+'</span>');$('#ptitle').innerHTML=esc(title);
  $('#recs').innerHTML='<span class="hint" style="margin:0">No hazzan for this text: '+(P.s.ln.some(Boolean)?'your words, vowels and ע ח are checked against the nikud.':'your words and ע ח are checked (paste it with nikud to check the vowels too).')+esc(cut)+'</span>';
  $('#lines').innerHTML=L.map(l=>`<div class="lnrow"><button class="ln" data-k="${l.k}" lang="he" dir="rtl">${esc(l.text)}</button></div>`).join('');
  $('#lines').querySelectorAll('.ln').forEach(b=>b.onclick=()=>pickLine(L[+b.dataset.k]));
- if(L.length===1){pickLine(L[0]);return;}
+ if(L.length===1){pickLine(L[0]);if(down)err('Sefaria did not answer, so what you typed is taken as the words to read. If it is the name of a pasuk, try again in a minute.');return;}
  openStep('s2');$('#s2').scrollIntoView({behavior:'smooth',block:'start'});}
 /* ---------- step 2 → 3: a line ---------- */
 const PREF=new Set();
@@ -320,64 +344,78 @@ const PREF=new Set();
 function prefetchRef(l){if(!REC||l.t0==null)return;const nk=P&&P.s.ln&&P.s.ln[l.k];const k=REC+'|'+l.t0+'|'+l.t1+'|'+l.text+'|'+(nk||'');if(PREF.has(k))return;PREF.add(k);
  const q=new URLSearchParams({f:REC,words:l.text,t0:l.t0,t1:l.t1});if(nk)q.set('nikud',nk);fetch(url('/ref?'+q),{cache:'no-store'}).then(r=>{if(!r.ok)PREF.delete(k);}).catch(()=>PREF.delete(k));}   /* refused (busy): a later pick tries again */
 const hiTh=(w,cls)=>esc(w).replace(/[עח]/g,c=>`<span class="th${cls?' '+cls(c):''}">${c}</span>`);
-function pickLine(l){LINE=l;TAKE=null;RESULT=null;prefetchRef(l);$('#tapHint').textContent=P&&P.any?'Tap a word to hear yourself say it.':'Tap a word to hear the hazzan sing it, then you.';$('#lines').querySelectorAll('.ln').forEach(b=>b.classList.toggle('on',+b.dataset.k===l.k));
+function pickLine(l){LINE=l;TAKE=null;RESULT=null;prefetchRef(l);$('#lines').querySelectorAll('.ln').forEach(b=>b.classList.toggle('on',+b.dataset.k===l.k));
  foldStep('s2','Line '+(l.k+1)+' · '+he(l.text));
  $('#lineWords').innerHTML=hiTh(l.text);$('#hearLine').disabled=l.t0==null;$('#takeRow').hidden=true;if(canRec)$('#recBtn').hidden=false;
- $('#recNote').textContent=P&&P.any?(P.s.ln[l.k]?'Read the line, then tap Stop. Your words, vowels and ע ח are checked against the nikud.':'Read the line, then tap Stop. Without nikud, your words and ע ח are checked.'):l.t0==null?'There is no hazzan recording for this line, so the check looks at your words on their own.':'Sing or read the line, then tap Stop.';
+ $('#recNote').textContent=!canRec?NOMIC:P&&P.any?(P.s.ln[l.k]?'Read the line, then tap Stop. Your words, vowels and ע ח are checked against the nikud.':'Read the line, then tap Stop. Without nikud, your words and ע ח are checked.'):l.doubt?doubtSay(l):l.t0==null?'There is no hazzan recording for this line, so the check looks at your words on their own.':'Sing or read the line, then tap Stop.';
  openStep('s3');$('#s3').scrollIntoView({behavior:'smooth',block:'start'});}
 /* ---------- hearing the hazzan: the archive mp3 plays straight from pizmonim.org; Tehillim from this server ---------- */
-let HIM=null;
+let HIM=null,YOU=null,PK=0;
 const himSrc=f=>/^(tehillim-|extra-)/.test(f)?url('/tehillim/audio/'+encodeURIComponent(f)):'https://www.pizmonim.org/MP3/'+encodeURIComponent(f);
-function playHim(t0,t1){if(!REC||t0==null)return;const src=himSrc(REC);
- if(!HIM||HIM.dataset.src!==src){HIM=new Audio(src);HIM.dataset.src=src;HIM.preload='auto';}
- HIM.pause();const stop=()=>{if(HIM.currentTime>=t1-.02){HIM.pause();HIM.removeEventListener('timeupdate',stop);}};
- HIM.currentTime=Math.max(0,t0);HIM.addEventListener('timeupdate',stop);HIM.play().catch(()=>{});}
+/* one voice at a time: a new play, or Record, silences what is sounding and forgets its end and the "then you" waiting for it (PK: the play that
+   counts). part() plays t0 to t1 (null: to the end) and runs `then` when the part is over, not by a clock (the archive may start late), or cannot be played */
+function hush(){PK++;for(const a of [HIM,YOU])if(a)a.pause();}
+function part(a,t0,t1,then){const k=PK,end=()=>{if(k!==PK)return;a.pause();const n=++PK;if(then)setTimeout(()=>{if(n===PK)then();},250);};
+ let again=false;a.currentTime=t0;   /* again: Safari's engine now and then loses a place set before the file is known, and plays from 0:00: then it is set once more */
+ a.ontimeupdate=()=>{const x=a.currentTime;if(!again&&x>.1&&x<t0-.3){again=true;a.currentTime=t0;}else if(t1!=null&&x>=t1-.02)end();};a.onended=a.onerror=end;a.play().catch(end);}
+function him(){const src=himSrc(REC);if(!HIM||HIM.error||HIM.dataset.src!==src){HIM=new Audio(src);HIM.dataset.src=src;HIM.preload='auto';}return HIM;}   /* .error: one that failed to load never plays again, so a new one */
+function playHim(t0,t1){if(!REC||t0==null)return;hush();part(him(),Math.max(0,t0),t1);}
 $('#hearLine').onclick=()=>LINE&&playHim(LINE.t0,LINE.t1);
 /* ---------- the take: record on the phone, or upload a file ---------- */
 /* one recorder at a time, as in the booth: BUSY from the tap until its stop is handled (two taps while the mic opened made two
    recorders on one chunk list: Stop stopped one, the mic stayed on and every later take was undecodable); chunks and stream per take */
-let MR=null,T0=0,TK=null,BUSY=false;
+let MR=null,T0=0,TK=null,BUSY=false,RK=0;
+function stopRec(){RK++;if(MR&&MR.state==='recording')MR.stop();}   /* RK: the recording that counts; one stopped here (or still opening the mic) is thrown away */
 const canRec=!!(navigator.mediaDevices&&navigator.mediaDevices.getUserMedia&&window.MediaRecorder);
-if(!canRec){$('#recBtn').hidden=true;$('#recNote').textContent='Recording inside this page is not allowed here: record with Voice Memos, then upload the file.';}
-$('#recBtn').onclick=async()=>{if(MR&&MR.state==='recording'){MR.stop();return;}if(BUSY)return;BUSY=true;let st=null;
+const NOMIC='This browser cannot record. Open this page in Safari or Chrome, or record with Voice Memos and upload the file here.';
+if(!canRec)$('#recBtn').hidden=true;
+$('#recBtn').onclick=async()=>{if(MR&&MR.state==='recording'){MR.stop();return;}if(BUSY)return;BUSY=true;hush();const k=++RK;let st=null;   /* hush: with no echo cancelling the open mic hears the hazzan, and his words count as the singer's */
  try{st=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:false,noiseSuppression:false,autoGainControl:false}});
+  if(k!==RK){st.getTracks().forEach(t=>t.stop());BUSY=false;return;}
   const mt=['audio/mp4','audio/webm;codecs=opus','audio/webm',''].find(t=>!t||MediaRecorder.isTypeSupported(t));
   const mr=new MediaRecorder(st,mt?{mimeType:mt}:undefined),ch=[];MR=mr;mr.ondataavailable=e=>{if(e.data.size)ch.push(e.data);};
-  mr.onstop=()=>{BUSY=false;st.getTracks().forEach(t=>t.stop());clearInterval(TK);$('#recBtn').textContent='● Record';setTake(new Blob(ch,{type:mr.mimeType||'audio/mp4'}),'rec',(Date.now()-T0)/1000);};
-  mr.start(250);T0=Date.now();$('#takeRow').hidden=true;$('#recBtn').textContent='■ Stop · 0.0 s';$('#recNote').textContent='Recording… tap Stop when you are done.';
-  TK=setInterval(()=>{$('#recBtn').textContent='■ Stop · '+((Date.now()-T0)/1000).toFixed(1)+' s';if(Date.now()-T0>45000&&mr.state==='recording')mr.stop();},200);}
- catch(e){BUSY=false;if(st)st.getTracks().forEach(t=>t.stop());err('The microphone could not be used: '+e.message);}};
-$('#file').onchange=e=>{const f=e.target.files[0];if(f)setTake(f,f.name,null);e.target.value='';};
-function resetTake(){TAKE=null;$('#takeRow').hidden=true;$('#recNote').textContent='';if(canRec)$('#recBtn').hidden=false;}
+  mr.onstop=()=>{BUSY=false;st.getTracks().forEach(t=>t.stop());clearInterval(TK);$('#recBtn').textContent='● Record';$('#hearLine').disabled=!LINE||LINE.t0==null;if(k===RK)setTake(new Blob(ch,{type:mr.mimeType||'audio/mp4'}),'rec',(Date.now()-T0)/1000);};
+  hush();mr.start(250);T0=Date.now();$('#hearLine').disabled=true;$('#takeRow').hidden=true;$('#recBtn').textContent='■ Stop · 0.0 s';$('#recNote').textContent='Recording… tap Stop when you are done.';
+  TK=setInterval(()=>{$('#recBtn').textContent='■ Stop · '+((Date.now()-T0)/1000).toFixed(1)+' s';if(Date.now()-T0>39500&&mr.state==='recording')mr.stop();},200);}
+ catch(e){BUSY=false;if(st)st.getTracks().forEach(t=>t.stop());err(e.name==='NotAllowedError'?'The microphone is blocked for this page. Allow it in the browser’s settings, or record with Voice Memos and upload the file here.':'The microphone could not be used: '+e.message);}};
+$('#file').onchange=e=>{const f=e.target.files[0];if(f){stopRec();setTake(f,f.name,null);}e.target.value='';};
+function resetTake(){TAKE=null;$('#takeRow').hidden=true;$('#recNote').textContent=canRec?'':NOMIC;if(canRec)$('#recBtn').hidden=false;}
 $('#again').onclick=()=>{resetTake();if(canRec)$('#recBtn').click();};
 let TAKE_URL=null;
-function setTake(blob,name,secs){TAKE={blob,name};if(TAKE_URL)URL.revokeObjectURL(TAKE_URL);TAKE_URL=URL.createObjectURL(blob);$('#takeRow').hidden=false;$('#recBtn').hidden=true;err('');
- $('#took').textContent=name==='rec'?'Recorded · '+secs.toFixed(1)+' s':'Loaded '+name;$('#recNote').textContent='';$('#check').scrollIntoView({behavior:'smooth',block:'nearest'});}
-let YOU=null;
-function playYou(t0,t1){if(!TAKE_URL)return;if(!YOU||YOU.dataset.src!==TAKE_URL){YOU=new Audio(TAKE_URL);YOU.dataset.src=TAKE_URL;}
- YOU.pause();const stop=()=>{if(t1!=null&&YOU.currentTime>=t1-.02){YOU.pause();YOU.removeEventListener('timeupdate',stop);}};
- YOU.currentTime=t0||0;if(t1!=null)YOU.addEventListener('timeupdate',stop);YOU.play().catch(()=>{});}
+function setTake(blob,name,secs){TAKE={blob,name};if(TAKE_URL)URL.revokeObjectURL(TAKE_URL);TAKE_URL=URL.createObjectURL(blob);$('#takeRow').hidden=false;$('#recBtn').hidden=true;$('#busy').hidden=true;$('#check').disabled=false;err('');
+ $('#took').textContent=name==='rec'?'Recorded · '+secs.toFixed(1)+' s'+(secs>39.5?' (stopped: 40 seconds is the longest)':''):'Loaded '+name;$('#recNote').textContent='';$('#check').scrollIntoView({behavior:'smooth',block:'nearest'});}
+function you(){if(!YOU||YOU.dataset.src!==TAKE_URL){YOU=new Audio(TAKE_URL);YOU.dataset.src=TAKE_URL;}return YOU;}
+function playYou(t0,t1){if(!TAKE_URL)return;hush();part(you(),t0||0,t1);}
+/* the hazzan's part, then the take's. Safari starts a sound more than 5 s after the tap (before iOS 17: 1 s) only on a player that a tap has started: so yours is started and stopped here, in the tap */
+function playBoth(t0,t1,y0,y1){if(!TAKE_URL){playHim(t0,t1);return;}hush();const y=you();y.play().catch(()=>{});y.pause();part(him(),Math.max(0,t0),t1,()=>part(y,y0,y1));}
 $('#playTake').onclick=()=>playYou(0,null);
 /* ---------- the check: queued on the server and polled, so a long first check cannot time out ---------- */
 function busyText(t){$('#busy').innerHTML='<span class="spin"></span><span>'+esc(t)+'…</span>';}
-async function waitJob(id){const t0=Date.now();let misses=0;
- for(;;){await new Promise(s=>setTimeout(s,1500));let st;
+/* what went wrong, in the singer's words; the raw text goes to the console */
+function plainErr(e){const m=String(e&&e.message||e);console.warn('check:',m);
+ if(/^decode:/.test(m))return 'that file could not be read as a recording. Choose another one, or record here.';
+ if(m==='too short'||m==='no audio')return 'the recording is too short. Sing the whole line, then tap Stop.';
+ if(e&&e.name==='SyntaxError')return 'the server did not answer properly. Your recording is still here: wait a minute, then tap Check again.';
+ if(/failed to fetch|load failed|networkerror|network connection|appears to be offline/i.test(m))return 'no connection to the server. Your recording is still here: tap Check again.';
+ return m;}
+async function waitJob(id,mine){const t0=Date.now();let misses=0;
+ for(;;){await new Promise(s=>setTimeout(s,1500));if(!mine())return null;let st;
   try{const r=await fetch(url('/job/'+id),{cache:'no-store'});st=await r.json();if(r.status===404)throw new Error(st.err||'the server lost the check (it may have restarted) — check again');}
   catch(e){if(++misses>8)throw e;continue;}
-  misses=0;busyText((st.stage||'working')+' · '+Math.round((Date.now()-t0)/1000)+' s'+(st.queued?' · '+st.queued+' ahead of you':''));
+  if(!mine())return null;misses=0;busyText((st.stage||'working')+' · '+Math.round((Date.now()-t0)/1000)+' s'+(st.state==='queued'&&st.queued?' · '+st.queued+' ahead of you':''));
   if(st.state==='done')return st.result;if(st.state==='error')throw new Error(st.err||'the check failed on the server');
   if(Date.now()-t0>420000)throw new Error('the server took more than 7 minutes');}}
-$('#check').onclick=async()=>{if(!TAKE||!LINE)return;busyText('sending your recording');$('#busy').hidden=false;$('#check').disabled=true;err('');
+$('#check').onclick=async()=>{if(!TAKE||!LINE)return;const take=TAKE,mine=()=>TAKE===take;busyText('sending your recording');$('#busy').hidden=false;$('#check').disabled=true;err('');$('#live').textContent='Checking your singing.';
  try{const q=new URLSearchParams({words:LINE.text,job:1});if(REC&&LINE.t0!=null){q.set('ref',REC);q.set('t0',LINE.t0);q.set('t1',LINE.t1);}
   if(P&&P.s.ln&&P.s.ln[LINE.k])q.set('nikud',P.s.ln[LINE.k]);if(P&&P.id&&!P.any)q.set('pid',P.id);
   if(REC&&LINE.t0!=null&&!q.has('nikud')&&q.has('pid'))q.set('hint','1');   /* (v6.6) a sung line with a hazzan: ask for the one vowel hint (a server before v6.6 ignores it) */
   if(LEARN){q.set('student',SID);q.set('enroll','1');}
-  if(P&&P.any){q.set('words',LINE.words);const o=P.s.l.filter((x,i)=>i!==LINE.k&&x).slice(0,30);if(o.length)q.set('alts',o.join('|'));}   /* any line: the passage's other verses are the rivals */   /* the text's id: the server scores its other lines against this one (rival) */
-  const r=await fetch(url('/check?'+q),{method:'POST',body:TAKE.blob,headers:{'content-type':TAKE.blob.type||'application/octet-stream'}});
+  if(P&&P.any){q.set('words',LINE.words);const o=[];let n=String(q).length;for(const i of P.s.l.map((x,i)=>i).filter(i=>i!==LINE.k&&P.s.l[i]).sort((a,b)=>Math.abs(a-LINE.k)-Math.abs(b-LINE.k)).slice(0,30)){n+=encodeURIComponent(P.s.l[i]).length+3;if(n>12000)break;o.push(i);}if(o.length)q.set('alts',o.sort((a,b)=>a-b).map(i=>P.s.l[i]).join('|'));}   /* the nearest ones, while the address stays under 12,000 characters (the Space's front refuses over 16,384) */   /* any line: the passage's other verses are the rivals */   /* the text's id: the server scores its other lines against this one (rival) */
+  const r=await fetch(url('/check?'+q),{method:'POST',body:take.blob,headers:{'content-type':take.blob.type||'application/octet-stream'}});
   let j=await r.json();if(!r.ok||j.err)throw new Error(j.err||('server said '+r.status));
-  if(j.job)j=await waitJob(j.job);   /* an older server answers with the result itself */
-  RESULT=j;render(j);}
- catch(e){err('The check did not go through: '+e.message);}
+  if(j.job)j=await waitJob(j.job,mine);   /* an older server answers with the result itself */
+  if(!mine())return;RESULT=j;render(j);}   /* not this take any more (Change, another line or file, Record again): its answer is not shown */
+ catch(e){if(!mine())return;err('The check did not go through: '+plainErr(e));}
  $('#busy').hidden=true;$('#check').disabled=false;};
 /* the rule for a word, from the server's signals: skel = the word's own consonants found in the take, fit = the
    hazzan's sounds for the word found in the take, kept = letters the trained head heard, pw = the combined score
@@ -474,19 +512,20 @@ function render(j){const W=j.words,TW=j.take.words,RW=j.ref?j.ref.words:null,F=(
  if(!CLEAN)TW.forEach(t=>(t.throat||[]).forEach(th=>{if(th.v==='plain'){th.raw='plain';th.v='unsure';}}));
  /* (v6.1) "missing" is the word of a server that rates its words (a hole in a line that is otherwise heard). A server before v6.1 sends no numbers: its red keeps the wording of its own evidence, "not heard" */
  const RATED=TW.some(t=>t.said!=null);
- const LABEL={ok:'✓',unsure:'couldn’t hear',off:RATED?'missing':'not heard','':''};const lab=i=>why[i]==='unclear'?'not clear':why[i]==='swapped'?'out of order':LABEL[marks[i]];   /* (v6.1) two swapped words were said: not "missing" */
+ const LABEL={ok:'✓',unsure:'couldn’t hear',off:RATED?'missing':'not heard','':'too short to check'};const lab=i=>why[i]==='unclear'?'not clear':why[i]==='swapped'?'out of order':LABEL[marks[i]];   /* (v6.1) two swapped words were said: not "missing" */
  /* the words: colour = was the word there; the ע/ח inside each word coloured by its own verdict */
  $('#res').innerHTML=W.map((w,i)=>{const t=TW[i];let n=0;const ths=(t.throat||[]);
-  const cls=c=>{const th=ths[n++];if(!th||M0[i]==='off'||cantHear||noSpeech)return '';if(th.v==='plain'){const r=RW&&RW[i]&&(RW[i].throat||[]).find(x=>x.k===th.k);if(r&&r.v==='plain')return '';}if(thF(th,hzOf(i,th)))return 'bad';return VCLS[th.v]||'';};
+  const cls=c=>{const th=ths[n++];if(!th||M0[i]==='off'||cantHear||noSpeech||lineWrong)return '';if(th.v==='plain'){const r=RW&&RW[i]&&(RW[i].throat||[]).find(x=>x.k===th.k);if(r&&r.v==='plain')return '';}if(thF(th,hzOf(i,th)))return 'bad';return VCLS[th.v]||'';};
   return `<button class="w ${marks[i]}" data-i="${i}" type="button" lang="he"><b>${hiTh(w,cls)}</b><small>${lab(i)}</small></button>`;}).join('');
+ $('#tapHint').textContent=RW&&LINE.t0!=null?'Tap a word to hear the hazzan sing it, then you.':'Tap a word to hear yourself.';   /* as the tap below does */
  $('#res').querySelectorAll('.w').forEach(b=>b.onclick=()=>{const i=+b.dataset.i;$('#res').querySelectorAll('.w').forEach(x=>x.classList.toggle('sel',x===b));const r=RW&&RW[i],f=F&&F[i],t=TW[i];
-  const mine=f&&f.t0!=null?[f.t0,f.t1]:t&&t.t0!=null?[t.t0,t.t1]:null;
-  if(r&&LINE.t0!=null){playHim(LINE.t0+r.t0-.1,LINE.t0+r.t1+.1);const wait=(r.t1-r.t0+.4)*1000;setTimeout(()=>{if(mine)playYou(Math.max(0,mine[0]-.15),mine[1]+.15);},wait+150);}
+  const mine=t&&t.t0!=null?[t.t0,t.t1]:f&&f.t0!=null?[f.t0,f.t1]:null;   /* the word's own place in the take, as for his half: the place fitted to his sounds (f) was often only a piece of the word */
+  if(r&&LINE.t0!=null){if(mine)playBoth(LINE.t0+r.t0-.1,LINE.t0+r.t1+.1,Math.max(0,mine[0]-.15),mine[1]+.15);else playHim(LINE.t0+r.t0-.1,LINE.t0+r.t1+.1);}
   else if(mine)playYou(Math.max(0,mine[0]-.15),mine[1]+.15);});
  /* one line per word that needs work: the word, the letters not heard, its throat letters, its vowels */
  const VN=j.vowel_names||{};const vname=k=>esc((VN[k]||k).split(' ')[0]);
  const lines=[];
- W.forEach((w,i)=>{const t=TW[i];const parts=[];if(cantHear||noSpeech)return;   /* the words were not made out: no claims about the letters inside them */
+ W.forEach((w,i)=>{const t=TW[i];const parts=[];if(cantHear||noSpeech||lineWrong)return;   /* the words were not made out, or are not this line's: no claims about the letters inside them */
   if(why[i]==='swapped'){if(i+1<W.length&&why[i+1]==='swapped'&&TW[i].swap!=null&&TW[i].swap>=RULE.swap)parts.push(`${he(w)} and ${he(W[i+1])} seem swapped`);}
   else if(why[i]==='unclear')parts.push('not clearly right');else if(marks[i]==='off')parts.push(RATED?'missing: I heard the words around it, but not this one':'not heard where it belongs');   /* (v6.1) a word the checker could not hear gets no line: its tile says so, and so does the summary */
   if(marks[i]==='off'&&t.miss&&t.miss.length&&t.miss.length<(t.n||9))parts.push(`${he(t.miss.join(' '))} not heard`);
@@ -498,20 +537,28 @@ function render(j){const W=j.words,TW=j.take.words,RW=j.ref?j.ref.words:null,F=(
   vd.forEach(d=>parts.push(`you sang ${vname(d.you)} where the hazzan sings ${vname(d.ref)}`));
   vn.forEach(d=>{if(!vd.some(x=>x.k===d.k))parts.push(`you sang ${vname(d.you)} where the nikud says ${vname(d.ref)}`);});
   const sv=(M0[i]==='off'||!CLEAN)?[]:((j.shva&&j.shva[i])||[]);sv.forEach(d=>parts.push((d.want==='vowel'?`say a short “e” after the ${he(d.c)} (shva na)`:`no vowel after the ${he(d.c)} — its shva is silent (shva nah)`)+' — '+(SHVA_WHY[d.rule]||SHVA_WHY.hazzan)));
-  if(parts.length)lines.push(`<li>${he(w)}: ${parts.join('; ')}.</li>`);});
+  /* a note about a letter or a vowel of a word marked "couldn't hear": it stays (1 in 15 of the vowel mistakes it tells stands on such a word) but says it is a guess (where another word was said there, it is always wrong) */
+  if(parts.length)lines.push(`<li>${he(w)}: ${marks[i]==='unsure'?'I could not hear this word well, so I may be wrong: ':''}${parts.join('; ')}.</li>`);});
  const off=marks.filter(m=>m==='off').length,uns=marks.filter(m=>m==='unsure').length,say=$('#say');
+ /* "came through" counts the ticked words alone; a word with no consonant the ears can hold on to (הוא, יה) is neither ticked nor missed, and the page says so instead of passing it in silence */
+ /* another line of the same text: it fits the sound better than this one and as well as any text could, and is itself heard. It names the line and changes no mark
+    (on 776 right takes it never spoke; whoever sang the wrong line was told to come closer to the phone) */
+ const RV=j.take.rival,other=!noSpeech&&RV&&RV.line&&j.take.gap!=null&&RV.gain>=.03&&j.take.gap-RV.gain<=.05&&RV.head>=.3?RV.line.split(' ').slice(0,7).join(' ')+(RV.line.split(' ').length>7?' …':''):'';
+ const came=marks.filter(m=>m==='ok').length+' of '+W.length+' words came through',sh=W.filter((w,i)=>!marks[i]),short=sh.length?' Too short for me to check: '+sh.map(he).join(', ')+'.':'';
  if(noSpeech){say.className='say warn';say.textContent='I did not hear any singing in this recording. Check that the microphone picked you up (hold the phone closer), then record again.';}
- else if(lineWrong){say.className='say bad';say.textContent='This does not sound like this line. Check that you picked the right line, then try again.';}
- else if(cantHear){say.className='say warn';say.textContent='I could not make out the words of this line in the recording. Check that it is the right line, then try again a little closer to the phone, without music in the background.';}
+ else if(lineWrong){say.className='say bad';say.textContent='This does not sound like this line.'+(other?'':' Check that you picked the right line, then try again.');}
+ else if(cantHear){say.className='say warn';say.textContent='I could not make out the words of this line in the recording.'+(other?'':' Check that it is the right line, then try again a little closer to the phone, without music in the background.');}
  else if(strictUnclear){say.className='say warn';say.textContent='This take is not clear enough for a strict check. Record again in a quiet room, phone close to your mouth — or turn the strict check off.';}
- else if(!F&&j.ref_err&&!/Tehillim/.test(j.ref_err)){say.className='say warn';say.textContent='No hazzan recording to compare with, so only your own consonants were checked.';}
- else if(!lines.length&&!uns){say.className='say ok';say.textContent=F?'Every word came through as the hazzan sings it.':'Every word came through.';}
+ else if(!lines.length&&!uns){say.className='say ok';say.innerHTML=(F&&!j.vowels_off&&!(j.vowel_hint&&j.vowel_hint.hint)?'Every word came through as the hazzan sings it.':'Every word came through.')+short;}   /* not "as the hazzan sings it" where his vowels were not compared, or above a hint that says otherwise */
  else if(off){const ow=W.filter((w,i)=>marks[i]==='off'),mw=W.filter((w,i)=>marks[i]==='off'&&why[i]!=='swapped'),sw=W.filter((w,i)=>why[i]==='swapped'),uw=W.filter((w,i)=>marks[i]==='unsure');say.className='say bad';
-  say.innerHTML=(W.length-off)+' of '+W.length+(SON?' words came through clearly. Not clearly right: '+ow.map(he).join(', '):' words came through'+(mw.length?(RATED?'. Missing: ':'. Not heard: ')+mw.map(he).join(', '):'')+(sw.length?'. Out of order: '+sw.map(he).join(', '):''))+(uw.length?'. I couldn’t hear clearly: '+uw.map(he).join(', '):'')+'.';}
- else if(lines.length){const uw=W.filter((w,i)=>marks[i]==='unsure');say.className='say warn';say.innerHTML='The words are there, with a few things to hear.'+(uw.length?' I couldn’t hear '+uw.map(he).join(', ')+' clearly.':'');}
- else{const uw=W.filter((w,i)=>marks[i]==='unsure');say.className='say dim';say.innerHTML=(W.length-uns)+' of '+W.length+' words came through. I couldn’t hear '+uw.map(he).join(', ')+' clearly'+(2*uns>W.length?': try again with the phone closer to your mouth.':'.');}   /* (v6.1) nothing to fix that the checker knows of: the words it could not hear are its own trouble, said plainly and not as a fault */
+  say.innerHTML=came+(SON?' clearly. Not clearly right: '+ow.map(he).join(', '):(mw.length?(RATED?'. Missing: ':'. Not heard: ')+mw.map(he).join(', '):'')+(sw.length?'. Out of order: '+sw.map(he).join(', '):''))+(uw.length?'. I couldn’t hear clearly: '+uw.map(he).join(', '):'')+'.'+short;}
+ else if(lines.length){const uw=W.filter((w,i)=>marks[i]==='unsure');say.className='say warn';say.innerHTML=(uw.length?came+', with a few things to hear. I couldn’t hear '+uw.map(he).join(', ')+' clearly.':'The words are there, with a few things to hear.')+short;}   /* "the words are there" only when no word is grey */
+ else{const uw=W.filter((w,i)=>marks[i]==='unsure');say.className='say dim';say.innerHTML=came+'. I couldn’t hear '+uw.map(he).join(', ')+' clearly'+(2*uns>W.length?': try again with the phone closer to your mouth.':'.')+short;}   /* (v6.1) nothing to fix that the checker knows of: the words it could not hear are its own trouble, said plainly and not as a fault */
+ if(!F&&j.ref_err&&!/Tehillim/.test(j.ref_err)&&!noSpeech&&!cantHear&&!lineWrong&&!strictUnclear)say.append(' (The hazzan’s recording could not be used, so you were not compared with him.)');
+ if(other&&say.className!=='say ok')say.insertAdjacentHTML('beforeend',' It sounds like another line of this text: '+he(other)+'. Check that you picked the right line, then try again.');
+ if((j.take.dur||0)>=40)say.append(' Only the first 40 seconds of this recording were checked.');   /* the server keeps 40 s of an upload */
  /* v5.7: background noise where the take lost its vowel check (or its words): say so, with the remedy (server: rule.summarize 'noisy') */
- const NOISY=!noSpeech&&j.take.snr!=null&&j.take.snr<RULE.noisy&&(!VCLEAN||cantHear);$('#noisy').hidden=!NOISY;
+ const NOISY=!noSpeech&&j.take.snr!=null&&j.take.snr<RULE.noisy&&(cantHear||(!VCLEAN&&(j.vowels!=null||j.vowels_nikud!=null)));$('#noisy').hidden=!NOISY;   /* on a sung line no vowels were to be checked: noise lost him nothing */
  /* v6.0: a take under the gate on a line with nikud is partly checked — the notes that stand on their own show (noteShown; server: rule.summarize 'vpart') */
  const VPART=!VCLEAN&&NIK&&!!j.vowels_trust&&!noSpeech&&!cantHear&&!lineWrong;
  if(NOISY)$('#noisy').textContent='There is background noise in this recording'+(cantHear?'':VPART?', so your vowels were only partly checked this time':', so your vowels were not checked this time')+'. Try a quieter spot, with the phone close to your mouth.';
@@ -532,7 +579,7 @@ function render(j){const W=j.words,TW=j.take.words,RW=j.ref?j.ref.words:null,F=(
   else if(j.vowel_hint_off)lab.textContent='Vowel hint not made: '+j.vowel_hint_off+(j.hint_err?' ('+j.hint_err+')':'')+'.';}
  meShow(j.student||null);
  /* throat letters: the verdict per ע / ח, you and the hazzan */
- const rows=[];TW.forEach((t,i)=>{if(M0[i]==='off'||cantHear||noSpeech)return;(t.throat||[]).forEach(th=>{const r=RW&&RW[i]&&(RW[i].throat||[]).find(x=>x.k===th.k);rows.push({w:W[i],c:th.c,you:th,him:r});});});
+ const rows=[];TW.forEach((t,i)=>{if(M0[i]==='off'||cantHear||noSpeech||lineWrong)return;(t.throat||[]).forEach(th=>{const r=RW&&RW[i]&&(RW[i].throat||[]).find(x=>x.k===th.k);rows.push({w:W[i],c:th.c,you:th,him:r});});});
  if(rows.length){$('#th').innerHTML=rows.map(x=>{const a=thSay(x.you),b=thSay(x.him);
    return `<div class="tr"><div class="hd"><span class="lt">${esc(x.c)}</span><span>in ${he(x.w)}</span></div><div><span class="k">you</span><span class="v ${thF(x.you,x.him)?'bad':VCLS[a.v]||''}">${esc(thF(x.you,x.him)?'not clearly from the throat ✕':a.lead)}</span><span class="ears hint" style="margin:0"> · ${esc(a.ears)}</span></div><div>${P&&P.any?'':`<span class="k">the hazzan</span><span class="v">${x.him?esc(b.lead):'–'}</span>`}${x.him?`<span class="ears hint" style="margin:0"> · ${esc(b.ears)}</span>`:''}</div></div>`;}).join('');
   $('#thP').hidden=false;}else $('#thP').hidden=true;
@@ -541,11 +588,11 @@ function render(j){const W=j.words,TW=j.take.words,RW=j.ref?j.ref.words:null,F=(
  $('#nums').innerHTML='<tr><th>word</th><th>cons</th><th>fit</th><th>like</th><th title="Whisper: what the sound adds to the word (nats) · its frames against the hazzan">whisper</th><th>head</th><th>kept</th><th>pw</th><th>drop</th><th>swap→</th><th>said / gone</th><th>not heard</th></tr>'+W.map((w,i)=>{const t=TW[i],f=F&&F[i];return `<tr><td class="he" lang="he">${esc(w)}</td><td>${f2(t.skel)}</td><td>${f2(f&&f.fit)}</td><td>${f2((j.like&&j.like[i]||{}).like)}</td><td>${j.wh&&j.wh.g&&j.wh.g[i]!=null?(j.wh.g[i]>=0?'+':'')+j.wh.g[i].toFixed(1)+' · '+f2((j.wh.like&&j.wh.like[i]||{}).like):'–'}</td><td>${f2(t.hskel)}</td><td>${f2(t.kept)}</td><td>${f2(t.pw)}</td><td>${t.drop==null?'–':t.drop.toFixed(0)}</td><td>${t.swap==null?'–':t.swap.toFixed(0)}</td><td>${f2(t.said)}${t.gone?' / '+f2(t.gone):''}</td><td class="he" lang="he">${esc((t.miss||[]).join(' '))}</td></tr>`;}).join('')+`<tr><td colspan="12">clean take: ${CLEAN?'yes':'no'} (head ${HM==null?'–':HM.toFixed(2)}) · line gap ${j.take.gap==null?'–':j.take.gap.toFixed(2)}${j.take.rival?` · best other line ${j.take.rival.gain>=0?'+':''}${j.take.rival.gain.toFixed(2)} (${esc(j.take.rival.line)})`:''}${j.vowels_off?` · vowel notes are off on a sung line (they cannot be trusted yet)`:''}${j.ref_doubt?` · the hazzan's clip set aside: Whisper does not find this line's words in it (${j.ref_doubt.mean>=0?'+':''}${(+j.ref_doubt.mean).toFixed(2)} over ${j.ref_doubt.n} words) — checked with no hazzan`:''} · took ${j.take.ms} ms</td></tr>`;
  /* the lab's vowel panel: the notes shown, each with its trust (v6.0), then the ones held back — heard by the ear, not sure enough to show */
  const vrows=[],vheld=[];const addV=(src,label)=>{for(const i in (src||{}))for(const d of src[i]){if(M0[i]==='off')continue;(noteShown(d,VCLEAN,NIK)?vrows:vheld).push({w:W[i],d,label});}};
- if(!cantHear&&!noSpeech){addV(j.vowels,'the hazzan');addV(j.vowels_nikud,'the nikud');}
+ if(!cantHear&&!noSpeech&&!lineWrong){addV(j.vowels,'the hazzan');addV(j.vowels_nikud,'the nikud');}
  const trust=d=>d.p!=null&&NIK?` <span class="ears hint" style="margin:0">· trust ${Math.round(100*d.p)}%</span>`:'';
  const vrow=(x,held)=>`<div class="tr"${held?' style="opacity:.6"':''}><div class="hd"><span class="lt">${esc(heL(x.w)[x.d.k]||'')}</span><span>in ${he(x.w)}</span>${trust(x.d)}</div><div><span class="k">you</span><span class="v ${held?'':'warn'}">${esc(VN[x.d.you]||x.d.you)}</span></div><div><span class="k">${esc(x.label)}</span><span class="v">${esc(VN[x.d.ref]||x.d.ref)}</span></div></div>`;
  if(j.vowel_names){$('#vw').innerHTML=(vrows.length?vrows.map(x=>vrow(x,false)).join('')
-   :'<p class="hint" style="margin:0">'+((VCLEAN&&!cantHear&&!noSpeech)?'No clear vowel differences from the hazzan'+(j.vowels_nikud?' or the nikud':'')+'.':VPART?'This take was not clear enough for a full vowel check; no vowel difference stood out.':'The vowels were not checked on this take: it was not clear enough for them.')+'</p>')
+   :'<p class="hint" style="margin:0">'+(j.vowels==null&&j.vowels_nikud==null?(j.vowels_off?'The vowels are not checked on a sung line (they cannot be trusted yet).':'The vowels were not checked: there was no hazzan and no nikud to hold them against.'):(VCLEAN&&!cantHear&&!noSpeech&&!lineWrong)?'No clear vowel differences from the hazzan'+(j.vowels_nikud?' or the nikud':'')+'.':VPART?'This take was not clear enough for a full vowel check; no vowel difference stood out.':'The vowels were not checked on this take: it was not clear enough for them.')+'</p>')
    +(vheld.length?`<p class="hint" id="vheld" style="margin:10px 0 4px">Heard, but not sure enough to show (${vheld.length}):</p>`+vheld.map(x=>vrow(x,true)).join(''):'');$('#vwP').hidden=false;}else $('#vwP').hidden=true;
  /* shva na / nah (v4.9 servers): every sheva of a pointed line — the rule, what was heard in you and in the hazzan */
  const SVH=j.shva_heard||null,SVR=(j.ref&&j.ref.shva)||{};
@@ -557,26 +604,36 @@ function render(j){const W=j.words,TW=j.take.words,RW=j.ref?j.ref.words:null,F=(
  $('#vd').innerHTML=W.map((w,i)=>`<span class="vd"><span>${esc(w)}</span><button class="r on" data-i="${i}" data-v="1" type="button">✓</button><button class="x" data-i="${i}" data-v="0" type="button">✕</button></span>`).join('');
  $('#vd').querySelectorAll('button').forEach(b=>b.onclick=()=>{const i=b.dataset.i;$('#vd').querySelectorAll(`button[data-i="${i}"]`).forEach(x=>x.classList.toggle('on',x===b));});
  $('#vnote').value='';$('#vdP').hidden=false;
- foldStep('s3');$('#s4').hidden=false;$('#s4').querySelector('.body').hidden=false;$('#s4').scrollIntoView({behavior:'smooth',block:'start'});}
+ foldStep('s3');$('#live').textContent=$('#say').textContent;$('#s4').hidden=false;$('#s4').querySelector('.body').hidden=false;$('#s4').scrollIntoView({behavior:'smooth',block:'start'});}
 $('#detP').addEventListener('toggle',()=>document.body.classList.toggle('showEars',$('#detP').open));
 const VNAME={A:'ah',E:'eh',I:'ee',O:'oh',U:'oo'};
 $('#learn').checked=LEARN;$('#learn').onchange=()=>{LEARN=$('#learn').checked;ls('dk.learn',LEARN?'1':'0');meShow(null);};
-async function meCall(path,method){try{const r=await fetch(url(path),{method:method||'GET',cache:'no-store'});const j=await r.json().catch(()=>({}));if(j&&j.id)meShow(j);else if(j&&j.forgotten!=null)meShow(null);else if(j&&j.err)$('#meTxt').textContent='Not on this server: '+j.err;else if(r.status===404)$('#meTxt').textContent='This server cannot learn voices yet (it needs v5.7).';return j;}catch(e){$('#meTxt').textContent='The server did not answer: '+e.message;return null;}}
-function meShow(st){const box=$('#meP');box.hidden=!LEARN;if(!LEARN)return;const t=$('#meTxt'),b=$('#meBtns');b.innerHTML='';
+let MEQ=0;   /* only the last question's answer counts: one that was still on its way when he tapped Forget would bring the takes back on the page */
+async function meCall(path,method){const k=++MEQ;try{const r=await fetch(url(path),{method:method||'GET',cache:'no-store'});const j=await r.json().catch(()=>({}));if(k!==MEQ)return j;if(j&&j.id)meShow(j);else if(j&&j.forgotten)meForgot();else if(j&&j.forgotten===false)$('#meTxt').textContent='Your voice is being learned at this moment, so it cannot be forgotten yet. Try again in a few minutes.';else if(j&&j.err)$('#meTxt').textContent='Not on this server: '+j.err;else if(r.status===404)$('#meTxt').textContent='This server cannot learn voices yet (it needs v5.7).';else throw new Error('server said '+r.status);return j;}
+ /* one lost request while his voice is being learned must not end the card: it asks again until the server answers */
+ catch(e){if(k!==MEQ)return null;const t=$('#meTxt'),NO=' (No connection just now: trying again.)';if(ME&&ME.state==='training'&&!method){if(!t.textContent.endsWith(NO))t.textContent+=NO;clearTimeout(MET);MET=setTimeout(()=>meCall(path),10000);}else t.textContent='The server did not answer: '+e.message;return null;}}
+/* ME: the last word from the server on his voice, MET: the next question to it. dk.kept: is something of his kept there? Then the card, with its Forget
+   button, stays when learning is switched off (it vanished with the box, and the takes stayed) */
+let ME=null,MET=0;if(ls('dk.learn')!=null&&ls('dk.kept')==null)ls('dk.kept','1');   /* touched before this was kept: the server is asked once */
+function meForgot(){ME=null;clearTimeout(MET);ls('dk.kept','0');LEARN=false;ls('dk.learn','0');$('#learn').checked=false;$('#meBtns').innerHTML='';$('#meP').hidden=false;$('#meTxt').textContent='Forgotten: nothing of your voice is kept on the server, and new takes are not kept either. Tick “Learn my voice” to start again.';}
+function meShow(st){const box=$('#meP');clearTimeout(MET);if(st&&st.id){ME=st;ls('dk.kept',st.kept||st.state==='training'||st.state==='trained'?'1':'0');}
+ box.hidden=!LEARN&&ls('dk.kept')!=='1';if(box.hidden)return;const t=$('#meTxt'),b=$('#meBtns');b.innerHTML='';
  const btn=(lab,fn,gold)=>{const x=document.createElement('button');x.type='button';x.className='btn'+(gold?' gold':'');x.textContent=lab;x.onclick=fn;b.appendChild(x);return x;};
- if(!st){t.textContent='Each take of a pointed line that comes through clearly, every word right, teaches the checker how you sound. After 30, it can learn your voice.';meCall('/student?id='+encodeURIComponent(SID));return;}
+ if(!st){t.textContent=LEARN?'Each take of a line with nikud (Tehillim, or a line pasted with nikud) that comes through clearly, every word right, teaches the checker how you sound. After 30, it can learn your voice.':'';meCall('/student?id='+encodeURIComponent(SID));return;}
  /* what is kept for him can go at any time, not only once his voice is learned; a second tap within 5 s does it */
  const fgt=lab=>{let armed=false;const x=btn(lab,()=>{if(!armed){armed=true;x.textContent='Tap again to forget (it cannot be undone)';setTimeout(()=>{armed=false;x.textContent=lab;},5000);return;}meCall('/student/forget?id='+encodeURIComponent(SID),'POST');});};
- if(st.state==='enrolling'){t.textContent=st.room===false?'This server is not taking new voices right now.':`Learning your voice: ${st.kept} of ${st.need} clear takes kept. A take counts when every word came through clearly.`;if(st.kept)fgt('Forget my takes');}
+ if(!LEARN){t.textContent='“Learn my voice” is off: new takes are not kept, and yours are heard as everyone’s. Still on the server: '+(st.state==='trained'?'your own voice model and the clear takes it was made from.':st.kept+' clear take'+(st.kept===1?'':'s')+' of yours.');fgt('Forget '+(st.state==='trained'?'my voice':'my takes'));return;}
+ if(st.state==='enrolling'){t.textContent=st.room===false?'This server is not taking new voices right now.':`Learning your voice: ${st.kept} of ${st.need} clear takes kept. Only lines with nikud count (Tehillim, or a line pasted with nikud), and only when every word came through clearly.`;if(st.kept)fgt('Forget my takes');}
  else if(st.state==='ready'){t.textContent=`${st.kept} clear takes kept: enough to learn your voice. It takes a few minutes on the server (up to a quarter of an hour the first time).`;btn('Learn my voice now',()=>meCall('/student/train?id='+encodeURIComponent(SID),'POST'),true);fgt('Forget my takes');}
- else if(st.state==='training'){t.textContent='Learning your voice: '+(st.stage||'starting')+'…';setTimeout(()=>{if(LEARN)meCall('/student?id='+encodeURIComponent(SID));},6000);}
+ else if(st.state==='training'){t.textContent='Learning your voice: '+(st.stage||'starting')+'…';MET=setTimeout(()=>meCall('/student?id='+encodeURIComponent(SID)),6000);}
  else if(st.state==='trained'){const nl=(st.not_learned||[]).map(x=>`“${VNAME[x.page]||x.page}” heard as “${VNAME[x.heard]||x.heard}” (${x.slots} of ${x.of})`);
   t.textContent=(st.on?'Your takes are now heard with your own voice model.':'Your own voice model is switched off: your takes are heard as everyone’s.')+(nl.length?' It did not learn '+nl.join(', ')+': that is most of the time you say that vowel, so it may be a habit to fix, and the checker will keep telling you about it.':'');
   btn(st.on?'Switch it off':'Switch it on',()=>meCall('/student/use?id='+encodeURIComponent(SID)+'&on='+(st.on?0:1),'POST'));fgt('Forget my voice');}
  else{t.textContent='Learning your voice did not work this time'+(st.error?': '+st.error:'')+'.';btn('Try again',()=>meCall('/student/train?id='+encodeURIComponent(SID),'POST'),true);fgt('Forget my takes');}
  if(st.started===false&&st.why)t.textContent+=' (Not started: '+st.why+'.)';
  if(st.kept_here===false)t.textContent+=' This server does not keep it after a restart: it may start again from 0.';}
-$('#strict').checked=STRICT;$('#strict').onchange=()=>{STRICT=$('#strict').checked;try{localStorage.setItem('dk.strict',STRICT?'1':'0');}catch(e){}if(RESULT)render(RESULT);};
+$('#strict').checked=STRICT;$('#strict').onchange=()=>{STRICT=$('#strict').checked;try{localStorage.setItem('dk.strict',STRICT?'1':'0');}catch(e){}if(!RESULT)return;const mine=[...$('#vd').querySelectorAll('button.on')].map(b=>b.dataset.v),note=$('#vnote').value;render(RESULT);
+ mine.forEach((v,i)=>{const b=$('#vd').querySelector(`button[data-i="${i}"][data-v="${v}"]`);if(b)b.click();});$('#vnote').value=note;};   /* David's own marks and note stay: the take is the same one */
 $('#againLine').onclick=()=>{resetTake();openStep('s3');$('#s3').scrollIntoView({behavior:'smooth',block:'start'});};
 $('#otherLine').onclick=()=>{openStep('s2');$('#s2').scrollIntoView({behavior:'smooth',block:'start'});};
 /* ---------- scorecard (lab): kept on this phone; "Copy" gives the text to paste into the chat ---------- */
@@ -592,7 +649,7 @@ $('#saveV').onclick=()=>{if(!RESULT||!LINE)return;const W=RESULT.words,TW=RESULT
   throat:TW.map(slim),hisThroat:RW?RW.map(slim):null,note:$('#vnote').value,n:W.length,agree});
  ls('dk.sc',JSON.stringify(SC));drawSc();$('#vnote').value='saved';setTimeout(()=>{if($('#vnote').value==='saved')$('#vnote').value='';},800);};
 $('#copySc').onclick=async()=>{const txt=JSON.stringify(SC);try{await navigator.clipboard.writeText(txt);$('#copySc').textContent='Copied';}catch(e){$('#scTxt').hidden=false;$('#scTxt').value=txt;$('#scTxt').select();}setTimeout(()=>{$('#copySc').textContent='Copy scorecard';},1200);};
-$('#clearSc').onclick=()=>{SC=[];ls('dk.sc','[]');drawSc();};
+let CLR=0;$('#clearSc').onclick=()=>{const b=$('#clearSc');if(!CLR){b.textContent='Tap again to clear (it cannot be undone)';CLR=setTimeout(()=>{CLR=0;b.textContent='Clear';},5000);return;}clearTimeout(CLR);CLR=0;b.textContent='Clear';SC=[];ls('dk.sc','[]');drawSc();};
 /* ---------- throat drill (lab): one word, said from the throat or plain, kept on the server with its features ---------- */
 const DRILL=['עמי','עשה','עזבי','שמע','נעימה','עולם','חביבה','נחמה','רחמן','שבח','חסד','אחי'];
 let DW=null,DSTYLE=null;
@@ -600,11 +657,11 @@ $('#drillWords').innerHTML=DRILL.map(w=>`<button class="btn" data-w="${w}" lang=
 $('#drillWords').querySelectorAll('button').forEach(b=>b.onclick=()=>{DW=b.dataset.w;$('#drillWords').querySelectorAll('button').forEach(x=>x.classList.toggle('gold',x===b));$('#drillPick').textContent=DW;$('#drillThroat').disabled=!canRec;$('#drillPlain').disabled=!canRec;const done=SC.filter(s=>s.kind==='drill'&&s.word===DW&&s.onServer).map(s=>s.style);$('#drillSay').textContent=done.length?'saved so far: '+done.join(', '):'';});
 if(!canRec)$('#drillSay').textContent='No microphone here: record the word with Voice Memos, pick the word, then Upload (it asks throat or plain).';
 let DMR=null,DTK=null,DBUSY=false;   /* DBUSY: as BUSY, one drill recorder at a time (either button) */
-async function drillRec(style){if(!DW)return;if(DMR&&DMR.state==='recording'){DMR.stop();return;}if(DBUSY)return;DBUSY=true;DSTYLE=style;let st=null;
+async function drillRec(style){if(!DW)return;if(DMR&&DMR.state==='recording'){DMR.stop();return;}if(DBUSY)return;DBUSY=true;DSTYLE=style;hush();const word=DW;let st=null;
  try{st=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:false,noiseSuppression:false,autoGainControl:false}});
   const mt=['audio/mp4','audio/webm;codecs=opus','audio/webm',''].find(t=>!t||MediaRecorder.isTypeSupported(t));const mr=new MediaRecorder(st,mt?{mimeType:mt}:undefined),ch=[];DMR=mr;
   mr.ondataavailable=e=>{if(e.data.size)ch.push(e.data);};const btn=style==='throat'?$('#drillThroat'):$('#drillPlain');const lab=btn.textContent;
-  mr.onstop=()=>{DBUSY=false;st.getTracks().forEach(t=>t.stop());clearInterval(DTK);btn.textContent=lab;drillSend(new Blob(ch,{type:mr.mimeType||'audio/mp4'}),style);};
+  mr.onstop=()=>{DBUSY=false;st.getTracks().forEach(t=>t.stop());clearInterval(DTK);btn.textContent=lab;drillSend(new Blob(ch,{type:mr.mimeType||'audio/mp4'}),style,word);};
   mr.start(250);const t0=Date.now();btn.textContent='■ Stop';DTK=setInterval(()=>{if(Date.now()-t0>6000&&mr.state==='recording')mr.stop();},200);}
  catch(e){DBUSY=false;if(st)st.getTracks().forEach(t=>t.stop());$('#drillSay').textContent='microphone: '+e.message;}}
 $('#drillThroat').onclick=()=>drillRec('throat');$('#drillPlain').onclick=()=>drillRec('plain');
@@ -614,11 +671,11 @@ $('#drillFile').onchange=e=>{const f=e.target.files[0];if(!f||!DW){$('#drillSay'
 /* the server keeps drill takes only with its key (the Space secret DK_KEY): open the page once as /?key=… and it is kept
    on this phone (and taken out of the address bar) */
 const DKEY=(()=>{const q=new URLSearchParams(location.search),k=q.get('key');if(k){ls('dk.key',k);q.delete('key');try{history.replaceState(null,'',location.pathname+(q.toString()?'?'+q:'')+location.hash);}catch(e){}}return k||ls('dk.key')||'';})();
-async function drillSend(blob,style){$('#drillBusy').hidden=false;$('#drillSay').textContent='checking…';
- try{const r=await fetch(url('/check?'+new URLSearchParams(Object.assign({words:DW,drill:style},DKEY?{key:DKEY}:{}))),{method:'POST',body:blob,headers:{'content-type':blob.type||'application/octet-stream'}});const j=await r.json();if(!r.ok||j.err)throw new Error(j.err||('server said '+r.status));
+async function drillSend(blob,style,word=DW){$('#drillBusy').hidden=false;$('#drillSay').textContent='checking…';
+ try{const r=await fetch(url('/check?'+new URLSearchParams(Object.assign({words:word,drill:style},DKEY?{key:DKEY}:{}))),{method:'POST',body:blob,headers:{'content-type':blob.type||'application/octet-stream'}});const j=await r.json();if(!r.ok||j.err)throw new Error(j.err||('server said '+r.status));
   const t=j.take.words[0];const th=(t.throat||[])[0];if(!th)throw new Error('no ע or ח in this word');const say=thSay(th);
-  SC.push({kind:'drill',t:Date.now(),word:DW,style,c:th.c,v:th.v,p:th.p,p2:th.p2,head:th.head,ar_heard:th.ar_heard,ar:th.ar,peak:th.peak,phones:t.phones.join(' '),win:[th.t0,th.t1],onServer:j.drill_saved||null});ls('dk.sc',JSON.stringify(SC));drawSc();
-  $('#drillSay').textContent=j.drill_err?`${DW} ${style}: ${j.drill_err}. Verdict: ${say.s}.`:`saved (${j.drill_saved||'?'} on the server): ${DW} ${style}. Verdict: ${say.s}.`;}
+  SC.push({kind:'drill',t:Date.now(),word,style,c:th.c,v:th.v,p:th.p,p2:th.p2,head:th.head,ar_heard:th.ar_heard,ar:th.ar,peak:th.peak,phones:t.phones.join(' '),win:[th.t0,th.t1],onServer:j.drill_saved||null});ls('dk.sc',JSON.stringify(SC));drawSc();
+  $('#drillSay').textContent=j.drill_err?`${word} ${style}: ${j.drill_err}. Verdict: ${say.s}.`:`saved (${j.drill_saved||'?'} on the server): ${word} ${style}. Verdict: ${say.s}.`;}
  catch(e){$('#drillSay').textContent='drill failed: '+e.message;}
  $('#drillBusy').hidden=true;}
 health();

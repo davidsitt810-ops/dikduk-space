@@ -29,7 +29,8 @@ textarea,input[type=text],input[type=password]{font:inherit;color:var(--fg);back
 .btn.gold{background:var(--gold);color:var(--ink);border-color:var(--gold);font-weight:700}.btn:disabled{opacity:.45;cursor:default}
 .btn.rm{min-height:0;padding:4px 12px;font-size:13px;color:var(--mute)}
 .row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
-.ans{white-space:pre-wrap;border-left:3px solid var(--good);padding:4px 0 4px 10px;margin:8px 0 0}
+.ans{white-space:pre-wrap;border-inline-start:3px solid var(--good);padding-block:4px;padding-inline-start:10px;margin:8px 0 0}
+.q,.ans,.small,.notes li{overflow-wrap:anywhere}   /* a long link must not make the page wider than the phone */
 .err{color:var(--bad);margin:0}.small{font-size:13px;color:var(--mute)}
 [hidden]{display:none!important}
 </style>
@@ -58,25 +59,26 @@ const rm=q=>CAPS&&CAPS.includes('review_delete')&&q&&q.id?`<button class="btn rm
 /* one question; a bad one (notes not a list, no reply…) becomes a small card of its own and never hides the rest */
 function card(q){try{const rp=q.reply||{};
  return `<div class="card${q.state==='answered'?' done':''}" data-id="${esc(q.id)}">
-  <div class="row" style="justify-content:space-between"><div class="small">${esc(when(q.t))}${q.contact?' · from '+esc(q.contact):''}</div>${rm(q)}</div>
+  <div class="row" style="justify-content:space-between"><div class="small">${esc(when(q.t))}${q.contact?' · from <bdi>'+esc(q.contact)+'</bdi>':''}</div>${rm(q)}</div>
   <p class="line" lang="he">${esc(q.nikud||q.words||'')}</p>
-  ${q.note?`<div class="k">Their question</div><p class="q">${esc(q.note)}</p>`:''}
+  ${q.note?`<div class="k">Their question</div><p class="q" dir="auto">${esc(q.note)}</p>`:''}
   <div class="k">What the machine told them</div><p class="q">${esc(q.say||'')}</p>${(Array.isArray(q.notes)&&q.notes.length)?`<ul class="notes">${q.notes.map(n=>`<li>${esc(n)}</li>`).join('')}</ul>`:''}
   <audio controls preload="none" src="${esc(API+'/review/'+encodeURIComponent(q.id)+'/audio?key='+encodeURIComponent(KEY))}"></audio>
-  ${q.state==='answered'?`<div class="k">Your answer</div><p class="ans">${esc(rp.text)}</p><div class="small">${esc(rp.by||'')} · ${esc(when(rp.t))}</div>`
-   :`<div class="k">Your answer</div><textarea rows="3" placeholder="What was right, what to fix, how to say it"></textarea>
-     <div class="row"><input type="text" class="by" placeholder="Your name (shown to them)" style="flex:1"><button class="btn gold send" type="button">Send answer</button></div>`}<p class="err msg"></p>
+  ${q.state==='answered'?`<div class="k">Your answer</div><p class="ans" dir="auto">${esc(rp.text)}</p><div class="small"><bdi>${esc(rp.by||'')}</bdi> · ${esc(when(rp.t))}</div>`
+   :`<div class="k">Your answer</div><textarea rows="3" dir="auto" placeholder="What was right, what to fix, how to say it"></textarea>
+     <div class="row"><input type="text" class="by" dir="auto" placeholder="Your name (shown to them)" style="flex:1"><button class="btn gold send" type="button">Send answer</button></div>`}<p class="err msg"></p>
  </div>`;}
  catch(e){return `<div class="card" data-id="${esc(q&&q.id)}"><div class="row" style="justify-content:space-between"><p class="small" style="margin:0">One question could not be shown (${esc(e.message)}).</p>${rm(q)}</div><p class="err msg"></p></div>`;}}
 async function load(){$('#err').textContent='';
  if(!KEY){$('#keyCard').hidden=false;$('#pill').textContent='key needed';return;}
  if(CAPS==null){try{const c=(await (await fetch(API+'/health',{cache:'no-store'})).json()).caps;CAPS=Array.isArray(c)?c:[];}catch(e){}}   /* not answered: no Remove, asked again on the next load */
- let J;try{const r=await fetch(API+'/reviews?key='+encodeURIComponent(KEY),{cache:'no-store'});J=await r.json();if(!r.ok)throw new Error(J.err||r.status);}
- catch(e){$('#err').textContent='Could not load the questions: '+e.message;$('#keyCard').hidden=false;$('#pill').className='pill bad';$('#pill').textContent='no access';return;}
+ let J,r;try{r=await fetch(API+'/reviews?key='+encodeURIComponent(KEY),{cache:'no-store'});J=await r.json();if(!r.ok)throw new Error(J.err||r.status);}
+ catch(e){const no=!!r&&r.status===403;$('#err').textContent=no?'Could not load the questions: '+e.message:'The server did not answer. Open this page again in a minute.';$('#keyCard').hidden=!no;$('#pill').className='pill bad';$('#pill').textContent=no?'no access':'no answer';return;}
  $('#keyCard').hidden=true;$('#pill').className='pill ok';$('#pill').textContent=J.waiting+' waiting';
  const items=Array.isArray(J.items)?J.items:[];
  if(!items.length){$('#list').innerHTML='<div class="card"><p class="intro">No questions yet.</p></div>';return;}
- $('#list').innerHTML=items.map(card).join('');
+ const kept={};document.querySelectorAll('#list textarea').forEach(t=>{kept[t.closest('.card').dataset.id]=t.value;});
+ $('#list').innerHTML=items.map(card).join('');document.querySelectorAll('#list textarea').forEach(t=>{t.value=kept[t.closest('.card').dataset.id]||'';});   /* the answers half written in the other cards stay */
  const by=ls('dk.hazzan.name')||'';document.querySelectorAll('.by').forEach(i=>i.value=by);
  document.querySelectorAll('.send').forEach(b=>b.onclick=async()=>{const c=b.closest('.card'),id=c.dataset.id,text=c.querySelector('textarea').value.trim(),who=c.querySelector('.by').value.trim();
   if(!text){c.querySelector('.msg').textContent='Write an answer first.';return;}ls('dk.hazzan.name',who);b.disabled=true;
@@ -85,8 +87,8 @@ async function load(){$('#err').textContent='';
  document.querySelectorAll('.rm').forEach(b=>b.onclick=async()=>{const c=b.closest('.card'),id=c.dataset.id;
   if(!confirm('Remove this question? Its recording is deleted from the server and the person will get no answer.'))return;b.disabled=true;
   try{const r=await fetch(API+'/review/'+encodeURIComponent(id)+'/delete?key='+encodeURIComponent(KEY),{method:'POST'});const j=await r.json();if(!r.ok||j.err)throw new Error(j.err||r.status);
-   c.remove();if(!document.querySelector('#list .card'))$('#list').innerHTML='<div class="card"><p class="intro">No questions yet.</p></div>';}
+   c.remove();$('#pill').textContent=document.querySelectorAll('#list .send').length+' waiting';if(!document.querySelector('#list .card'))$('#list').innerHTML='<div class="card"><p class="intro">No questions yet.</p></div>';}
   catch(e){c.querySelector('.msg').textContent='Not removed: '+e.message;b.disabled=false;}});}
-$('#keyGo').onclick=()=>{KEY=$('#keyIn').value.trim();ls('dk.hzkey',KEY);load();};
+$('#keyGo').onclick=()=>{const k=$('#keyIn').value.trim();if(!k)return;KEY=k;ls('dk.hzkey',KEY);load();};
 load();
 </script>

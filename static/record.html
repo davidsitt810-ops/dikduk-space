@@ -33,6 +33,8 @@ input[type=text]{display:block;width:100%;font:inherit;font-size:17px;color:var(
 .where{margin:0 0 8px;font-size:14px;color:var(--mute)}
 .hero{font-family:var(--he);font-size:30px;line-height:1.5;direction:rtl;text-align:right;font-weight:500;margin:0 0 12px;padding:10px 12px;border-radius:10px;background:var(--bg)}
 .hero.perek{font-size:24px;max-height:46vh;overflow:auto}
+/* a phone held sideways: Stop stays on the screen, and the text gets the height that is left */
+#rec{position:sticky;bottom:8px;z-index:1}@media (max-height:500px){.hero.perek{max-height:calc(100vh - 110px)}}
 .hero .ps{display:block;margin:0 0 8px}.hero .ps small{font-family:var(--ui);font-size:12px;color:var(--mute);margin-inline-start:6px}
 .hero .hl{color:var(--gold);text-decoration:underline;text-decoration-color:var(--gold);text-underline-offset:4px}
 .hint{font-size:13px;color:var(--mute);margin:8px 0 0}
@@ -61,6 +63,7 @@ input[type=text]{display:block;width:100%;font:inherit;font-size:17px;color:var(
   <p class="intro" id="intro"></p>
   <label class="f">Your name<input type="text" id="name" placeholder="so the recordings are filed under you" autocomplete="name"></label>
   <button class="btn wide gold" id="begin" type="button">Start</button>
+  <button class="btn wide" id="score0" type="button" hidden>See how the machine did</button>
   <p class="hint" id="resume"></p>
   <p class="err" id="err0"></p>
  </section>
@@ -111,24 +114,36 @@ let S=null,T=null,I=-1,TAKE=null,TAKE_URL=null,SECS=0,DONE=[];
    file the task as done, so the start screen counted it saved and it never came back) */
 let SKIP=[],WRAP=false;
 let NAME=ls('dk.rec.name')||'';$('#name').value=NAME;
-let WHO=ls('dk.rec.who');if(!WHO){WHO=Array.from(crypto.getRandomValues(new Uint8Array(8))).map(b=>b.toString(16).padStart(2,'0')).join('');ls('dk.rec.who',WHO);}
+/* the saved list, the skipped ones and the speaker id belong to a person, not to the phone (a second name went on where the first stopped, under
+   the first one's id). The first name on this phone keeps the keys from before; every other name has its own */
+let FIRST=ls('dk.rec.first')||NAME;
+const own=k=>{const n=x=>x.toLowerCase().replace(/\s+/g,' ');return !FIRST||n(NAME)===n(FIRST)?k:k+'@'+n(NAME);};
+let WHO=null;
+function person(){if(!FIRST&&NAME)FIRST=NAME;if(FIRST)ls('dk.rec.first',FIRST);
+ WHO=ls(own('dk.rec.who'));if(!WHO){WHO=Array.from(crypto.getRandomValues(new Uint8Array(8))).map(b=>b.toString(16).padStart(2,'0')).join('');ls(own('dk.rec.who'),WHO);}
+ try{DONE=JSON.parse(ls(own('dk.rec.done.'+SET))||'[]');}catch(e){DONE=[];}if(!Array.isArray(DONE))DONE=[];
+ try{SKIP=JSON.parse(ls(own('dk.rec.skip.'+SET))||'[]');}catch(e){SKIP=[];}if(!Array.isArray(SKIP))SKIP=[];WRAP=false;}
 let HAS_STORAGE=false;   /* a server older than v4.8 has no way to say a disk is kept (the Mac's is): its flag is not believed */
 /* (v6.5.2) the meta goes in the x-dk-meta header only to a server that lists 'meta_header' in /health 'caps': the live 6.4 Mac and 5.5
    Space read it only from the query (a header alone gets a 422), so never by version number (v5.2's pages asked for 5.2) */
 let HDR=false;
-async function health(){const el=$('#srv');try{const r=await fetch(url('/health'),{cache:'no-store'});const j=await r.json();el.className='pill ok';el.textContent='Ready';HAS_STORAGE=!!j.storage;HDR=Array.isArray(j.caps)&&j.caps.includes('meta_header');if(j.storage&&j.storage.durable===false)$('#keep').hidden=false;}
- catch(e){el.className='pill bad';el.textContent='Server not reachable';$('#err0').textContent='The server did not answer. It may be waking up — try again in a minute.';}}
-async function loadSet(){try{const J=await (await fetch(url('/scripts'),{cache:'no-store'})).json();S=J[SET];}catch(e){}
- if(!S){$('#intro').textContent='There is no recording list called "'+SET+'".';$('#begin').disabled=true;return;}
+const DOWN='The server did not answer. It may be waking up: this page keeps trying.';
+async function health(){const el=$('#srv');try{const r=await fetch(url('/health'),{cache:'no-store'});const j=await r.json();el.className='pill ok';el.textContent='Ready';if($('#err0').textContent===DOWN)$('#err0').textContent='';HAS_STORAGE=!!j.storage;HDR=Array.isArray(j.caps)&&j.caps.includes('meta_header');if(j.storage&&j.storage.durable===false)$('#keep').hidden=false;}
+ catch(e){el.className='pill bad';el.textContent='Server not reachable';$('#err0').textContent=DOWN;setTimeout(health,8000);}}
+async function loadSet(){let J=null;try{const r=await fetch(url('/scripts'),{cache:'no-store'});if(r.ok)J=await r.json();}catch(e){}
+ if(!J){$('#intro').textContent='The recording list did not load: this page keeps trying.';$('#begin').disabled=true;setTimeout(loadSet,8000);return;}
+ S=J[SET];$('#begin').disabled=!S;if(!S){$('#intro').textContent='There is no recording list called "'+SET+'".';$('#begin').disabled=true;return;}
  $('#title').textContent=S.title;$('#intro').textContent=S.intro;
- try{DONE=JSON.parse(ls('dk.rec.done.'+SET)||'[]');}catch(e){DONE=[];}
- try{SKIP=JSON.parse(ls('dk.rec.skip.'+SET)||'[]');}catch(e){SKIP=[];}if(!Array.isArray(SKIP))SKIP=[];WRAP=false;
- const left=S.tasks.filter(t=>!DONE.includes(t.id)).length;
+ person();const left=S.tasks.filter(t=>!DONE.includes(t.id)).length;
  $('#resume').textContent=DONE.length?`${DONE.length} of ${S.tasks.length} already saved from this phone; ${left?left+' to go.':'all done.'}`:`${S.tasks.length} recordings.`;
- if(DONE.length&&left)$('#begin').textContent='Continue';if(!left&&DONE.length)$('#begin').textContent='Start over';}
-$('#begin').onclick=()=>{NAME=$('#name').value.trim();if(!NAME){$('#err0').textContent='Your name first, so the recordings are filed under you.';$('#name').focus();return;}ls('dk.rec.name',NAME);
- if(!S.tasks.some(t=>!DONE.includes(t.id))){DONE=[];ls('dk.rec.done.'+SET,'[]');SKIP=[];ls('dk.rec.skip.'+SET,'[]');}
- $('#start').hidden=true;next();};
+ $('#begin').textContent=!DONE.length?'Start':left?'Continue':'Start over';$('#score0').hidden=!(DONE.length&&scored());}
+/* the machine's verdicts are for David's own lists (or ?score=1) */
+const scored=()=>S.tasks.some(t=>t.check!==false)&&(['david','sung'].includes(SET)||!!Q.get('score'));
+/* a second tap within 5 s: what is done is forgotten on this phone (the recordings stay on the server) */
+function sure(b,fn){if(b.dataset.arm){clearTimeout(+b.dataset.arm);delete b.dataset.arm;b.textContent='Start over';fn();return;}b.textContent='Tap again to start over';b.dataset.arm=setTimeout(()=>{delete b.dataset.arm;b.textContent='Start over';},5000);}
+function fresh(){DONE=[];ls(own('dk.rec.done.'+SET),'[]');SKIP=[];ls(own('dk.rec.skip.'+SET),'[]');}
+$('#begin').onclick=()=>{NAME=$('#name').value.trim();if(!NAME){$('#err0').textContent='Your name first, so the recordings are filed under you.';$('#name').focus();return;}ls('dk.rec.name',NAME);person();
+ const go=()=>{$('#start').hidden=true;$('#scoreP').hidden=true;next();};if(S.tasks.some(t=>!DONE.includes(t.id)))go();else sure($('#begin'),()=>{fresh();go();});};
 function next(){const i=S.tasks.findIndex((t,k)=>k>I&&!DONE.includes(t.id)&&(WRAP||!SKIP.includes(t.id)));
  if(i<0&&!WRAP&&S.tasks.some(t=>!DONE.includes(t.id))){WRAP=true;I=-1;next();return;}   /* then the skipped ones, once */
  if(i<0){finish();return;}show(i);}
@@ -144,21 +159,23 @@ const ASK={right:'Read it the way you normally would.',
  shvana:w=>`Read it, but swallow the shva in ${he(w)}: no short “e” after its first letter — the fast, modern way. Everything else right.`,
  shvanah:w=>`Read it, but say the silent shva in ${he(w)} as a short “e” — one extra syllable. Everything else right.`,
  perek:'Read the whole perek at your natural pace, the way a student should hear it. Take your time — a few minutes is fine.'};
-function show(i){stopRec();I=i;T=S.tasks[i];TAKE=null;$('#after').hidden=true;$('#err').textContent='';$('#q').innerHTML='';$('#note').textContent='';
+function show(i){stopRec();hush();I=i;T=S.tasks[i];TAKE=null;$('#after').hidden=true;$('#err').textContent='';$('#q').innerHTML='';$('#note').textContent='';
  $('#task').hidden=false;$('#prog').textContent=`${DONE.length+1} of ${S.tasks.length}`;
- const a=ASK[T.do]||ASK.right;$('#ask').innerHTML=typeof a==='function'?a(T.word):a;$('#where').textContent=T.label||T.text;
+ const a=ASK[T.do]||ASK.right,ask=typeof a==='function'?a(T.word):a;$('#ask').innerHTML=/^\d/.test(T.text)?ask.replace(/^Read/,'Sing'):ask;   /* a pizmon's line (200:4) is sung */$('#where').textContent=T.label||T.text;
  if(T.lines){$('#text').className='hero perek';$('#text').innerHTML=T.lines.map((l,k)=>`<span class="ps">${esc((T.nlines||[])[k]||l)}<small>${k+1}</small></span>`).join('');}
  else{$('#text').className='hero';const shown=T.nikud||T.words;$('#text').innerHTML=T.word?hiWord(shown,T.word):esc(shown);}
+ $('#text').scrollTop=0;   /* a whole perek scrolls in its own box: the next one opened where the last one ended */
  $('#hear').hidden=!T.ref;$('#rec').hidden=!canRec;if(!canRec)$('#note').textContent='Recording inside this page is not allowed in this browser. Open the link in Safari on an iPhone, or Chrome.';
  window.scrollTo({top:0,behavior:'smooth'});}
 /* the word the instruction talks about, underlined in the (pointed) text */
 function hiWord(text,word){const W=text.split(' ');const k=W.findIndex(w=>heL(w)===heL(word));return W.map((w,i)=>i===k?`<span class="hl">${esc(w)}</span>`:esc(w)).join(' ');}
 /* ---------- hearing the hazzan (Rabbi Alouf for Tehillim, the archive for a pizmon) ---------- */
-let HIM=null;
+let HIM=null,YOU=null;
+const hush=()=>{for(const a of [HIM,YOU])if(a)a.pause();};   /* one voice at a time, and none while the microphone is open: the takes are kept under the reader's name */
 $('#hear').onclick=()=>{if(!T||!T.ref)return;const src=/^(tehillim-|extra-)/.test(T.ref)?url('/tehillim/audio/'+encodeURIComponent(T.ref)):'https://www.pizmonim.org/MP3/'+encodeURIComponent(T.ref);
- if(!HIM||HIM.dataset.src!==src){HIM=new Audio(src);HIM.dataset.src=src;HIM.preload='auto';}
- HIM.pause();const t1=T.t1;const stop=()=>{if(HIM.currentTime>=t1-.02){HIM.pause();HIM.removeEventListener('timeupdate',stop);}};
- HIM.currentTime=Math.max(0,T.t0||0);HIM.addEventListener('timeupdate',stop);HIM.play().catch(()=>{});};
+ hush();if(!HIM||HIM.error||HIM.dataset.src!==src){HIM=new Audio(src);HIM.dataset.src=src;HIM.preload='auto';}   /* .error: one that failed to load never plays again, so a new one */
+ const a=HIM,t0=Math.max(0,T.t0||0),t1=T.t1;let again=false;a.currentTime=t0;   /* one end at a time: the end of a line cut short used to stop the next one */
+ a.ontimeupdate=()=>{const x=a.currentTime;if(!again&&x>.1&&x<t0-.3){again=true;a.currentTime=t0;}else if(x>=t1-.02)a.pause();};a.play().catch(()=>{});};   /* again: Safari's engine now and then loses a place set before the file is known, and plays from 0:00: then it is set once more */
 /* ---------- recording ---------- */
 let MR=null,BUSY=false;
 const canRec=!!(navigator.mediaDevices&&navigator.mediaDevices.getUserMedia&&window.MediaRecorder);
@@ -167,22 +184,21 @@ const canRec=!!(navigator.mediaDevices&&navigator.mediaDevices.getUserMedia&&win
    must never be filed under the next task's labels. */
 function stopRec(){if(MR&&MR.state==='recording')MR.stop();}
 $('#rec').onclick=async()=>{if(MR&&MR.state==='recording'){MR.stop();return;}
- if(BUSY)return;BUSY=true;const forT=T;
+ if(BUSY)return;BUSY=true;hush();const forT=T;
  try{const st=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:false,noiseSuppression:false,autoGainControl:false}});
   if(T!==forT){st.getTracks().forEach(t=>t.stop());BUSY=false;return;}
   const mt=['audio/mp4','audio/webm;codecs=opus','audio/webm',''].find(t=>!t||MediaRecorder.isTypeSupported(t));
   const mr=new MediaRecorder(st,mt?{mimeType:mt}:undefined),ch=[],t0=Date.now();let tk=null;MR=mr;mr.ondataavailable=e=>{if(e.data.size)ch.push(e.data);};
-  mr.onstop=()=>{BUSY=false;st.getTracks().forEach(t=>t.stop());clearInterval(tk);if(MR===mr)$('#rec').textContent='● Record';if(MR!==mr||T!==forT)return;
-   SECS=(Date.now()-t0)/1000;setTake(new Blob(ch,{type:mr.mimeType||'audio/mp4'}));};
-  const max=T.do==='perek'?8*60*1000:45000;
-  mr.start(250);$('#after').hidden=true;$('#rec').textContent='■ Stop · 0.0 s';$('#note').textContent='Recording… tap Stop when you are done.';
+  mr.onstop=()=>{BUSY=false;st.getTracks().forEach(t=>t.stop());clearInterval(tk);$('#hear').disabled=false;if(MR===mr)$('#rec').textContent='● Record';if(MR!==mr||T!==forT)return;
+   SECS=(Date.now()-t0)/1000;setTake(new Blob(ch,{type:mr.mimeType||'audio/mp4'}),SECS*1000<max?'':long?' (it stopped by itself: 15 minutes is the longest)':' (it stopped by itself: 40 seconds is the longest)');};
+  const long=T.do==='perek',max=long?15*60*1000:39500;   /* the server hears 40 s of a line; a whole perek (89: 384 words) takes a slow reader over 8 minutes */
+  hush();mr.start(250);$('#hear').disabled=true;$('#after').hidden=true;$('#rec').textContent='■ Stop · 0.0 s';$('#note').textContent='Recording… tap Stop when you are done.';if(long)$('#text').scrollIntoView({behavior:'smooth',block:'start'});
   tk=setInterval(()=>{if(T!==forT){clearInterval(tk);if(mr.state==='recording')mr.stop();return;}if(mr.state!=='recording'){clearInterval(tk);return;}
    $('#rec').textContent='■ Stop · '+((Date.now()-t0)/1000).toFixed(1)+' s';if(Date.now()-t0>max)mr.stop();},200);}
  catch(e){BUSY=false;$('#err').textContent='The microphone could not be used: '+e.message;}};
-function setTake(blob){TAKE=blob;if(TAKE_URL)URL.revokeObjectURL(TAKE_URL);TAKE_URL=URL.createObjectURL(blob);$('#note').textContent='';
- $('#took').textContent='Recorded · '+SECS.toFixed(1)+' s';$('#after').hidden=false;$('#rec').hidden=true;question();$('#after').scrollIntoView({behavior:'smooth',block:'start'});}
-let YOU=null;
-$('#play').onclick=()=>{if(!TAKE_URL)return;if(!YOU||YOU.dataset.src!==TAKE_URL){YOU=new Audio(TAKE_URL);YOU.dataset.src=TAKE_URL;}YOU.currentTime=0;YOU.play().catch(()=>{});};
+function setTake(blob,cut){TAKE=blob;if(TAKE_URL)URL.revokeObjectURL(TAKE_URL);TAKE_URL=URL.createObjectURL(blob);$('#note').textContent='';
+ $('#took').textContent='Recorded · '+(SECS<60?SECS.toFixed(1)+' s':Math.floor(SECS/60)+' min '+Math.round(SECS%60)+' s')+cut;$('#after').hidden=false;$('#rec').hidden=true;question();$('#after').scrollIntoView({behavior:'smooth',block:'start'});}
+$('#play').onclick=()=>{if(!TAKE_URL)return;hush();if(!YOU||YOU.dataset.src!==TAKE_URL){YOU=new Audio(TAKE_URL);YOU.dataset.src=TAKE_URL;}YOU.currentTime=0;YOU.play().catch(()=>{});};
 $('#redo').onclick=()=>{TAKE=null;$('#after').hidden=true;$('#rec').hidden=false;$('#rec').click();};
 /* ---------- the label question after recording: exact, by tapping ---------- */
 let LAB={};
@@ -222,17 +238,17 @@ $('#save').onclick=async()=>{if(!TAKE)return;const L=labels();const m=missing(L)
  try{const r=await fetch(url('/submit'+(hd?'':'?meta='+enc)),{method:'POST',body:TAKE,headers:Object.assign({'content-type':TAKE.type||'application/octet-stream'},hd?{'x-dk-meta':enc}:{})});
   const j=await r.json();if(!r.ok||j.err)throw new Error(j.err||('server said '+r.status));if(HAS_STORAGE&&j.durable===false)$('#keep').hidden=false;
   /* the task this take was for (Skip may have moved on while it was uploading) */
-  if(!DONE.includes(forT.id))DONE.push(forT.id);ls('dk.rec.done.'+SET,JSON.stringify(DONE));SKIP=SKIP.filter(x=>x!==forT.id);ls('dk.rec.skip.'+SET,JSON.stringify(SKIP));$('#busy').innerHTML='<span>Saved ✓</span>';
+  if(!DONE.includes(forT.id))DONE.push(forT.id);ls(own('dk.rec.done.'+SET),JSON.stringify(DONE));SKIP=SKIP.filter(x=>x!==forT.id);ls(own('dk.rec.skip.'+SET),JSON.stringify(SKIP));$('#busy').innerHTML='<span>Saved ✓</span>';
   setTimeout(()=>{$('#busy').hidden=true;$('#save').disabled=false;if(T===forT){$('#rec').hidden=!canRec;next();}},500);}
  catch(e){$('#err').textContent='Could not save: '+e.message+' — tap Save again.';$('#busy').hidden=true;$('#save').disabled=false;}};
-$('#skipBtn').onclick=()=>{if(MR&&MR.state==='recording')MR.stop();if(!SKIP.includes(T.id))SKIP.push(T.id);ls('dk.rec.skip.'+SET,JSON.stringify(SKIP));$('#rec').hidden=!canRec;next();};
-function finish(){stopRec();T=null;$('#task').hidden=true;$('#end').hidden=false;const sk=S.tasks.filter(t=>!DONE.includes(t.id)).length;
+$('#skipBtn').onclick=()=>{if(MR&&MR.state==='recording')MR.stop();if(!SKIP.includes(T.id))SKIP.push(T.id);ls(own('dk.rec.skip.'+SET),JSON.stringify(SKIP));$('#rec').hidden=!canRec;next();};
+function finish(){stopRec();hush();T=null;$('#task').hidden=true;$('#end').hidden=false;const sk=S.tasks.filter(t=>!DONE.includes(t.id)).length;
  $('#endTxt').textContent=`${S.tasks.length} recordings in this list; filed under ${NAME}.`+(sk?` ${sk} skipped: open this page again to record ${sk>1?'them':'it'}.`:'');
- const hasChecks=S.tasks.some(t=>t.check!==false);$('#showScore').hidden=!(hasChecks&&(SET==='david'||Q.get('score')));}
-$('#again').onclick=()=>{DONE=[];ls('dk.rec.done.'+SET,'[]');SKIP=[];ls('dk.rec.skip.'+SET,'[]');WRAP=false;I=-1;$('#end').hidden=true;$('#scoreP').hidden=true;$('#start').hidden=false;loadSet();};
+ $('#showScore').hidden=!scored();}
+$('#again').onclick=()=>sure($('#again'),()=>{fresh();WRAP=false;I=-1;$('#end').hidden=true;$('#scoreP').hidden=true;$('#start').hidden=false;loadSet();});
 /* ---------- the scoreboard (David's own sets, or ?score=1): the server scores each take against its label ---------- */
 let SCT=null;
-$('#showScore').onclick=()=>{$('#scoreP').hidden=false;drawScore();};
+$('#showScore').onclick=$('#score0').onclick=()=>{$('#scoreP').hidden=false;$('#scoreP').scrollIntoView({behavior:'smooth',block:'start'});drawScore();};
 async function drawScore(){let J;try{J=await (await fetch(url('/score?'+new URLSearchParams({set:SET,who:WHO})),{cache:'no-store'})).json();}catch(e){$('#sc').textContent='Could not load the scoreboard.';return;}
  const t=J.totals;$('#tot').innerHTML=`<span class="good">caught ${t.caught}</span><span class="bad">missed ${t.missed}</span><span class="bad">false alarms ${t.false_alarm}</span><span class="warn">not sure ${t.unsure}</span>`+(t.claims?`<span>claims to judge ${t.claims}</span>`:'')+(t.waiting?`<span>still checking ${t.waiting}…</span>`:'');
  $('#sc').innerHTML=J.rows.slice().reverse().map(r=>{const did=r.do==='right'?'read right':r.do==='skip'?'left out '+(r.labels&&r.labels.word||'?'):r.do==='swap'?'swapped '+((r.labels&&r.labels.pair||[]).join(' ↔ ')):r.do==='wrong'?'replaced '+(r.labels&&r.labels.word||'?')+(r.labels&&r.labels.said?' with '+r.labels.said:''):r.do==='vowel'?'changed a vowel in '+(r.labels&&r.labels.word||'?')+(r.labels&&r.labels.vowel?' to '+r.labels.vowel:''):r.do==='ayin'?'ע in '+(r.labels&&r.labels.word||'')+' like alef'+(r.labels&&r.labels.done===false?' (not really)':''):r.do==='het'?'ח in '+(r.labels&&r.labels.word||'')+' like כ'+(r.labels&&r.labels.done===false?' (not really)':''):r.do==='shvana'?'swallowed the shva in '+(r.labels&&r.labels.word||'')+(r.labels&&r.labels.done===false?' (not really)':''):r.do==='shvanah'?'an extra “e” in '+(r.labels&&r.labels.word||'')+(r.labels&&r.labels.done===false?' (not really)':''):r.do==='free'?'changed '+((r.labels&&r.labels.words||[]).join(', ')||'?')+(r.note?' — '+r.note:''):r.do;
