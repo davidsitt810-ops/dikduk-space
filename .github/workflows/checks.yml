@@ -42,6 +42,8 @@ jobs:
         run: python -B tools/t_pznikud.py
       - name: the one vowel hint of a sung line — its placing and its rule, held against the bench's arithmetic (v6.6; no models)
         run: python -B tools/t_sunghint.py
+      - name: where the singing begins — the hazzan's line under a late tap, a take cut at its own edge (v6.7; no models)
+        run: python -B tools/t_edges.py
       - name: the line score agrees in rule.py and embed.js
         run: python -B tools/t_score.py 3 20000
       - name: the measured numbers did not move (tools/rule_baseline.json)

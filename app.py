@@ -227,11 +227,12 @@ except Exception as e:
 # nikud when the line has it). Loaded when the file is there.
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from vowels import vowel_place, compare_vowels, vowel_notes, phone_notes, letters_kept, expected_vowels, vowel_context, VOWEL_NAME, VOWELS
-from order import order_evidence, order_from_tokens, rival_evidence
+from order import order_evidence, order_from_tokens, rival_evidence, line_tokens
 import shva as SH
 from rule import RULE, mark_of, head_median, no_speech_in, clean_of, marks_of, strict_of, summarize, score_parts, score_of, rate_notes   # the word rule (rule.py)
 from words import rate_words, hazzan_doubt, no_hazzan   # (v6.1) was each word said: two numbers per word, 'said' and 'gone', from every ear (words.py); (v6.5) a hazzan clip that is not its line is set aside
 import like as LK   # (v6.3) the take against the hazzan's own sound, frame by frame (like.py)
+import edges as ED  # (v6.7) where the singing really begins: the hazzan's line in his recording, and the take in its own (edges.py)
 import wh as WH     # (v6.4) Whisper as a fourth ear on sung lines (wh.py): DK_WHISPER=small | base | off
 # it is loaded beside the server's start, not in it (a first start fetches the model: 1 GB for small); a check that
 # comes before it is there is answered without it, as v6.3 answered. DK_WHISPER_WAIT=1: loaded before the first check (the bench)
@@ -1173,7 +1174,7 @@ def lyrics():
     return _LYR['data']
 
 # ---- what this server is: the code, the heads and the models it runs, so every verdict can be traced to them
-VERSION = 6.61   # 6.6 with the hint's ears taught again on clips placed as the server places vowels (LAB_NOTES §62)
+VERSION = 6.7   # the hazzan's line is cut where he begins it, not at the site's tap; a take cut at its edge has no "missing" word there (edges.py; LAB_NOTES §63)
 HERE_DIR = os.path.dirname(os.path.abspath(__file__))
 
 def file_sha(path, n=12):
@@ -1224,7 +1225,7 @@ def build_commit():
     except Exception: pass
     return None, None
 
-_FILES = {'app.py': 'app.py', 'rule.py': 'rule.py', 'order.py': 'order.py', 'vowels.py': 'vowels.py', 'nikud.py': 'nikud.py', 'shva.py': 'shva.py', 'letters.py': 'letters.py', 'words.py': 'words.py', 'like.py': 'like.py', 'wh.py': 'wh.py', 'pznikud.py': 'pznikud.py', 'sunghint.py': 'sunghint.py',
+_FILES = {'app.py': 'app.py', 'rule.py': 'rule.py', 'order.py': 'order.py', 'vowels.py': 'vowels.py', 'nikud.py': 'nikud.py', 'shva.py': 'shva.py', 'letters.py': 'letters.py', 'words.py': 'words.py', 'like.py': 'like.py', 'wh.py': 'wh.py', 'edges.py': 'edges.py', 'pznikud.py': 'pznikud.py', 'sunghint.py': 'sunghint.py',
           'letter_head': os.environ.get('DK_LETTER_HEAD') or 'letter_head.pt', 'full_head': os.environ.get('DK_FULL_HEAD') or 'full_head.pt', 'throat_models.json': 'throat_models.json', 'throat_models_v2.json': 'throat_models_v2.json',
           'sung_head': os.environ.get('DK_SUNG_HEAD') or 'sung_head.pt', 'sung_ears': os.environ.get('DK_SUNG_EARS') or 'sung_ears.npz'}
 if FT is not None: _FILES['ft_heads'] = os.path.join(FT_PATH, 'heads.pt')
@@ -1236,11 +1237,12 @@ COMMIT, COMMIT_FROM = build_commit()
 if not COMMIT: print('build: the commit is not known here (see build_commit); the file fingerprints in /health still say what runs', flush=True)
 MODEL_REV = {'phone': getattr(MODEL.config, '_commit_hash', None), 'arabic': getattr(AR_MODEL.config, '_commit_hash', None)}
 RULE_HASH = FILES['rule.py']
+LINE_FROM = os.environ.get('DK_LINE_FROM', '').strip().lower() not in ('off', '0', 'no')   # (v6.7) his line is cut where he begins it (line_from), not at the site's time; off: as before (the bench)
 # The hazzan-line cache key: everything an analysis of his line depends on (the analysis code, the heads, the
 # classifiers, the two models and the device), so a change to any of them re-analyses his lines instead of quietly
 # comparing students with an older reading of the hazzan. It was a hand-typed 'v4.1' until v4.8 and never moved.
-REF_TAG = hashlib.sha256(json.dumps([FILES.get(k) for k in ('app.py', 'order.py', 'vowels.py', 'nikud.py', 'shva.py', 'like.py', 'wh.py', 'letter_head', 'full_head', 'throat_models.json', 'throat_models_v2.json', 'ft_heads')]
-                                    + [PH_ID, AR_ID, MODEL_REV, DEV, FT_PATH if FT is not None else None]).encode()).hexdigest()[:12]
+REF_TAG = hashlib.sha256(json.dumps([FILES.get(k) for k in ('app.py', 'order.py', 'vowels.py', 'nikud.py', 'shva.py', 'like.py', 'wh.py', 'edges.py', 'letter_head', 'full_head', 'throat_models.json', 'throat_models_v2.json', 'ft_heads')]
+                                    + [PH_ID, AR_ID, MODEL_REV, DEV, FT_PATH if FT is not None else None, LINE_FROM]).encode()).hexdigest()[:12]
 REF_DIR = os.path.join(CACHE_DIR, 'ref', REF_TAG); os.makedirs(REF_DIR, exist_ok=True)
 STAMP = {'version': VERSION, 'commit': COMMIT, 'rule': RULE_HASH, 'ref_tag': REF_TAG}   # kept with every take and drill item
 # (v6.5) Vowel notes on a SUNG line — a line with no nikud, where the student's vowels can only be held against the
@@ -1314,13 +1316,61 @@ def ref_key(f, t0, t1, words, want_emb=False, nikud=None):
     # (a pointed line adds the hazzan's shvas: its own cache entry, so the plain one stays valid)
     return os.path.join(REF_DIR, 'ref_' + hashlib.sha1((f'{f}|{t0}|{t1}|{" ".join(words)}|{int(want_emb)}' + (f'|{nikud}' if nikud else '')).encode()).hexdigest() + '.json')
 
+_SND = {}   # (v6.7) the last recording or two, decoded: a new hazzan line reads its recording three or four times (where it begins, the line, its frames, Whisper), and decoding five minutes takes longer than hearing six seconds of it on a GPU
+def archive_sound(f):
+    x = _SND.get(f)
+    if x is None:
+        x = decode_audio(fetch_archive(f))
+        if x.shape[0] <= 900 * SR:   # (15 minutes: 58 MB)
+            for k in list(_SND)[:-1]: _SND.pop(k, None)
+            _SND[f] = x
+    return x
+
 def ref_seg(f, t0, t1):
-    x = decode_audio(fetch_archive(f))
+    x = archive_sound(f)
     a = max(0.0, t0); end = min(t1, a + REF_MAX) if t1 > 0 else a + REF_MAX
     seg = x[int(a * SR):int(end * SR)]
     if seg.shape[0] < SR * 0.3:
         raise ValueError('the line is empty at those times')
     return seg
+
+# ---- (v6.7) where the hazzan really begins a line of a pizmon (edges.py; LAB_NOTES §63)
+_EV = {'data': None, 'by': {}}
+def events_in(f):
+    """the site's line events in recording f: [(second, line)], in order — from the lyrics at hand"""
+    d = lyrics()
+    if not isinstance(d, dict): return []
+    if _EV['data'] is not d: _EV.update(by=ED.events(d), data=d)
+    return _EV['by'].get(f, [])
+
+def line_from(f, t0, t1, words, want_emb=False, nikud=None):
+    """the second at which his line is cut: t0, the site's time — or earlier, where the two ears agree that he began it
+       earlier. The time is a tap, and a tap comes after the sound: it took the beginning of his first word on about half
+       the lines. Listened to once a line and kept beside his analysis (ref_<hash>.from.json). A pointed line (Tehillim,
+       timed by its own alignment) keeps its time"""
+    if not LINE_FROM or nikud or t0 <= 0 or f in PHR_TIMES or f.startswith(('tehillim-', 'extra-')): return t0
+    key = ref_key(f, t0, t1, words, want_emb, nikud); p = key[:-5] + '.from.json'
+    try: return float(json.load(open(p, encoding='utf-8'))['t'])
+    except (OSError, ValueError, KeyError, TypeError): pass
+    J = {'t': t0}
+    # not before the line before it began (its own time): a line sung twice would be found in its first singing
+    floor = max([0.0, t0 - ED.BACK] + [t for t, k in events_in(f) if k >= 0 and t < t0 - .05][-1:]); end = min(t1 if t1 > 0 else t0 + REF_MAX, t0 + 16.0) + .25
+    x = archive_sound(f)[int(floor * SR):int(end * SR)]
+    if x.shape[0] >= SR and t0 - floor >= .1:
+        lp, spf, _ = run_model(x); _, ar_spf, AH = arabic_lp(x); hlp = head_lp(AH)
+        if hlp is not None:
+            sk = [skeleton(w) for w in words]; lp2, per = phone_line_tokens(lp, words)
+            ph = ED.place(lp2, np.maximum(lp.max(1), lp2.max(1)), per, [[k for k, _, _ in s] for s in sk], PAD, spf)
+            hp2, per, space = line_tokens(hlp, words, HEAD_S2I, he_read)
+            hd = ED.place(hp2, np.maximum(hlp.max(1), hp2.max(1)), per, [[k for k, c in enumerate(he_read(w)) if c in HEAD_S2I] for w in words], 0, ar_spf, space)
+            b = ED.begin(ph, hd)
+            if b:
+                J.update({'on': round(floor + b['on'], 2), 'first': b['first'], 'line': b['line']})
+                if b['ok'] and floor + b['on'] <= t0 + ED.NEAR: J['t'] = round(min(t0, floor + ED.cut_before(x, SR, b['on'])), 2)
+    if room_ok(REF_DIR):
+        try: os.makedirs(os.path.dirname(key), exist_ok=True); write_json(p, J)
+        except Exception as e: print("where the hazzan's line begins not kept:", str(e)[:120], flush=True)
+    return J['t']
 
 def save_like(key, aux):
     """(v6.3) the hazzan's frames next to his analysis (ref_<hash>.like.npz, about 100 KB a line), for like.against:
@@ -1333,7 +1383,7 @@ def ref_like(f, t0, t1, words, want_emb=False, nikud=None):
        them (a failed write; an analysis that another server on the same cache made)"""
     key = ref_key(f, t0, t1, words, want_emb, nikud); p = key[:-5] + '.like.npz'
     if not os.path.exists(p):
-        lp, _, H = run_model(ref_seg(f, t0, t1)); L = {'like': LK.feat(H[LK.LAYER]), 'sound': LK.sound(lp, PAD)}
+        lp, _, H = run_model(ref_seg(f, line_from(f, t0, t1, words, want_emb, nikud), t1)); L = {'like': LK.feat(H[LK.LAYER]), 'sound': LK.sound(lp, PAD)}
         # (v6.5.2) kept only beside its analysis and with room to spare: never a companion with no json (ref_trim)
         if not (os.path.exists(key) and room_ok(REF_DIR)): return L['like'], L['sound']
         os.makedirs(os.path.dirname(key), exist_ok=True); save_like(key, L)
@@ -1346,7 +1396,7 @@ def ref_wh(E, f, t0, t1, words, want_emb=False, nikud=None):
     key = ref_key(f, t0, t1, words, want_emb, nikud); p = f'{key[:-5]}.wh_{E.size}.npz'; num = lambda a: [None if np.isnan(v) else float(v) for v in a]
     if os.path.exists(p):
         with np.load(p) as z: return {'feat': z['feat'], 'lp': num(z['lp']), 'lp0': num(z['lp0']), 'size': E.size}
-    h = E.hear(ref_seg(f, t0, t1), whisper_words(words))
+    h = E.hear(ref_seg(f, line_from(f, t0, t1, words, want_emb, nikud), t1), whisper_words(words))
     if h is None: return None
     if not (os.path.exists(key) and room_ok(REF_DIR)): return h   # (v6.5.2) as ref_like: only beside its analysis
     arr = lambda v: np.array([np.nan if a is None else a for a in v], dtype=np.float32); tmp = f'{p}.{os.getpid()}.part.npz'
@@ -1370,7 +1420,8 @@ def hint_inputs(x, E, pre=None, w6=None):
     return pre, w6
 
 def hint_seg(f, t0, t1):
-    x = decode_audio(fetch_archive(f)); a = max(0.0, t0)
+    """(cut by the site's time still, as the hint was measured: not by line_from)"""
+    x = archive_sound(f); a = max(0.0, t0)
     return x[int(max(0.0, a - HINT_PAD) * SR):int((min(t1, a + REF_MAX) + HINT_PAD) * SR)]
 
 def ref_hint(E, f, t0, t1, words, want_emb, nik, pv):
@@ -1431,9 +1482,9 @@ def ref_line(f: str, t0: float, t1: float, words, want_emb=False, nikud=None):
     if os.path.exists(key):
         try: J = json.load(open(key, encoding='utf-8')); ref_touch(key); return J   # (v5.2: a hit marks it used)
         except (OSError, ValueError): pass   # (v6.5.2) removed meanwhile (ref_trim): analysed again below
-    seg = ref_seg(f, t0, t1); aux = {}
+    cut = line_from(f, t0, t1, words, want_emb, nikud); seg = ref_seg(f, cut, t1); aux = {}
     res, lp, spf = analyse(seg, words, want_emb, aux=aux)
-    res['f'] = f; res['t0'] = t0; res['t1'] = t1
+    res['f'] = f; res['t0'] = t0; res['t1'] = t1; res['from'] = cut   # (v6.7) 'from': where his line was cut; the words' times count from there (edges.page_ref gives them to a page from t0)
     if nikud:
         try: res['shva'] = shva_heard(lp, nikud, len(words))
         except Exception as e: res['shva_err'] = str(e)[:200]
@@ -1455,14 +1506,14 @@ async def ref(f: str, words: str, t0: float = 0, t1: float = 0, emb: int = 0, ni
     if emb and not key_ok(key): return need_key(key)   # v5.2: no page asks for it, and its cache entry is 12x the size
     k = ref_key(f, t0, t1, W, bool(emb), nikud or None)
     if os.path.exists(k):   # already analysed: a file read, never refused as busy
-        try: J = json.load(open(k, encoding='utf-8')); ref_touch(k); return J
+        try: J = json.load(open(k, encoding='utf-8')); ref_touch(k); return ED.page_ref(J)
         except Exception: pass   # half-written or removed meanwhile: analysed below
     # v5.2: an uncached one runs the models; it is the pages' best-effort prefetch (a check analyses its line itself), so it
     # has its own small budget and is refused past it, never queued ahead of what someone tapped
     if too_busy() or REFN[0] >= REF_CONC: return busy()
     REFN[0] += 1
     try:
-        return await run_in_threadpool(ref_line, f, t0, t1, W, bool(emb), nikud or None)
+        return ED.page_ref(await run_in_threadpool(ref_line, f, t0, t1, W, bool(emb), nikud or None))
     except Exception as e:
         return JSONResponse({'err': str(e)[:300]}, status_code=502)
     finally: REFN[0] -= 1
@@ -1677,6 +1728,7 @@ def run_check(x, W, ref, t0, t1, emb, drill, nikud, progress=lambda s: None, alt
     # (v6.6) the one vowel hint of a sung line, when the check asks for it (or DK_SUNG_HINT=all): sung_hint, at the end
     want_hint = HINT is not None and (hint or HINT_MODE == 'all') and bool(ref) and not nikud; wk = {} if want_hint else None
     take, lp, spf = analyse(x, W, bool(emb) or bool(drill), alts, full=mine, keep=keep, aux=aux)
+    take['edge'] = ED.take_edges(x, SR)   # (v6.7) does the recording begin or end in the middle of the singing? (words.edge_guard)
     out = {'words': W, 'take': take, 'server': STAMP}
     for w in take['words']: w['pw'] = word_pw(w, None)
     if drill in ('throat', 'plain'):
@@ -1697,7 +1749,7 @@ def run_check(x, W, ref, t0, t1, emb, drill, nikud, progress=lambda s: None, alt
         try:
             progress("listening to the hazzan's line")
             R = ref_line(ref, t0, t1, W, bool(emb), nikud or None)
-            out['ref'] = R
+            out['ref'] = ED.page_ref(R)
             out['fit'] = fit_against(lp, spf, R['words'])
             rnb = None
             try:

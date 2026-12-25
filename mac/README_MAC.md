@@ -21,9 +21,12 @@ Three scripts, run in Terminal on the Mac, in this order. Each one can be run ag
    `DK_DEVICE=cpu` in `~/dikduk/env` and `sudo launchctl kickstart -k system/com.pizmonim.dikduk`.
 
 Afterwards:
-- `bash ~/dikduk/app/mac/update.sh` — pulls the newest server code and restarts (the pages, the booth and
-  embed.js update by themselves from GitHub, like the Space, when `~/dikduk/env` has `DK_PAGE_BASE`, which install.sh
-  writes). It does not fetch a model a new version adds: the server does that itself at its start.
+- `bash ~/dikduk/app/mac/update.sh` — pulls the newest server code and restarts, with no password (v6.7: the service runs
+  as you and macOS starts it again when it ends, so the script ends it; only if macOS does not mind the service does it
+  ask for the password, as before). (The pages, the booth and embed.js update by themselves from GitHub, like the
+  Space, when `~/dikduk/env` has `DK_PAGE_BASE`, which install.sh writes.) It does not fetch a model a new version
+  adds: the server does that itself at its start. It says how much disk is left when that is under 5 GB (under 1 GB
+  the checker keeps no recordings).
   It ends with one line on Whisper, the ear for sung lines: `Whisper: loaded (small)` is what you want. The first
   load fetches 1 GB and can break on a home line; the server tries again by itself (v6.5.1), and
   `~/dikduk/venv/bin/python ~/dikduk/app/mac/ears.py` says at any time where it stands.

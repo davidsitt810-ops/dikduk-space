@@ -86,7 +86,7 @@ const CSS = `
 .dk .dk-ask{border:0;padding:0}.dk textarea{font:inherit;color:var(--fg);background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:10px 12px;width:100%;box-sizing:border-box;margin:8px 0}
 .dk .dk-ask input[type=text]{width:100%;box-sizing:border-box;margin:0 0 8px}.dk .dk-qs h4{margin:0 0 6px}.dk .dk-q{border-top:1px solid var(--line);padding:8px 0 4px}.dk .dk-q:first-of-type{border-top:0}
 .dk .dk-q .dk-ans{white-space:pre-wrap;margin:6px 0}.dk .dk-new{color:var(--gold);font-weight:700}
-.dk [data-r=noisy],.dk [data-r=vlost]{margin:2px 0 14px}
+.dk [data-r=noisy],.dk [data-r=edge],.dk [data-r=vlost]{margin:2px 0 14px}
 .dk .dk-strict{display:flex;align-items:center;gap:8px;font-size:14px;color:var(--mute,inherit);margin:-4px 0 12px;cursor:pointer}.dk .dk-strict input{width:18px;height:18px;accent-color:var(--gold);margin:0}
 .dk .dk-after{display:flex;gap:8px;margin-top:14px}.dk .dk-after .dk-btn{flex:1;margin-top:0}
 `;
@@ -99,7 +99,7 @@ const T = {   /* every piece of text, so a site can translate or reword (Dikduk.
  noTh: 'Rabbi Alouf’s recording of this perek is not on the server, so there is no hazzan to hear; the words and vowels are checked against the nikud.',
  noRec: 'No synced recording of this pizmon: the words are checked on their own.', comparedOne: 'Compared with the recording {rec}.',
  s3: 'Sing it', hearLine: '▶ Hear the hazzan sing it', record: '● Record', stop: '■ Stop', recNote: 'Sing or read the line, then tap Stop.',
- recording: 'Recording… tap Stop when you are done.', noTime: 'There is no hazzan recording for this line, so the check looks at your words on their own.',
+ wait: 'Wait…', opening: 'Opening the microphone…', recording: 'Sing now. Tap Stop when you are done.', noTime: 'There is no hazzan recording for this line, so the check looks at your words on their own.',
  noMic: 'Recording inside this page is not allowed here: record with Voice Memos, then upload the file.', micErr: 'The microphone could not be used: ',
  recorded: 'Recorded', loaded: 'Loaded', play: '▶ Play it back', again: 'Record again', check: 'Check my singing', upload: 'Upload a recording instead',
  yourRec: 'Your recording', sending: 'sending your recording', working: 'working', ahead: ' ahead of you', failed: 'The check did not go through: ',
@@ -124,6 +124,9 @@ const T = {   /* every piece of text, so a site can translate or reword (Dikduk.
  unclearVowels: 'Your vowels were not checked this time: the recording was not clear enough for that. Try again with the phone close to your mouth.',
  partVowels: 'Your vowels were only partly checked this time: the recording was not clear enough for that. Try again with the phone close to your mouth.',
  noisyPart: 'There is background noise in this recording, so your vowels were only partly checked this time. Try a quieter spot, with the phone close to your mouth.',
+ cutStart: 'The recording starts in the middle of your singing, so its beginning may be cut off. Tap Record, wait for “Sing now”, then sing.',
+ cutEnd: 'The recording stops in the middle of your singing, so its end may be cut off. Finish the last word, then tap Stop.',
+ cutBoth: 'The recording starts and stops in the middle of your singing, so its first and last words may be cut off. Wait for “Sing now” before you sing, and tap Stop only after the last word.',
  practice: 'practice {c} ›', shvaNa: 'say a short “e” after the {c} (shva na)', shvaNah: 'no vowel after the {c} — its shva is silent (shva nah)',
  shvaWhy: {start: 'a shva at the start of a word is said', second: 'the second of two shvas in a row is said', twin: 'a shva under the first of two identical letters is said',
   dagesh: 'a shva under a doubled letter (dagesh) is said', short: 'after a short vowel the shva closes the syllable', first: 'the first of two shvas in a row is silent',
@@ -198,6 +201,7 @@ const HTML = `
   <h3><span class="dk-n">4</span><span data-t="s4"></span></h3>
   <p class="dk-say" data-r="say"></p>
   <p class="dk-hint" data-r="noisy" hidden></p>
+  <p class="dk-hint" data-r="edge" hidden></p>
   <p class="dk-hint" data-r="vlost" hidden></p>
   <p class="dk-score" data-r="score" hidden></p>
   <label class="dk-strict"><input type="checkbox" data-r="strict"><span data-t="strictL"></span></label>
@@ -295,7 +299,7 @@ function mount(root, opts) {
   const L = recLines(P.id, REC || recs[0] || null); if (noAudio) L.forEach(l => { l.t0 = null; l.t1 = null; });
   $('lines').innerHTML = L.map(l => `<div class="dk-lnrow"><button class="dk-hear" type="button" data-hear="${l.k}" ${l.t0 == null ? 'disabled' : ''}>▶</button><button class="dk-ln" type="button" data-k="${l.k}" lang="he">${esc(l.text)}</button></div>`).join('');
   $('lines').querySelectorAll('.dk-ln').forEach(b => b.onclick = () => pickLine(L[+b.dataset.k]));
-  $('lines').querySelectorAll('[data-hear]').forEach(b => b.onclick = () => { const l = L[+b.dataset.hear]; playHim(l.t0, l.t1); });
+  $('lines').querySelectorAll('[data-hear]').forEach(b => b.onclick = () => { const l = L[+b.dataset.hear]; playHim(fromOf(l), l.t1); });
   openStep('s2'); }
  $('go').onclick = async () => { await loadLyrics(); if (!LY) { err(S.notLoaded); return; } const v = $('pid').value.trim(); $('hits').innerHTML = ''; if (!v) return; REC = null;
   if (/^t\s*\d+$/i.test(v)) { openP('t' + v.replace(/\D/g, '')); scrollTo('s2'); return; }
@@ -309,7 +313,7 @@ function mount(root, opts) {
   const k = parseInt(opts.line || '', 10); if (k >= 1) { const b = $('lines').querySelector(`.dk-ln[data-k="${k - 1}"]`); if (b) b.click(); } }
  /* ----- step 2 → 3 ----- */
  const PREF = new Set();
- function prefetchRef(l) { if (!REC || l.t0 == null) return; const nk = P && P.s.ln && P.s.ln[l.k]; const k = REC + '|' + l.t0 + '|' + l.t1 + '|' + l.text + '|' + (nk || ''); if (PREF.has(k)) return; PREF.add(k); const q = new URLSearchParams({f: REC, words: l.text, t0: l.t0, t1: l.t1}); if (nk) q.set('nikud', nk); fetch(url('/ref?' + q), {cache: 'no-store'}).then(r => { if (!r.ok) PREF.delete(k); }).catch(() => PREF.delete(k)); }   /* refused (busy): a later pick tries again */
+ function prefetchRef(l) { if (!REC || l.t0 == null) return; const nk = P && P.s.ln && P.s.ln[l.k]; const k = REC + '|' + l.t0 + '|' + l.t1 + '|' + l.text + '|' + (nk || ''); if (PREF.has(k)) return; PREF.add(k); const q = new URLSearchParams({f: REC, words: l.text, t0: l.t0, t1: l.t1}); if (nk) q.set('nikud', nk); fetch(url('/ref?' + q), {cache: 'no-store'}).then(r => { if (!r.ok) { PREF.delete(k); return null; } return r.json().then(j => { if (typeof j.from === 'number' && j.from < l.t0) l.from = j.from; }); }).catch(() => PREF.delete(k)); }   /* refused (busy): a later pick tries again. (v6.7) from: where he really begins the line (the site's time is a tap, and comes after it) */
  const hiTh = (w, cls) => esc(w).replace(/[עח]/g, c => `<span class="dk-th${cls ? ' ' + cls(c) : ''}">${c}</span>`);
  /* the throat letters as above, and the letters a shva note is about (sv: their letter indices) underlined */
  const hiW = (w, cls, sv) => { if (!sv || !sv.size) return hiTh(w, cls); let k = -1; return [...String(w)].map(c => { if (/[א-ת]/.test(c)) k++; if (/[א-ת]/.test(c) && sv.has(k)) return `<span class="dk-sv">${esc(c)}</span>`; return /[עח]/.test(c) ? `<span class="dk-th${cls ? ' ' + cls(c) : ''}">${c}</span>` : esc(c); }).join(''); };
@@ -321,20 +325,26 @@ function mount(root, opts) {
  const himSrc = f => /^(tehillim-|extra-)/.test(f) ? url('/tehillim/audio/' + encodeURIComponent(f)) : ARCHIVE + encodeURIComponent(f);
  function playHim(t0, t1) { if (!REC || t0 == null) return; const src = himSrc(REC); if (!HIM || HIM.dataset.src !== src) { HIM = new Audio(src); HIM.dataset.src = src; HIM.preload = 'auto'; }
   HIM.pause(); const stop = () => { if (HIM.currentTime >= t1 - .02) { HIM.pause(); HIM.removeEventListener('timeupdate', stop); } }; HIM.currentTime = Math.max(0, t0); HIM.addEventListener('timeupdate', stop); HIM.play().catch(() => {}); }
- $('hearLine').onclick = () => LINE && playHim(LINE.t0, LINE.t1);
+ function fromOf(l) { return l.from != null ? l.from : l.t0; }   /* (v6.7) his line from where he begins it, once the server has listened (prefetchRef) */
+ $('hearLine').onclick = () => LINE && playHim(fromOf(LINE), LINE.t1);
  /* ----- the take ----- */
  /* RBUSY: from the tap until onstop, so a second tap while the mic opens cannot start a second recorder; each take has its own
     chunks (ch) and stream (st) — CH only points at the current take's chunks, for the follow-along */
  let MR = null, CH = [], T0 = 0, TK = null, RBUSY = false;
  const canRec = !!(navigator.mediaDevices && navigator.mediaDevices.getUserMedia && window.MediaRecorder);
  if (!canRec) { $('recBtn').hidden = true; $('recNote').textContent = S.noMic; }
- $('recBtn').onclick = async () => { if (MR && MR.state === 'recording') { MR.stop(); return; } if (RBUSY) return; RBUSY = true; let st = null;
+ /* (v6.7) a first word sung before the microphone was open, or a last one under the tap on Stop, is not in the recording: the page says when to sing
+    (the recorder's own start event), and Stop keeps listening TAIL ms more */
+ const TAIL = 350;
+ $('recBtn').onclick = async () => { if (MR && MR.state === 'recording') { const m = MR; if (m.ending) return; m.ending = true; setTimeout(() => { if (m.state === 'recording') m.stop(); }, TAIL); return; } if (RBUSY) return; RBUSY = true; let st = null;
+  $('recBtn').textContent = S.wait; $('recNote').textContent = S.opening;
   try { st = await navigator.mediaDevices.getUserMedia({audio: {echoCancellation: false, noiseSuppression: false, autoGainControl: false}});
    const mt = ['audio/mp4', 'audio/webm;codecs=opus', 'audio/webm', ''].find(t => !t || MediaRecorder.isTypeSupported(t)), ch = []; const mr = new MediaRecorder(st, mt ? {mimeType: mt} : undefined); MR = mr; CH = ch; mr.ondataavailable = e => { if (e.data.size) ch.push(e.data); };
    mr.onstop = () => { RBUSY = false; st.getTracks().forEach(t => t.stop()); clearInterval(TK); followStop(); $('recBtn').textContent = S.record; setTake(new Blob(ch, {type: mr.mimeType || 'audio/mp4'}), 'rec', (Date.now() - T0) / 1000); };
-   mr.start(250); T0 = Date.now(); $('takeRow').hidden = true; $('recBtn').textContent = S.stop + ' · 0.0 s'; $('recNote').textContent = S.recording; followStart();
-   TK = setInterval(() => { $('recBtn').textContent = S.stop + ' · ' + ((Date.now() - T0) / 1000).toFixed(1) + ' s'; if (Date.now() - T0 > 45000 && mr.state === 'recording') mr.stop(); }, 200); }
-  catch (e) { RBUSY = false; if (st) st.getTracks().forEach(t => t.stop()); err(S.micErr + e.message); } };
+   let on = false; const go = () => { if (on || mr.state !== 'recording') return; on = true; T0 = Date.now(); $('recBtn').textContent = S.stop + ' · 0.0 s'; $('recNote').textContent = S.recording; followStart();
+    TK = setInterval(() => { if (!mr.ending) $('recBtn').textContent = S.stop + ' · ' + ((Date.now() - T0) / 1000).toFixed(1) + ' s'; if (Date.now() - T0 > 45000 && mr.state === 'recording') mr.stop(); }, 200); };
+   mr.onstart = () => setTimeout(go, 120); $('takeRow').hidden = true; T0 = Date.now(); mr.start(250); setTimeout(go, 600); }   /* (600 ms: a browser that sends no start event) */
+  catch (e) { RBUSY = false; if (st) st.getTracks().forEach(t => t.stop()); $('recBtn').textContent = S.record; $('recNote').textContent = ''; err(S.micErr + e.message); } };
  $('file').onchange = e => { const f = e.target.files[0]; if (f) setTake(f, f.name, null); e.target.value = ''; };
  function resetTake() { TAKE = null; $('takeRow').hidden = true; $('recNote').textContent = ''; if (canRec) $('recBtn').hidden = false; }
  $('again').onclick = () => { resetTake(); if (canRec) $('recBtn').click(); };
@@ -443,6 +453,10 @@ function mount(root, opts) {
    if (!parts.length) return; const txt = (() => { const d = document.createElement('div'); d.innerHTML = parts.join('; '); return d.textContent; })(), key = i + '|' + txt;
    allNotes.push({i, w, text: txt}); if (HIDDEN.has(key)) return;
    lines.push(`<li data-key="${esc(key)}">${he(w)}: ${parts.join('; ')}.<button class="dk-x" type="button" title="${esc(S.dismiss)}" aria-label="${esc(S.dismiss)}">×</button></li>`); });
+  /* (v6.7) the recording starts or stops in the middle of the singing (server: edges.take_edges, words.edge_guard): a word there that was not heard may simply
+     not be in it. Said as the recording's trouble, with the remedy; the word itself is "couldn't hear", never "missing" */
+  const cutAt = sd => !noSpeech && !cantHear && !lineWrong && TW.some((t, i) => t.cut === sd && M0[i] === 'unsure'), cutA = cutAt('start'), cutB = cutAt('end');
+  $('edge').hidden = !(cutA || cutB); $('edge').textContent = cutA && cutB ? S.cutBoth : cutA ? S.cutStart : cutB ? S.cutEnd : '';
   const offW = W.filter((w, i) => marks[i] === 'off'), unsW = W.filter((w, i) => marks[i] === 'unsure'), say = $('say');
   if (noSpeech) { say.className = 'dk-say warn'; say.textContent = S.noSpeech; }
   else if (lineWrong) { say.className = 'dk-say bad'; say.textContent = S.wrongLine; }
@@ -453,7 +467,7 @@ function mount(root, opts) {
   else if (offW.length) { const missW = W.filter((w, i) => marks[i] === 'off' && why[i] !== 'swapped'), swW = W.filter((w, i) => why[i] === 'swapped'), nN = {n: W.length - offW.length, N: W.length}; say.className = 'dk-say bad';
    say.innerHTML = (SON ? fmt(S.someOffStrict, Object.assign({off: offW.map(he).join(', ')}, nN)) : (missW.length ? fmt(RATED ? S.someGone : S.someOff, Object.assign({off: missW.map(he).join(', ')}, nN)) : fmt(S.someCame, nN)) + (swW.length ? fmt(S.outOfOrder, {sw: swW.map(he).join(', ')}) : '')) + (unsW.length ? fmt(S.dim, {uns: unsW.map(he).join(', ')}) : '') + '.'; }
   else if (lines.length) { say.className = 'dk-say warn'; say.innerHTML = esc(S.few) + (unsW.length ? fmt(S.fewDim, {uns: unsW.map(he).join(', ')}) : ''); }
-  else { say.className = 'dk-say dim'; say.innerHTML = fmt(2 * unsW.length > W.length ? S.dimMany : S.dimOnly, {n: W.length - unsW.length, N: W.length, uns: unsW.map(he).join(', ')}); }   /* (v6.1) nothing to fix that the checker knows of: the words it could not hear are its own trouble, said plainly and not as a fault */
+  else { say.className = 'dk-say dim'; say.innerHTML = fmt(2 * unsW.length > W.length && !cutA && !cutB ? S.dimMany : S.dimOnly, {n: W.length - unsW.length, N: W.length, uns: unsW.map(he).join(', ')}); }   /* (v6.1) nothing to fix that the checker knows of: the words it could not hear are its own trouble, said plainly and not as a fault */
   /* v5.7: background noise where the take lost its vowel check (or its words): say so, with the remedy (server: rule.summarize 'noisy') */
   const NOISY = !noSpeech && j.take.snr != null && j.take.snr < RULE.noisy && (!VCLEAN || cantHear); $('noisy').hidden = !NOISY;
   /* v6.0: a take under the gate on a line with nikud is partly checked — the notes that stand on their own show (noteShown; server: rule.summarize 'vpart') */
@@ -490,7 +504,7 @@ function mount(root, opts) {
  $('nLet').onchange = () => { NOTES.l = $('nLet').checked; saveNotes(); if (RESULT) render(RESULT); };
  $('nVow').onchange = () => { NOTES.v = $('nVow').checked; saveNotes(); if (RESULT) render(RESULT); };
  /* ----- v5: the hazzan, then you (Fahm's side by side) ----- */
- $('bothLine').onclick = () => { if (!LINE || LINE.t0 == null) return; playHim(LINE.t0, LINE.t1); setTimeout(() => playYou(0, null), (LINE.t1 - LINE.t0 + .5) * 1000); };
+ $('bothLine').onclick = () => { if (!LINE || LINE.t0 == null) return; playHim(fromOf(LINE), LINE.t1); setTimeout(() => playYou(0, null), (LINE.t1 - fromOf(LINE) + .5) * 1000); };
  /* ----- v5: your tries on this line (kept in this browser) ----- */
  const histKey = () => P && LINE ? 'dk.hist.' + P.id + '.' + LINE.k : null;
  function saveHist() { const k = histKey(); if (!k || !LAST.n) return; let H = []; try { H = JSON.parse(ls(k) || '[]'); } catch (e) {} H.push({t: Date.now(), ok: LAST.ok, n: LAST.n, s: LAST.score}); ls(k, JSON.stringify(H.slice(-20))); showHist(); }
@@ -560,7 +574,7 @@ function mount(root, opts) {
  health();
  return {open: id => { LY ? openP(id) : null; }, get result() { return RESULT; }};
 }
-window.Dikduk = Object.assign(window.Dikduk || {}, {mount, strings: (window.Dikduk && window.Dikduk.strings) || {}, version: '6.52'});
+window.Dikduk = Object.assign(window.Dikduk || {}, {mount, strings: (window.Dikduk && window.Dikduk.strings) || {}, version: '6.7'});
 function auto() { document.querySelectorAll('[data-dikduk]').forEach(el => { if (el.dataset.dkMounted) return; el.dataset.dkMounted = '1'; mount(el, {api: el.dataset.api, pz: el.dataset.pz, th: el.dataset.th, line: el.dataset.line, rec: el.dataset.rec, archive: el.dataset.archive, strict: el.dataset.strict, letters: el.dataset.letters, follow: el.dataset.follow, notes: el.dataset.notes}); }); }   // data-api may hold several servers, space-separated
 if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', auto); else auto();
 })();

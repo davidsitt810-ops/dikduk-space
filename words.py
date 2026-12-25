@@ -268,5 +268,21 @@ def rate_words(out, model=None):
     for t, x in zip(TW, take_facts(TW, out.get('fit') or None, out.get('vowels_nikud'), out.get('like') or None, gain, out.get('wh') or None)):
         if (t.get('n') or 0) >= 1 and t.get('skel') is not None:
             sd, gn = rate(x, m, fits); t['said'] = round(sd, 4); t['gone'] = round(gn, 4)
+    edge_guard(out)
     out['words_said'] = True
     return out
+
+HEARD = 0.5   # 'said' at the page's tick (rule.RULE['said']: tools/t_edges.py holds the two together)
+def edge_guard(out):
+    """(v6.7) the recording begins, or ends, in the middle of the singing (take['edge'], edges.take_edges): the person sang
+       before the microphone was open, or tapped Stop on the last word. The words of that edge which no ear heard, up to
+       the first one that was heard, may simply not be in the recording, and what is not in it is never called missing:
+       their 'gone' is 0, and 'cut' says which edge ('start' | 'end'), for the page's own line about it"""
+    TW = out['take']['words']; hot = (out['take'].get('edge') or {}).get('hot')
+    for t in TW: t.pop('cut', None)
+    for side in ('start', 'end'):
+        if hot not in (side, 'both'): continue
+        for t in (TW if side == 'start' else TW[::-1]):
+            if t.get('said') is None: continue   # (a word with no letters to hear: היא)
+            if t['said'] >= HEARD: break
+            t['cut'] = side; t['gone'] = 0.0
