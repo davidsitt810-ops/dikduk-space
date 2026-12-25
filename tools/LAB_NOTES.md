@@ -3930,3 +3930,41 @@ of these takes with the first word left out and a quiet beginning: ticked all th
 before it (110 takes): that word "missing" **14 times without the guard, 3 with it**; the page says 51 times that the recording is
 cut at its beginning. The last .3 s gone (110 takes): 2 → 0. On whole takes nothing changes (none of 328 seen as cut), and a
 first word that was left out after a quiet beginning is told as before (46 of 117 both ways).
+
+## 64. An ear whose BASE is taught on singing — the plan, written before a take of the third set is scored by it (Dec 25, 18:00)
+
+**Why.** §45 said it in December and it still stands: every ear the word check has hears singing far less well than reading
+(a sung word's middle score .50 / .44 / .53, a read one's .85–.97), and more sung lines under a small head did not mend the
+letters: "what is left for pizmonim is an ear whose base knows singing (Whisper), or the base itself taught on sung lines (a
+GPU job, not this bench's)". Whisper came with v6.4. The second one turns out to fit on this bench after all: the heads read
+layer 12 of the Arabic model, so only its first twelve layers matter; with LoRA (a small matrix beside each big one,
+the big ones left as they are) teaching costs a pass forward and a pass back; the processor multiplies matrices of half-size
+numbers fast; and the model's sound part, which took a third of the time, can be written as plain matrix products (the
+same numbers to the sixth decimal, 4 times faster here). A line of 7 s takes .8 s to teach from: the archive's 12,000 lines,
+about two and a half hours a pass.
+
+**What it is taught on** (`items.py`). Every timed line of the archive's recordings with 2 to 14 words and 1.2 to 16 s, with the
+site's nikud and `pznikud.py`'s kamats katan as its words: 12,057 lines, 20.6 hours, 852 recordings, 388 pizmonim. **Never taught
+from**: the 32 pizmonim of the two older test sets, in any recording (1,469 lines: a text it has never met); the 99 recordings
+the third set's takes are cut from (1,303 lines); and everything of two singers, Menaged and Sayegh, 182 of the third set's 656
+takes (voices it has never met). The third set's words it does know from other recordings, as it will know the words of every
+pizmon a visitor sings.
+
+**How** (`train.py`). The target is the line's letters and vowel classes, as the vowel head's. The times are late taps (§63), so
+a line is taught from a window that begins .3 to 1.8 s before its time, with a free symbol at each end of the target (any sound, .1
+nats a frame). LoRA of rank 32 on the six matrices of each of the twelve layers (7.1 M numbers) and the head of v6.61 on top
+(2.6 M); AdamW, 6e-4 and 4e-4, eight lines or so an update, the rate falling along a cosine over eleven hours by the clock;
+the running average of the weights is what is kept. The 7% of lines that fit their words worst are skipped as they come
+(wrong times, wrong words). Sound changed by chance: pace and pitch together (±13%, now and then as high as a child), an old
+tape's or a phone's tone, a small room, noise. **From its second time on, a line may be taken apart at its words' edges** (4 in
+10): some of its words only, a word left out, or its half joined to half of another line, and the target changed with it — so that
+the ear writes what is SUNG and does not complete a pizmon it knows. That is the danger of teaching an ear the very texts it
+will check.
+
+**How it is judged.** (1) By itself, on the third set's 656 takes (`measure.py`, against the v6.61 sung head, which reads the same
+layer untaught): errors in its own free writing; vowels heard as the page's; and the question the check asks: does a word that was
+sung stand over a word that was not — the share of sung words that clear the bar which 2% and 1% of the not-sung ones clear.
+The two never-heard singers apart. (2) In the check: its word facts beside the server's, the rule for them chosen on the two older
+sets ONLY, then once on the third: words sung right, ticked and called missing; the same takes with a word cut out, and with another
+word sung in its place. It ships only if words sung right are called missing no more often than now, more of them are ticked,
+and a word that was not sung is not ticked more often.
