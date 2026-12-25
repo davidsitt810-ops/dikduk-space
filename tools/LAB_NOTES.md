@@ -3852,3 +3852,38 @@ and singers, so no number of theirs on it is honest; the honest numbers are the 
 
 *(Dec 22, morning: David — "Merge". `v661` fast-forwarded into `main`. Live on the Mac once `mac/update.sh` runs there
 (it was still on 6.52 that morning: one run brings v6.6 and v6.61 together), on the Space at its next Factory rebuild.)*
+
+## 63. The taps come late: the hazzan's line cut where he begins it, and a take cut at its own edge (Dec 25)
+
+David, Dec 25: "Keep cooking". His standing complaint is a word called missing that was sung (Nov 26, Nov 29), so this
+began with the 18 words the checker still calls missing on the third set's 656 right takes (0.67 in 100): 10 are a
+line's first word, 3 its last.
+
+**The 18, one by one.** Each was looked for on a wider cut of the same recording (the line before it checked with it, or
+3 s more of sound). **Thirteen were sung before the exam's own cut**: the ten first words, and three second words whose
+line opens with a word that has no letters to hear (הוא, יה, ואין): sung .25 to 2.8 s before the archive's time, and
+found and ticked as soon as the cut lets them in. One last word (208:6) was sung after the cut's end. Of the other four,
+three are words the singer seems not to sing as the page has them (205:12, 302:6 twice) and one is not made out
+(200:11). So the checker was right about at least thirteen of the eighteen: the word was not in the sound it was given.
+
+**Why the cut is late, and why that matters outside the exam.** The site's line times are taps: a hand hears the line
+begin, and taps. §49 looked at this and put it aside ("Not a finding: the first word": the sound added nothing to the
+first word 13% of the time, "but the sung exam's takes, cut a quarter of a second BEFORE the time, show the same").
+**That reading was wrong**: a quarter of a second is not enough. The server cuts the HAZZAN's line at exactly that
+time, with no margin at all — so a student who sings the first word is held against a clip in which the hazzan does
+not. And the ▶ on both pages plays his line without its beginning.
+
+**How late.** Both letter ears heard each line from up to 4 s before its time (never from before the line before it
+began), and the line's words were laid over the sound with the start left free (`edges.py`): before the first word a frame
+may be anything, at the price of its best symbol, so the end of the line before it need not be explained by this one.
+The phone ear and the letter head do it apart; where the line is well heard they put the same letter within .02–.06 s
+of each other. A line counts as placed when they agree (within .15 s) on 60% of the consonants of its first two words
+and half of the line's.
+
+| of the lines both ears place | first letter before the time by .1 s or more | .3 s | .5 s | 1 s | 2 s |
+|---|---|---|---|---|---|
+| the third set's takes (second recordings; 374 of 656 placed) | 54% | 30% | 23% | 16% | 7% |
+| main recordings, drawn at random (145 of 210 placed) | 49% | 21% | 15% | 12% | 2% |
+
+On the lines late by .3 s or more the letter head gives the first word .06 with the tap's cut and .59 from its true
+beginning (medians, main recordings), and the whole line fits better by 45 nats.

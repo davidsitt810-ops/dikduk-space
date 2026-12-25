@@ -24,6 +24,7 @@ FIRST = 0.6    # the share of the first two words' consonants on which they must
 LINE = 0.5     # ... and of the whole line's
 NEAR = 0.15    # his first letter begins this soon after the site's time, or before it: the cut takes from it, and is moved
 ROOM = 0.5     # how far before his first letter the cut may fall (at the quietest moment there)
+TAIL = 1.2     # ... and how far after his last one: the site's end of a line is the next line's tap, so a clip runs into the next line's first word
 NEG = -1e30
 
 def path(lp, best, toks, blank, start=None, toll=TOLL):
@@ -70,14 +71,16 @@ def place(lp, best, per_word, letters, blank, spf, space=None, start=None):
 
 def begin(ph, hd):
     """the two ears' places for one line (place) -> {'on': where its first letter begins (s, the letter head's), 'last':
-       where its last letter ends, 'first', 'line': the shares of consonants on which the ears agree, 'ok': enough of them}"""
+       where its last letter ends, 'first', 'line', 'end': the shares of consonants on which the ears agree (of the first two
+       words, the line, the last two), 'ok': enough of them to say where it begins, 'okend': and where it ends}"""
     if not ph or not hd or not hd['at']: return None
     com = sorted(set(ph['at']) & set(hd['at']))
     if not com: return None
     near = {q: abs(ph['at'][q][0] - hd['at'][q][0]) <= SAME for q in com}
-    two = sorted({q[0] for q in com})[:2]; f = [near[q] for q in com if q[0] in two]
-    first, line = sum(f) / len(f), sum(near.values()) / len(near)
-    return {'on': min(a for a, _ in hd['at'].values()), 'last': max(b for _, b in hd['at'].values()), 'first': round(first, 3), 'line': round(line, 3), 'ok': first >= FIRST and line >= LINE}
+    W = sorted({q[0] for q in com}); share = lambda two: (lambda f: sum(f) / len(f))([near[q] for q in com if q[0] in two])
+    first, line, end = share(W[:2]), sum(near.values()) / len(near), share(W[-2:])
+    return {'on': min(a for a, _ in hd['at'].values()), 'last': max(b for _, b in hd['at'].values()), 'first': round(first, 3), 'line': round(line, 3), 'end': round(end, 3),
+            'ok': first >= FIRST and line >= LINE, 'okend': end >= FIRST and line >= LINE}
 
 def quietest(x, sr, a, b, win=.06, hop=.01):
     """the middle of the quietest `win` seconds of x between a and b (s)"""
@@ -90,6 +93,11 @@ def cut_before(x, sr, on, floor=0.0):
     """where to cut before a first letter that begins at `on` (s): the quietest moment of the half second before it"""
     a = max(floor, on - ROOM)
     return quietest(x, sr, a, max(a, on - .02)) if on - a > .1 else max(floor, on - .05)
+
+def cut_after(x, sr, last, end):
+    """where to cut after a last letter that ends at `last` (s), not past `end`: the quietest moment of the TAIL seconds after it"""
+    a, b = last + .1, min(end, last + TAIL)
+    return quietest(x, sr, a, b) if b - a > .1 else max(last, min(end, b))
 
 def events(lyrics):
     """the site's sync events by recording: {file: [(second, line)]}, each in order ("t,k;t,k;...": tenths of a second and

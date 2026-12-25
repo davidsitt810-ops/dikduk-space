@@ -1237,7 +1237,7 @@ COMMIT, COMMIT_FROM = build_commit()
 if not COMMIT: print('build: the commit is not known here (see build_commit); the file fingerprints in /health still say what runs', flush=True)
 MODEL_REV = {'phone': getattr(MODEL.config, '_commit_hash', None), 'arabic': getattr(AR_MODEL.config, '_commit_hash', None)}
 RULE_HASH = FILES['rule.py']
-LINE_FROM = os.environ.get('DK_LINE_FROM', '').strip().lower() not in ('off', '0', 'no')   # (v6.7) his line is cut where he begins it (line_from), not at the site's time; off: as before (the bench)
+LINE_FROM = os.environ.get('DK_LINE_FROM', '').strip().lower() or 'both'   # (v6.7) his line is cut where he begins and ends it (line_span), not at the site's times; 'start': its beginning only; 'off': as before (the bench)
 # The hazzan-line cache key: everything an analysis of his line depends on (the analysis code, the heads, the
 # classifiers, the two models and the device), so a change to any of them re-analyses his lines instead of quietly
 # comparing students with an older reading of the hazzan. It was a hand-typed 'v4.1' until v4.8 and never moved.
@@ -1343,18 +1343,19 @@ def events_in(f):
     if _EV['data'] is not d: _EV.update(by=ED.events(d), data=d)
     return _EV['by'].get(f, [])
 
-def line_from(f, t0, t1, words, want_emb=False, nikud=None):
-    """the second at which his line is cut: t0, the site's time — or earlier, where the two ears agree that he began it
-       earlier. The time is a tap, and a tap comes after the sound: it took the beginning of his first word on about half
-       the lines. Listened to once a line and kept beside his analysis (ref_<hash>.from.json). A pointed line (Tehillim,
-       timed by its own alignment) keeps its time"""
-    if not LINE_FROM or nikud or t0 <= 0 or f in PHR_TIMES or f.startswith(('tehillim-', 'extra-')): return t0
-    key = ref_key(f, t0, t1, words, want_emb, nikud); p = key[:-5] + '.from.json'
-    try: return float(json.load(open(p, encoding='utf-8'))['t'])
+def line_span(f, t0, t1, words, want_emb=False, nikud=None):
+    """where his line is cut: (t0, t1), the site's times — or from where he begins it, when the two ears agree that that is
+       earlier, to where he ends it, when they agree that that is before the next line's time. A time is a tap, and a tap
+       comes after the sound: on about half the lines it took the beginning of his first word, and let in the next line's.
+       Listened to once a line and kept beside his analysis (ref_<hash>.span.json). A pointed line (Tehillim, timed by
+       its own alignment) keeps its times"""
+    if LINE_FROM == 'off' or nikud or t0 <= 0 or t1 <= t0 or f in PHR_TIMES or f.startswith(('tehillim-', 'extra-')): return t0, t1
+    key = ref_key(f, t0, t1, words, want_emb, nikud); p = key[:-5] + '.span.json'
+    try: J = json.load(open(p, encoding='utf-8')); return float(J['a']), float(J['b'])
     except (OSError, ValueError, KeyError, TypeError): pass
-    J = {'t': t0}
+    J = {'a': t0, 'b': t1}
     # not before the line before it began (its own time): a line sung twice would be found in its first singing
-    floor = max([0.0, t0 - ED.BACK] + [t for t, k in events_in(f) if k >= 0 and t < t0 - .05][-1:]); end = min(t1 if t1 > 0 else t0 + REF_MAX, t0 + 16.0) + .25
+    floor = max([0.0, t0 - ED.BACK] + [t for t, k in events_in(f) if k >= 0 and t < t0 - .05][-1:]); end = min(t1, t0 + 16.0) + .25
     x = archive_sound(f)[int(floor * SR):int(end * SR)]
     if x.shape[0] >= SR and t0 - floor >= .1:
         lp, spf, _ = run_model(x); _, ar_spf, AH = arabic_lp(x); hlp = head_lp(AH)
@@ -1365,12 +1366,14 @@ def line_from(f, t0, t1, words, want_emb=False, nikud=None):
             hd = ED.place(hp2, np.maximum(hlp.max(1), hp2.max(1)), per, [[k for k, c in enumerate(he_read(w)) if c in HEAD_S2I] for w in words], 0, ar_spf, space)
             b = ED.begin(ph, hd)
             if b:
-                J.update({'on': round(floor + b['on'], 2), 'first': b['first'], 'line': b['line']})
-                if b['ok'] and floor + b['on'] <= t0 + ED.NEAR: J['t'] = round(min(t0, floor + ED.cut_before(x, SR, b['on'])), 2)
+                J.update({'on': round(floor + b['on'], 2), 'last': round(floor + b['last'], 2), **{k: b[k] for k in ('first', 'line', 'end')}})
+                if b['ok'] and floor + b['on'] <= t0 + ED.NEAR: J['a'] = round(min(t0, floor + ED.cut_before(x, SR, b['on'])), 2)
+                if b['ok'] and b['okend'] and LINE_FROM != 'start' and t1 <= t0 + 16.0: J['b'] = round(min(t1, floor + ED.cut_after(x, SR, b['last'], t1 - floor)), 2)
+                if J['b'] - J['a'] < 1.0: J.update(a=t0, b=t1)   # (nothing sung is that short: the site's times stand)
     if room_ok(REF_DIR):
         try: os.makedirs(os.path.dirname(key), exist_ok=True); write_json(p, J)
         except Exception as e: print("where the hazzan's line begins not kept:", str(e)[:120], flush=True)
-    return J['t']
+    return J['a'], J['b']
 
 def save_like(key, aux):
     """(v6.3) the hazzan's frames next to his analysis (ref_<hash>.like.npz, about 100 KB a line), for like.against:
@@ -1383,7 +1386,7 @@ def ref_like(f, t0, t1, words, want_emb=False, nikud=None):
        them (a failed write; an analysis that another server on the same cache made)"""
     key = ref_key(f, t0, t1, words, want_emb, nikud); p = key[:-5] + '.like.npz'
     if not os.path.exists(p):
-        lp, _, H = run_model(ref_seg(f, line_from(f, t0, t1, words, want_emb, nikud), t1)); L = {'like': LK.feat(H[LK.LAYER]), 'sound': LK.sound(lp, PAD)}
+        lp, _, H = run_model(ref_seg(f, *line_span(f, t0, t1, words, want_emb, nikud))); L = {'like': LK.feat(H[LK.LAYER]), 'sound': LK.sound(lp, PAD)}
         # (v6.5.2) kept only beside its analysis and with room to spare: never a companion with no json (ref_trim)
         if not (os.path.exists(key) and room_ok(REF_DIR)): return L['like'], L['sound']
         os.makedirs(os.path.dirname(key), exist_ok=True); save_like(key, L)
@@ -1396,7 +1399,7 @@ def ref_wh(E, f, t0, t1, words, want_emb=False, nikud=None):
     key = ref_key(f, t0, t1, words, want_emb, nikud); p = f'{key[:-5]}.wh_{E.size}.npz'; num = lambda a: [None if np.isnan(v) else float(v) for v in a]
     if os.path.exists(p):
         with np.load(p) as z: return {'feat': z['feat'], 'lp': num(z['lp']), 'lp0': num(z['lp0']), 'size': E.size}
-    h = E.hear(ref_seg(f, line_from(f, t0, t1, words, want_emb, nikud), t1), whisper_words(words))
+    h = E.hear(ref_seg(f, *line_span(f, t0, t1, words, want_emb, nikud)), whisper_words(words))
     if h is None: return None
     if not (os.path.exists(key) and room_ok(REF_DIR)): return h   # (v6.5.2) as ref_like: only beside its analysis
     arr = lambda v: np.array([np.nan if a is None else a for a in v], dtype=np.float32); tmp = f'{p}.{os.getpid()}.part.npz'
@@ -1420,7 +1423,7 @@ def hint_inputs(x, E, pre=None, w6=None):
     return pre, w6
 
 def hint_seg(f, t0, t1):
-    """(cut by the site's time still, as the hint was measured: not by line_from)"""
+    """(cut by the site's times still, as the hint was measured: not by line_span)"""
     x = archive_sound(f); a = max(0.0, t0)
     return x[int(max(0.0, a - HINT_PAD) * SR):int((min(t1, a + REF_MAX) + HINT_PAD) * SR)]
 
@@ -1482,9 +1485,9 @@ def ref_line(f: str, t0: float, t1: float, words, want_emb=False, nikud=None):
     if os.path.exists(key):
         try: J = json.load(open(key, encoding='utf-8')); ref_touch(key); return J   # (v5.2: a hit marks it used)
         except (OSError, ValueError): pass   # (v6.5.2) removed meanwhile (ref_trim): analysed again below
-    cut = line_from(f, t0, t1, words, want_emb, nikud); seg = ref_seg(f, cut, t1); aux = {}
+    a, b = line_span(f, t0, t1, words, want_emb, nikud); seg = ref_seg(f, a, b); aux = {}
     res, lp, spf = analyse(seg, words, want_emb, aux=aux)
-    res['f'] = f; res['t0'] = t0; res['t1'] = t1; res['from'] = cut   # (v6.7) 'from': where his line was cut; the words' times count from there (edges.page_ref gives them to a page from t0)
+    res['f'] = f; res['t0'] = t0; res['t1'] = t1; res['from'] = a; res['till'] = b   # (v6.7) where his line was cut; the words' times count from 'from' (edges.page_ref gives them to a page from t0)
     if nikud:
         try: res['shva'] = shva_heard(lp, nikud, len(words))
         except Exception as e: res['shva_err'] = str(e)[:200]

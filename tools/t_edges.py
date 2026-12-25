@@ -42,9 +42,10 @@ need([round(R4['at'][q][0] / SPF) for q in ((0, 0), (0, 1), (1, 0), (1, 1))] == 
 print('the two ears together (edges.begin):')
 ph = {'at': {(0, 0): (3.00, 3.02), (0, 2): (3.32, 3.34), (1, 0): (3.6, 3.62), (1, 1): (3.8, 3.82), (2, 0): (4.2, 4.22)}}
 mk = lambda d: {'at': {**{q: (a + d, b + d) for q, (a, b) in ph['at'].items()}, (0, 1): (3.1 + d, 3.14 + d), (2, 1): (4.9 + d, 4.94 + d)}}
-b = ED.begin(ph, mk(.06)); need(b['ok'] and b['first'] == 1 and b['line'] == 1 and abs(b['on'] - 3.06) < 1e-9 and abs(b['last'] - 5.0) < 1e-9, 'the same moments: agreed; the first and the last letter are the letter head\'s', b)
+b = ED.begin(ph, mk(.06)); need(b['ok'] and b['okend'] and b['first'] == b['line'] == b['end'] == 1 and abs(b['on'] - 3.06) < 1e-9 and abs(b['last'] - 5.0) < 1e-9, 'the same moments: agreed; the first and the last letter are the letter head\'s', b)
 need(not ED.begin(ph, mk(.4))['ok'], 'four tenths apart: not agreed')
 half = mk(.02); half['at'][(0, 0)] = (1.0, 1.02); half['at'][(0, 2)] = (1.3, 1.32); need(not ED.begin(ph, half)['ok'], 'the first word at another place on one ear: not agreed, whatever the rest says', ED.begin(ph, half))
+tl = mk(.02); tl['at'][(2, 0)] = (6.0, 6.02); tl['at'][(1, 0)] = (5.0, 5.02); b = ED.begin(ph, tl); need(b['ok'] and not b['okend'], 'the last words at other places: where it begins is known, where it ends is not', b)
 need(ED.begin(None, mk(0)) is None and ED.begin(ph, {'at': {}}) is None and ED.begin({'at': {(5, 0): (1, 2)}}, mk(0)) is None, 'an ear with nothing to say: no answer')
 
 print('where the cut falls (edges.cut_before):')
@@ -53,6 +54,8 @@ c = ED.cut_before(x, SR, 2.6); need(2.30 <= c <= 2.42, 'in the breath before the
 need(2.1 - 1e-6 <= ED.cut_before(np.ones(4 * SR, np.float32) * .1, SR, 2.6) < 2.6, 'no breath there: still within the half second before it')
 need(ED.cut_before(x, SR, 2.6, floor=2.35) >= 2.35, 'never before the sound that was listened to')
 need(ED.cut_before(x, SR, .03) >= 0, 'a first letter at the very start: not under zero')
+need(2.30 <= ED.cut_after(x, SR, 1.9, 3.5) <= 2.42, 'after the last letter: in the breath before the next line', round(ED.cut_after(x, SR, 1.9, 3.5), 3))
+need(ED.cut_after(x, SR, 3.45, 3.5) <= 3.5 and ED.cut_after(x, SR, .5, 3.5) <= .5 + ED.TAIL, 'never past the site\'s end, nor over TAIL seconds after it')
 
 print('a take that begins or ends in the middle of the singing (edges.take_edges):')
 voice = lambda s: (np.sin(2 * np.pi * 180 * np.arange(int(s * SR)) / SR) * .2 * (1 + .3 * np.sin(2 * np.pi * 3 * np.arange(int(s * SR)) / SR))).astype(np.float32)

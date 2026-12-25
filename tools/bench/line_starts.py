@@ -1,14 +1,15 @@
 """Where does each line of the archive really begin? (v6.7, LAB_NOTES §63; the bench only, nothing published)
 
 The site's line times are taps, and a tap comes after the sound. The server finds the hazzan's true beginning for itself
-(app.line_from, edges.py); this asks the same question of every timed line at once — for the site's data, where a late
+(app.line_span, edges.py); this asks the same question of every timed line at once — for the site's data, where a late
 time is a highlight that comes after the word and a line that plays without its first word.
 
     line_starts.py hear <lyrics.json> <recordings dir> <out.jsonl> [main|all]
         each event's sound, from up to 4 s before its time (never before the line before it began) to the line's end,
         heard by the server's two letter ears; the line's words laid over it with the start left free. One row an event:
         {'pid', 'f', 'e', 'k', 't0', 't1', 'on': where its first letter begins, 'last': where its last one ends,
-        'first', 'line': the shares of consonants the ears put at the same moments, 'ok', 'cut': where to cut}. Rows
+        'first', 'line', 'end': the shares of consonants the ears put at the same moments, 'ok', 'okend', 'cut', 'till': where
+        to cut before it and after it}. Rows
         already there are skipped. <recordings dir> = fetch: each recording comes from the archive by curl and is removed
         when it has been heard (a computer with no room for 2.7 GB). <lyrics.json> may be the site's address.
         DEVICE=mps (a Mac's GPU)   PART=i/n   STOP_AFTER=<s>   THREADS=2   HALF=1 (bfloat16: a processor made for it)
@@ -68,7 +69,7 @@ class Ears:
             h = self.ar.wav2vec2(self.afe(x, sampling_rate=SR, return_tensors='pt').input_values.to(self.dev), output_hidden_states=True).hidden_states[self.layer].float().cpu()
         with torch.inference_mode(): return lp, torch.log_softmax(self.head(h), -1)[0].numpy()
     def begin(self, x, words):
-        """edges.begin for one window: app.line_from's own steps"""
+        """edges.begin for one window: app.line_span's own steps"""
         from order import line_tokens
         lp, hlp = self.hear(x); sk = [self.T['skeleton'](w) for w in words]; sets, key, per = [], {}, []
         for s in sk:   # app.phone_line_tokens
@@ -121,7 +122,7 @@ def cmd_hear(ly, mp3, out, which='main'):
                 if not W or len(w) < SR or t0 - floor < .1: row['skip'] = 'no words' if not W else 'nothing before it' if t0 - floor < .1 else 'past the end'
                 else:
                     b = E.begin(np.ascontiguousarray(w), W)
-                    if b: row.update(on=round(floor + b['on'], 2), last=round(floor + b['last'], 2), first=b['first'], line=b['line'], ok=int(b['ok']), cut=round(floor + ED.cut_before(w, SR, b['on']), 2))
+                    if b: row.update(on=round(floor + b['on'], 2), last=round(floor + b['last'], 2), first=b['first'], line=b['line'], end=b['end'], ok=int(b['ok']), okend=int(b['okend']), cut=round(floor + ED.cut_before(w, SR, b['on']), 2), till=round(floor + ED.cut_after(w, SR, b['last'], end - floor), 2))
                 fl.write(json.dumps(row, ensure_ascii=False) + '\n'); done += 1
                 if done % 100 == 0: fl.flush(); print(f'  {done}/{todo}  [{int(time.time() - t_start)} s]', flush=True)
         fl.flush()

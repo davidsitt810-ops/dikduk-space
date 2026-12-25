@@ -299,7 +299,7 @@ function mount(root, opts) {
   const L = recLines(P.id, REC || recs[0] || null); if (noAudio) L.forEach(l => { l.t0 = null; l.t1 = null; });
   $('lines').innerHTML = L.map(l => `<div class="dk-lnrow"><button class="dk-hear" type="button" data-hear="${l.k}" ${l.t0 == null ? 'disabled' : ''}>▶</button><button class="dk-ln" type="button" data-k="${l.k}" lang="he">${esc(l.text)}</button></div>`).join('');
   $('lines').querySelectorAll('.dk-ln').forEach(b => b.onclick = () => pickLine(L[+b.dataset.k]));
-  $('lines').querySelectorAll('[data-hear]').forEach(b => b.onclick = () => { const l = L[+b.dataset.hear]; playHim(fromOf(l), l.t1); });
+  $('lines').querySelectorAll('[data-hear]').forEach(b => b.onclick = () => { const l = L[+b.dataset.hear]; playHim(fromOf(l), tillOf(l)); });
   openStep('s2'); }
  $('go').onclick = async () => { await loadLyrics(); if (!LY) { err(S.notLoaded); return; } const v = $('pid').value.trim(); $('hits').innerHTML = ''; if (!v) return; REC = null;
   if (/^t\s*\d+$/i.test(v)) { openP('t' + v.replace(/\D/g, '')); scrollTo('s2'); return; }
@@ -313,7 +313,7 @@ function mount(root, opts) {
   const k = parseInt(opts.line || '', 10); if (k >= 1) { const b = $('lines').querySelector(`.dk-ln[data-k="${k - 1}"]`); if (b) b.click(); } }
  /* ----- step 2 → 3 ----- */
  const PREF = new Set();
- function prefetchRef(l) { if (!REC || l.t0 == null) return; const nk = P && P.s.ln && P.s.ln[l.k]; const k = REC + '|' + l.t0 + '|' + l.t1 + '|' + l.text + '|' + (nk || ''); if (PREF.has(k)) return; PREF.add(k); const q = new URLSearchParams({f: REC, words: l.text, t0: l.t0, t1: l.t1}); if (nk) q.set('nikud', nk); fetch(url('/ref?' + q), {cache: 'no-store'}).then(r => { if (!r.ok) { PREF.delete(k); return null; } return r.json().then(j => { if (typeof j.from === 'number' && j.from < l.t0) l.from = j.from; }); }).catch(() => PREF.delete(k)); }   /* refused (busy): a later pick tries again. (v6.7) from: where he really begins the line (the site's time is a tap, and comes after it) */
+ function prefetchRef(l) { if (!REC || l.t0 == null) return; const nk = P && P.s.ln && P.s.ln[l.k]; const k = REC + '|' + l.t0 + '|' + l.t1 + '|' + l.text + '|' + (nk || ''); if (PREF.has(k)) return; PREF.add(k); const q = new URLSearchParams({f: REC, words: l.text, t0: l.t0, t1: l.t1}); if (nk) q.set('nikud', nk); fetch(url('/ref?' + q), {cache: 'no-store'}).then(r => { if (!r.ok) { PREF.delete(k); return null; } return r.json().then(j => { if (typeof j.from === 'number' && j.from < l.t0) l.from = j.from; if (typeof j.till === 'number' && j.till < l.t1) l.till = j.till; }); }).catch(() => PREF.delete(k)); }   /* refused (busy): a later pick tries again. (v6.7) from, till: where he really begins and ends the line (the site's times are taps, and come after it) */
  const hiTh = (w, cls) => esc(w).replace(/[עח]/g, c => `<span class="dk-th${cls ? ' ' + cls(c) : ''}">${c}</span>`);
  /* the throat letters as above, and the letters a shva note is about (sv: their letter indices) underlined */
  const hiW = (w, cls, sv) => { if (!sv || !sv.size) return hiTh(w, cls); let k = -1; return [...String(w)].map(c => { if (/[א-ת]/.test(c)) k++; if (/[א-ת]/.test(c) && sv.has(k)) return `<span class="dk-sv">${esc(c)}</span>`; return /[עח]/.test(c) ? `<span class="dk-th${cls ? ' ' + cls(c) : ''}">${c}</span>` : esc(c); }).join(''); };
@@ -325,8 +325,8 @@ function mount(root, opts) {
  const himSrc = f => /^(tehillim-|extra-)/.test(f) ? url('/tehillim/audio/' + encodeURIComponent(f)) : ARCHIVE + encodeURIComponent(f);
  function playHim(t0, t1) { if (!REC || t0 == null) return; const src = himSrc(REC); if (!HIM || HIM.dataset.src !== src) { HIM = new Audio(src); HIM.dataset.src = src; HIM.preload = 'auto'; }
   HIM.pause(); const stop = () => { if (HIM.currentTime >= t1 - .02) { HIM.pause(); HIM.removeEventListener('timeupdate', stop); } }; HIM.currentTime = Math.max(0, t0); HIM.addEventListener('timeupdate', stop); HIM.play().catch(() => {}); }
- function fromOf(l) { return l.from != null ? l.from : l.t0; }   /* (v6.7) his line from where he begins it, once the server has listened (prefetchRef) */
- $('hearLine').onclick = () => LINE && playHim(fromOf(LINE), LINE.t1);
+ function fromOf(l) { return l.from != null ? l.from : l.t0; } function tillOf(l) { return l.till != null ? l.till : l.t1; }   /* (v6.7) his line from where he begins it to where he ends it, once the server has listened (prefetchRef) */
+ $('hearLine').onclick = () => LINE && playHim(fromOf(LINE), tillOf(LINE));
  /* ----- the take ----- */
  /* RBUSY: from the tap until onstop, so a second tap while the mic opens cannot start a second recorder; each take has its own
     chunks (ch) and stream (st) — CH only points at the current take's chunks, for the follow-along */
@@ -504,7 +504,7 @@ function mount(root, opts) {
  $('nLet').onchange = () => { NOTES.l = $('nLet').checked; saveNotes(); if (RESULT) render(RESULT); };
  $('nVow').onchange = () => { NOTES.v = $('nVow').checked; saveNotes(); if (RESULT) render(RESULT); };
  /* ----- v5: the hazzan, then you (Fahm's side by side) ----- */
- $('bothLine').onclick = () => { if (!LINE || LINE.t0 == null) return; playHim(fromOf(LINE), LINE.t1); setTimeout(() => playYou(0, null), (LINE.t1 - fromOf(LINE) + .5) * 1000); };
+ $('bothLine').onclick = () => { if (!LINE || LINE.t0 == null) return; playHim(fromOf(LINE), tillOf(LINE)); setTimeout(() => playYou(0, null), (tillOf(LINE) - fromOf(LINE) + .5) * 1000); };
  /* ----- v5: your tries on this line (kept in this browser) ----- */
  const histKey = () => P && LINE ? 'dk.hist.' + P.id + '.' + LINE.k : null;
  function saveHist() { const k = histKey(); if (!k || !LAST.n) return; let H = []; try { H = JSON.parse(ls(k) || '[]'); } catch (e) {} H.push({t: Date.now(), ok: LAST.ok, n: LAST.n, s: LAST.score}); ls(k, JSON.stringify(H.slice(-20))); showHist(); }
