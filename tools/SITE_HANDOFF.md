@@ -245,6 +245,24 @@ ears, each asked: do the words of THIS line fit this clip better than the words 
   after it.
 - This replaces the short list under v6.3 below (those 32 pizmonim were the first look).
 
+## v6.7 (Dec 25; not merged yet) — where the singing really begins
+
+- **`embed.js` changes** (a copy on the site needs copying again; loaded from jsDelivr `@main` it updates by itself once
+  merged; `Dikduk.version` says `6.7`). What a visitor notices: Record says "Wait…" until the microphone is really open,
+  then the line under it says "Sing now. Tap Stop when you are done."; Stop keeps listening a third of a second more; ▶ plays the
+  hazzan's whole line (it used to begin after his first word on one line in five); a tap on the first word plays that word;
+  and when a recording begins or ends in the middle of the singing, one line under the result says so, and the word there
+  is "couldn't hear" instead of "missing".
+- New strings (for a site that rewords them): `wait`, `opening`, `cutStart`, `cutEnd`, `cutBoth`; `recording` now reads "Sing now.
+  Tap Stop when you are done." The three `cut…` lines mention “Sing now”: reword them together.
+- For a page of your own: `GET /ref` and `result.ref` carry `from` and `till` (seconds in the recording: where he really begins
+  and ends the line; `from` ≤ `t0`, `till` ≤ `t1`), and `result.ref.words[].t0` still counts from `t0` — the first word's can be
+  under 0. `result.take.edge.hot` (`start` | `end` | `both` | null) and `result.take.words[].cut`.
+- **The site's own line times come late** (they are taps): on about half the lines the first letter is sung before the time,
+  on one in five .3 s or more before, on one in eight a second or more. In the sing-along that is a highlight that comes
+  after the word, and a tapped line that plays without its first word. `tools/bench/line_starts.py` can list every such
+  event of the archive with the time it should be; David decides whether the site's data is changed from it.
+
 ## v6.6 (Dec 20; merged Dec 21) — one vowel hint on a sung line
 
 Server only. **Nothing for the site to do, and nothing changes for the site if nothing is done**: `embed.js` is the

@@ -3887,3 +3887,46 @@ and half of the line's.
 
 On the lines late by .3 s or more the letter head gives the first word .06 with the tap's cut and .59 from its true
 beginning (medians, main recordings), and the whole line fits better by 45 nats.
+
+**What is built** (branch `v67`).
+
+1. *His line is cut where he sings it* (`app.line_span`, `edges.span`; once a line, kept beside his analysis). His first
+   letter earlier than the time, or within .15 s of it: the cut goes to the quietest moment of the half second before
+   that letter. His last letter before the next line's tap: the cut goes to the quietest moment of the 1.2 s after it (the
+   clip ran on into the next line's first word). A move of more than .6 s must be worth 20 nats on the two ears together
+   (the line laid over the sound from the tap, against the line laid over it freely): one letter found alone, long before the
+   rest, moved eleven lines of 188 and made his first word WORSE to a third ear on five of them; with the bar they
+   keep the site's time. A pointed line (Tehillim) keeps its own times, and the vowel hint his old clip, as measured.
+2. *A take cut at its own edge* (`edges.take_edges`, `words.edge_guard`). The singing is there within .16 s of the start (or
+   of the end), and stands 5 dB over the take's own quiet: the words of that edge that no ear heard are "couldn't hear", with
+   a line on the page that says the recording is cut there. The two bars were chosen on takes made for it (58 lines, with
+   a third or a fifth of a second of quiet before and after, or a clipped beginning or end; as recorded, through an
+   imitated phone in a room, and with noise 10 dB under the singing): a clipped start is seen 83 / 83 / 38 times in 100, a
+   clipped end 91 / 93 / 86, and quiet is taken for a cut 0–3 times in 100. In the noise it seldom says so, on purpose: what
+   it hears at the start there is mostly the room.
+3. *The pages*: Record waits for the microphone and then says "Sing now"; Stop keeps listening .35 s more; ▶ and a tap on
+   a word play him from the right place.
+
+**Is the new cut right?** Whisper had no part in placing it, so it can judge: what the sound adds to his first word (nats),
+in his clip cut at the tap and in his clip as it is cut now, on the lines that moved (half A of the third set, 188 lines).
+
+| his beginning moved by | lines | median, tap → now | his first word heard (+1 nat or more) | worse by .5 or more |
+|---|---|---|---|---|
+| up to .3 s | 64 | +2.08 → +2.87 | 78% → 94% | 8% |
+| .3 to .6 s | 46 | +1.96 → +3.33 | 72% → 98% | 0% |
+| over .6 s (with the bar of 20 nats) | 34 | — | 29% → 76% | 9% |
+
+His last word, on the lines whose end moved: heard as before (92% / 94% / 98% by the size of the move, both ways): the
+earlier end does not cut into it. Clips set aside as "not this line" (`hazzan_doubt`) fell from 3 of the 188 to none.
+
+**Does it change the marks? On words that were sung right, no.** The same 188 takes, cut where the words were sung, against
+his line cut at the tap and as it is cut now: 90.4% of the words ticked both ways (717 words; 9 went from "couldn't hear" to a
+tick and 11 the other way), 3 called missing both ways, the first word 88.0% and 87.0%. (A first look at 29 takes had said
+76% → 93% for the first word, and David was told so with the warning that part of it was the test's own repair. All of it
+was.) The other ears carry a first word whose hazzan is missing. **Where it does help is the word that was NOT sung**: 117
+of these takes with the first word left out and a quiet beginning: ticked all the same 5 → 2, called missing 42 → 46.
+
+**A clipped recording** is where words were called missing for nothing. The first .4 s of the first word gone and no quiet
+before it (110 takes): that word "missing" **14 times without the guard, 3 with it**; the page says 51 times that the recording is
+cut at its beginning. The last .3 s gone (110 takes): 2 → 0. On whole takes nothing changes (none of 328 seen as cut), and a
+first word that was left out after a quiet beginning is told as before (46 of 117 both ways).

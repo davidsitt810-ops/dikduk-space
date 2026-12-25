@@ -516,6 +516,40 @@ Settings (environment variables) new in v6.5.2, beside `DK_KEY`, `DK_PUBLIC`, `D
   `hazzan_key` (`DK_HAZZAN_KEY` is read), `review_token_header` (`x-dk-token` is read). A page tests these, e.g.
   `SRV && Array.isArray(SRV.caps) && SRV.caps.includes('meta_header')`, never `version`.
 
+v6.7 (Dec 25; branch `v67`): **where the singing really begins** (LAB_NOTES §63; `edges.py`). David's standing complaint is a
+word called missing that was sung. Of the 18 the checker still called missing on 656 right takes, at least 13 had been cut
+off by the test itself, at the line's time — and the server cuts the HAZZAN's line at that same time.
+
+- **What is not in the recording is never called missing.** `take.edge` = `{lead, tail, hot}`: does the take begin or end in
+  the middle of the singing (`hot`: `start` | `end` | `both`: the person sang before the microphone was open, or tapped Stop
+  on the last word)? Then the words of that edge that no ear heard get `gone` 0 and `cut` (`start` | `end`): "couldn't
+  hear", and the page says that the recording is cut there, and what to do. With the first .4 s of the first word missing
+  from the recording (110 takes) that word was called missing 14 times; now 3. Whole takes: nothing changes.
+- **The hazzan's line is cut where he sings it.** The site's line times are taps, and a tap comes after the sound: on about
+  half the lines both ears can place, his first letter is sung .1 s or more before the time, on one in five .3 s or more,
+  on one in eight a whole second. The server now listens from up to 4 s before the time (never from before the line before
+  it began), lays the line's words over the sound with both ends left free, on the phone ear and on the letter head
+  apart, and moves the cut only where the two put its first (or last) words' letters at the same moments. To a third ear
+  that had no part in it (Whisper) his first word is then in his clip on 94% of the lines moved by up to .3 s (78% before),
+  98% by .3 to .6 s (72%) and 76% by more (29%). Once a line, kept beside his analysis (`ref_<hash>.span.json`); Tehillim keeps
+  its own times. The marks of words that were sung right do not change with it (90.4% ticked both ways on 188 takes); a
+  first word that was left out is ticked by mistake 2 times in 117 instead of 5.
+  `GET /ref` and the answer's `ref` carry `from` and `till`; the words' times in `ref` still count from the site's time
+  (`t0 + word.t0` is where he sings the word; the first can be under 0).
+- **The pages** (the lab page and `embed.js`): Record says "Wait…" until the microphone is really open, then "Sing now";
+  Stop keeps listening .35 s more; ▶ plays the hazzan from where he begins the line to where he ends it, and a tap on the
+  first word plays that word (it used to play what came after it).
+- **What it costs**: a hazzan line asked for the first time takes two more passes of the two ears over it (on the bench's two
+  cores 2 to 8 s, on a GPU well under a second), while the person records; after that nothing. His recording is decoded
+  once now, not three or four times.
+- `mac/update.sh` needs no password any more, and says so when the Mac's disk is nearly full.
+- Settings: `DK_LINE_FROM` — unset: both ends; `start`: the beginning only; `off`: the site's times, as before (the bench).
+- Tests: `tools/t_edges.py` (50 checks, no models, in the automatic ones), `tools/t_edge_ui.py` (both pages walked through in a
+  browser with a stand-in server and microphone). Bench: `tools/bench/exam_edges.py` (the sung exam with its takes cut where
+  the words were sung, a first word left out, a recording cut at either end), `tools/bench/line_starts.py` (the same question
+  for every timed line of the archive).
+- To have it: `bash ~/dikduk/app/mac/update.sh` on the Mac; a Factory rebuild of the Space.
+
 v6.61 (Dec 21; merged into main Dec 22 on David's word): **the hint's ears taught again** (LAB_NOTES §62). §61 found that the bench had
 placed every teaching clip's vowels with the placing head's dropout on. The 3,500 teaching clips were made again with
 the head as the server runs it, the ears taught again by the same recipe (`sung_head.pt`, `sung_ears.npz`: the 2,800
