@@ -57,13 +57,25 @@ need(ED.cut_before(x, SR, .03) >= 0, 'a first letter at the very start: not unde
 need(2.30 <= ED.cut_after(x, SR, 1.9, 3.5) <= 2.42, 'after the last letter: in the breath before the next line', round(ED.cut_after(x, SR, 1.9, 3.5), 3))
 need(ED.cut_after(x, SR, 3.45, 3.5) <= 3.5 and ED.cut_after(x, SR, .5, 3.5) <= .5 + ED.TAIL, 'never past the site\'s end, nor over TAIL seconds after it')
 
+print('the cut of his line (edges.span): moved only for a reason:')
+def two(lp, p2=None): return [dict(lp=q, best=q.max(1), per_word=LINE, letters=LET, blank=0, spf=SPF) for q in (lp, lp if p2 is None else p2)]
+snd = np.sin(2 * np.pi * 200 * np.arange(int(6 * SR)) / SR).astype(np.float32) * .2; snd[int(2.70 * SR):int(2.90 * SR)] *= .01; snd[int(4.95 * SR):int(5.10 * SR)] *= .01   # (a breath before the first letter, at 3.0 s, and after the last, at 4.82)
+s1 = ED.span(two(lp), snd, SR, 3.5, 5.9); need(2.70 <= s1['a'] <= 2.90 and 4.95 <= s1['b'] <= 5.10, 'a tap half a second late: from the breath before his first letter to the breath after his last', s1['a'], s1['b'])
+s2 = ED.span(two(lp), snd, SR, 2.6, 5.9); need(s2['a'] == 2.6 and 4.95 <= s2['b'] <= 5.10, 'a tap before he begins: his beginning is not cut, and is left as it is')
+s3 = ED.span(two(lp), snd, SR, 4.0, 5.9); need('gain' in s3 and s3['gain'] >= ED.WORTH and s3['a'] <= 2.9, 'a whole second late, and the line without its first words is far worse: moved', s3['gain'])
+weak = ear({40: 1, **dict(zip(AT[1:], TOK[1:]))}, 300, p=.9); s4 = ED.span(two(weak), snd, SR, 3.12, 5.9); need(s4.get('gain') is not None and s4['gain'] < ED.WORTH and (s4['a'], s4['b']) == (3.12, 5.9), 'one letter found alone, long before the rest: not believed, the site\'s times stand', s4.get('gain'))
+other = ear({k + 60: v for k, v in zip(AT, TOK) if k + 60 < 300}, 300); s5 = ED.span(two(lp, other), snd, SR, 3.5, 5.9); need((s5['a'], s5['b']) == (3.5, 5.9) and not s5['ok'], 'the ears do not agree: the site\'s times stand')
+need(ED.span([dict(e, per_word=[[], []], letters=[[], []]) for e in two(lp)], snd, SR, 3.5, 5.9) == {'a': 3.5, 'b': 5.9}, 'a line with no letters to hear: the site\'s times')
+
 print('a take that begins or ends in the middle of the singing (edges.take_edges):')
-voice = lambda s: (np.sin(2 * np.pi * 180 * np.arange(int(s * SR)) / SR) * .2 * (1 + .3 * np.sin(2 * np.pi * 3 * np.arange(int(s * SR)) / SR))).astype(np.float32)
-hush = lambda s, r=np.random.default_rng(1): (r.normal(size=int(s * SR)) * .0004).astype(np.float32)
+voice = lambda s: (np.sin(2 * np.pi * 180 * np.arange(int(s * SR)) / SR) * (.01 + .2 * np.abs(np.cos(2 * np.pi * 1.5 * np.arange(int(s * SR)) / SR)) ** .5)).astype(np.float32)   # (syllables: soft between them)
+hush = lambda s, r=np.random.default_rng(1), lev=.0004: (r.normal(size=int(s * SR)) * lev).astype(np.float32)
 E = lambda *p: ED.take_edges(np.concatenate(p), SR)
 e = E(hush(.4), voice(3), hush(.5)); need(e['hot'] is None and abs(e['lead'] - .4) < .05 and abs(e['tail'] - .5) < .05, 'quiet, singing, quiet', e)
 need(E(voice(3), hush(.5))['hot'] == 'start', 'singing from the first moment'); need(E(hush(.4), voice(3))['hot'] == 'end', 'singing to the last'); need(E(voice(3))['hot'] == 'both', 'both')
 need(E(hush(.05), voice(3), hush(.3))['hot'] == 'start', 'a phone\'s first 50 ms of nothing (its encoder\'s) do not hide it'); need(E(hush(.2), voice(3), hush(.3))['hot'] is None, 'two tenths of quiet are quiet (David\'s own takes begin so)')
+nz = lambda *p: (lambda y: ED.take_edges(y + hush(len(y) / SR, lev=.045)[:len(y)], SR))(np.concatenate(p)); need(nz(hush(.4), voice(3), hush(.4))['hot'] is None, 'a noisy room before and after is not singing', nz(hush(.4), voice(3), hush(.4)))
+need(nz(voice(3), hush(.4))['hot'] == 'start', 'and singing from the first moment is still seen in it')
 click = hush(.4); click[:200] = .5; need(E(click, voice(3), hush(.3))['hot'] is None, 'the tap itself is not singing')
 need(ED.take_edges(voice(.3), SR) is None and ED.take_edges(np.zeros(SR, np.float32), SR) is not None, 'too short to say; silence does not break it')
 

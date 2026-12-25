@@ -1360,16 +1360,13 @@ def line_span(f, t0, t1, words, want_emb=False, nikud=None):
     if x.shape[0] >= SR and t0 - floor >= .1:
         lp, spf, _ = run_model(x); _, ar_spf, AH = arabic_lp(x); hlp = head_lp(AH)
         if hlp is not None:
-            sk = [skeleton(w) for w in words]; lp2, per = phone_line_tokens(lp, words)
-            ph = ED.place(lp2, np.maximum(lp.max(1), lp2.max(1)), per, [[k for k, _, _ in s] for s in sk], PAD, spf)
-            hp2, per, space = line_tokens(hlp, words, HEAD_S2I, he_read)
-            hd = ED.place(hp2, np.maximum(hlp.max(1), hp2.max(1)), per, [[k for k, c in enumerate(he_read(w)) if c in HEAD_S2I] for w in words], 0, ar_spf, space)
-            b = ED.begin(ph, hd)
-            if b:
-                J.update({'on': round(floor + b['on'], 2), 'last': round(floor + b['last'], 2), **{k: b[k] for k in ('first', 'line', 'end')}})
-                if b['ok'] and floor + b['on'] <= t0 + ED.NEAR: J['a'] = round(min(t0, floor + ED.cut_before(x, SR, b['on'])), 2)
-                if b['ok'] and b['okend'] and LINE_FROM != 'start' and t1 <= t0 + 16.0: J['b'] = round(min(t1, floor + ED.cut_after(x, SR, b['last'], t1 - floor)), 2)
-                if J['b'] - J['a'] < 1.0: J.update(a=t0, b=t1)   # (nothing sung is that short: the site's times stand)
+            sk = [skeleton(w) for w in words]; lp2, per = phone_line_tokens(lp, words); hp2, hper, space = line_tokens(hlp, words, HEAD_S2I, he_read)
+            ears = [dict(lp=lp2, best=np.maximum(lp.max(1), lp2.max(1)), per_word=per, letters=[[k for k, _, _ in s] for s in sk], blank=PAD, spf=spf),
+                    dict(lp=hp2, best=np.maximum(hlp.max(1), hp2.max(1)), per_word=hper, letters=[[k for k, c in enumerate(he_read(w)) if c in HEAD_S2I] for w in words], blank=0, spf=ar_spf, space=space)]
+            C = ED.span(ears, x, SR, t0 - floor, min(t1, t0 + 16.0) - floor); at = lambda v: round(floor + v, 2)
+            J = {k: at(v) if k in ('a', 'b', 'on', 'last') else v for k, v in C.items()}
+            if J['a'] >= t0 - .005: J['a'] = t0
+            if J['b'] >= t1 - .005 or t1 > t0 + 16.0 or LINE_FROM == 'start': J['b'] = t1   # (a line longer than what was listened to: its end was not heard)
     if room_ok(REF_DIR):
         try: os.makedirs(os.path.dirname(key), exist_ok=True); write_json(p, J)
         except Exception as e: print("where the hazzan's line begins not kept:", str(e)[:120], flush=True)

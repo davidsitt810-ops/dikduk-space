@@ -7,10 +7,9 @@ time is a highlight that comes after the word and a line that plays without its 
     line_starts.py hear <lyrics.json> <recordings dir> <out.jsonl> [main|all]
         each event's sound, from up to 4 s before its time (never before the line before it began) to the line's end,
         heard by the server's two letter ears; the line's words laid over it with the start left free. One row an event:
-        {'pid', 'f', 'e', 'k', 't0', 't1', 'on': where its first letter begins, 'last': where its last one ends,
-        'first', 'line', 'end': the shares of consonants the ears put at the same moments, 'ok', 'okend', 'cut', 'till': where
-        to cut before it and after it}. Rows
-        already there are skipped. <recordings dir> = fetch: each recording comes from the archive by curl and is removed
+        {'pid', 'f', 'e', 'k', 't0', 't1', and edges.span's: 'on', 'last': where its first letter begins and its last one
+        ends, 'first', 'line', 'end': the shares of consonants the ears put at the same moments, 'ok', 'okend', 'gain' (a
+        large move: what it is worth), 'a', 'b': the cut}. Rows already there are skipped. <recordings dir> = fetch: each recording comes from the archive by curl and is removed
         when it has been heard (a computer with no room for 2.7 GB). <lyrics.json> may be the site's address.
         DEVICE=mps (a Mac's GPU)   PART=i/n   STOP_AFTER=<s>   THREADS=2   HALF=1 (bfloat16: a processor made for it)
     line_starts.py report <lyrics.json> <out.jsonl> [starts.json]
@@ -68,8 +67,8 @@ class Ears:
             lp = torch.log_softmax(self.ph(self.fe(x, sampling_rate=SR, return_tensors='pt').input_values.to(self.dev)).logits[0].float(), -1).float().cpu().numpy()
             h = self.ar.wav2vec2(self.afe(x, sampling_rate=SR, return_tensors='pt').input_values.to(self.dev), output_hidden_states=True).hidden_states[self.layer].float().cpu()
         with torch.inference_mode(): return lp, torch.log_softmax(self.head(h), -1)[0].numpy()
-    def begin(self, x, words):
-        """edges.begin for one window: app.line_span's own steps"""
+    def ears(self, x, words):
+        """the two ears' arguments for edges.place (app.line_span's own steps)"""
         from order import line_tokens
         lp, hlp = self.hear(x); sk = [self.T['skeleton'](w) for w in words]; sets, key, per = [], {}, []
         for s in sk:   # app.phone_line_tokens
@@ -80,10 +79,9 @@ class Ears:
                 t.append(lp.shape[1] + key[kk])
             per.append(t)
         lp2 = np.concatenate([lp, np.stack([np.logaddexp.reduce(lp[:, [self.V[p] for p in alts]], axis=1) for alts in sets], 1)], 1) if sets else lp
-        ph = ED.place(lp2, np.maximum(lp.max(1), lp2.max(1)), per, [[k for k, _, _ in s] for s in sk], self.pad, len(x) / SR / lp.shape[0])
-        hp2, per, space = line_tokens(hlp, words, self.s2i, self.T['he_read'])
-        hd = ED.place(hp2, np.maximum(hlp.max(1), hp2.max(1)), per, [[k for k, c in enumerate(self.T['he_read'](w)) if c in self.s2i] for w in words], 0, len(x) / SR / hlp.shape[0], space)
-        return ED.begin(ph, hd)
+        hp2, hper, space = line_tokens(hlp, words, self.s2i, self.T['he_read'])
+        return [dict(lp=lp2, best=np.maximum(lp.max(1), lp2.max(1)), per_word=per, letters=[[k for k, _, _ in s] for s in sk], blank=self.pad, spf=len(x) / SR / lp.shape[0]),
+                dict(lp=hp2, best=np.maximum(hlp.max(1), hp2.max(1)), per_word=hper, letters=[[k for k, c in enumerate(self.T['he_read'](w)) if c in self.s2i] for w in words], blank=0, spf=len(x) / SR / hlp.shape[0], space=space)]
 
 def jobs(LY, which):
     """[(pid, file, is the main one, [(event, line, t0, t1, floor)])], the main recordings first"""
@@ -121,19 +119,18 @@ def cmd_hear(ly, mp3, out, which='main'):
                 w = x[int(floor * SR):int(end * SR)]
                 if not W or len(w) < SR or t0 - floor < .1: row['skip'] = 'no words' if not W else 'nothing before it' if t0 - floor < .1 else 'past the end'
                 else:
-                    b = E.begin(np.ascontiguousarray(w), W)
-                    if b: row.update(on=round(floor + b['on'], 2), last=round(floor + b['last'], 2), first=b['first'], line=b['line'], end=b['end'], ok=int(b['ok']), okend=int(b['okend']), cut=round(floor + ED.cut_before(w, SR, b['on']), 2), till=round(floor + ED.cut_after(w, SR, b['last'], end - floor), 2))
+                    w = np.ascontiguousarray(w); C = ED.span(E.ears(w, W), w, SR, t0 - floor, min(t1, t0 + 16.0) - floor); row.update({k: round(floor + v, 2) if k in ('a', 'b', 'on', 'last') else int(v) if k in ('ok', 'okend') else v for k, v in C.items()})
                 fl.write(json.dumps(row, ensure_ascii=False) + '\n'); done += 1
                 if done % 100 == 0: fl.flush(); print(f'  {done}/{todo}  [{int(time.time() - t_start)} s]', flush=True)
         fl.flush()
     fl.close(); print(f'{done} heard now  [{int(time.time() - t_start)} s]')
 
 def cmd_report(ly, inp, out=None):
-    LY = read_lyrics(ly); R = [json.loads(l) for l in open(inp, encoding='utf-8')]; MIN = float(os.environ.get('MIN', '.3')); H = [r for r in R if 'on' in r]; G = [r for r in H if r['ok']]
+    LY = read_lyrics(ly); R = [json.loads(l) for l in open(inp, encoding='utf-8')]; MIN = float(os.environ.get('MIN', '.3')); H = [r for r in R if 'on' in r]; G = [r for r in H if r['ok'] and r.get('gain', ED.WORTH) >= ED.WORTH]
     late = np.array([r['t0'] - r['on'] for r in G]); pc = lambda v: f'{100 * float(np.mean(v)):.1f}%'
     print(f'{len(R)} line events, {len(H)} heard; the two ears agree where the line begins in {len(G)} ({pc([r["ok"] for r in H])})')
     print('its first letter comes before the site\'s time by .1 s or more in', pc(late >= .1), '| .3 s', pc(late >= .3), '| .5 s', pc(late >= .5), '| 1 s', pc(late >= 1), '| 2 s', pc(late >= 2), '| more than .5 s AFTER the time in', pc(late <= -.5))
-    L = [{'pid': r['pid'], 'f': r['f'], 'main': r['main'], 'e': r['e'], 'k': r['k'], 'line': LY[r['pid']]['l'][r['k']], 'is': r['t0'], 'should': r['cut'], 'late': round(r['t0'] - r['on'], 2)} for r in G if r['t0'] - r['on'] >= MIN]
+    L = [{'pid': r['pid'], 'f': r['f'], 'main': r['main'], 'e': r['e'], 'k': r['k'], 'line': LY[r['pid']]['l'][r['k']], 'is': r['t0'], 'should': r['a'], 'late': round(r['t0'] - r['on'], 2)} for r in G if r['t0'] - r['on'] >= MIN]
     print(f'{len(L)} events late by {MIN:g} s or more, in {len({(r["pid"], r["f"]) for r in L})} recordings of {len({r["pid"] for r in L})} pizmonim')
     if out: json.dump(L, open(out, 'w', encoding='utf-8'), ensure_ascii=False, indent=0); print('written:', out)
 

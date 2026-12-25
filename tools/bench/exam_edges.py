@@ -26,7 +26,6 @@ def rows_of(n): return [json.loads(l) for l in open(exam(n), encoding='utf-8')]
 
 def cmd_plan(ly, name, mp3, out):
     import line_starts as LS
-    from order import line_tokens
     LY = LS.read_lyrics(ly); EV = ED.events({'s': LY}); have = {}; t0 = time.time(); STOP = float(os.environ.get('STOP_AFTER', 0))
     if os.path.exists(out + 'l'): have = {(p['per'], p['ps']): p for p in map(json.loads, open(out + 'l', encoding='utf-8'))}
     R = rows_of(name); todo = [r for r in R if (r['per'], r['ps']) not in have]; print(len(R), 'takes,', len(todo), 'to place', flush=True)
@@ -38,16 +37,12 @@ def cmd_plan(ly, name, mp3, out):
         if f not in snd: snd = {f: LS.audio(os.path.join(mp3, f))}
         x = snd[f]; floor = max([0.0, a - ED.BACK] + [t for t, k in EV.get(f, []) if k >= 0 and t < a - .05][-1:]); end = min(b, a + 16.0) + .25; w = np.ascontiguousarray(x[int(floor * SR):int(end * SR)])
         p = {'per': r['per'], 'ps': r['ps'], 'job': jb, 'true': 0, 'cut': [round(max(0.0, a - .25), 2), round(b + .25, 2)]}
-        keep = {}; _place = ED.place
-        def place(*q, **k): z = _place(*q, **k); keep[len(keep)] = z; return z   # (the letter head's own places, for where each word begins)
-        ED.place = place
-        try: g = E.begin(w, W) if len(w) >= SR else None
-        finally: ED.place = _place
+        ph, hd = [ED.place(**q) for q in E.ears(w, W)] if len(w) >= SR else (None, None); g = ED.begin(ph, hd)
         if g:
             p.update(on=round(floor + g['on'], 2), last=round(floor + g['last'], 2), first=g['first'], line=g['line'])
             if g['ok']:
                 e0 = g['last'] + .1; e1 = min(len(w) / SR, g['last'] + 1.2); st = {}
-                for (i, k), (u, v) in keep[1]['at'].items(): st[i] = min(st.get(i, 1e9), u)
+                for (i, k), (u, v) in hd['at'].items(): st[i] = min(st.get(i, 1e9), u)   # (where each word begins, on the letter head)
                 p.update(true=1, cut=[round(floor + ED.cut_before(w, SR, g['on']), 2), round(floor + (ED.quietest(w, SR, e0, e1) if e1 - e0 > .1 else e1), 2)], starts={str(i): round(floor + u, 2) for i, u in sorted(st.items())})
         fl.write(json.dumps(p, ensure_ascii=False) + '\n'); fl.flush()
         if n % 50 == 0: print(f'  {n}/{len(todo)}  [{int(time.time() - t0)} s]', flush=True)

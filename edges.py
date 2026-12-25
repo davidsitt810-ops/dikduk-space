@@ -24,6 +24,7 @@ FIRST = 0.6    # the share of the first two words' consonants on which they must
 LINE = 0.5     # ... and of the whole line's
 NEAR = 0.15    # his first letter begins this soon after the site's time, or before it: the cut takes from it, and is moved
 ROOM = 0.5     # how far before his first letter the cut may fall (at the quietest moment there)
+FAR, WORTH = 0.6, 20.0   # a cut moved by more than FAR seconds must be worth WORTH nats on the two ears together: a letter found alone, long before the line, is not its beginning
 TAIL = 1.2     # ... and how far after his last one: the site's end of a line is the next line's tap, so a clip runs into the next line's first word
 NEG = -1e30
 
@@ -82,6 +83,23 @@ def begin(ph, hd):
     return {'on': min(a for a, _ in hd['at'].values()), 'last': max(b for _, b in hd['at'].values()), 'first': round(first, 3), 'line': round(line, 3), 'end': round(end, 3),
             'ok': first >= FIRST and line >= LINE, 'okend': end >= FIRST and line >= LINE}
 
+def span(ears, x, sr, t0, t1):
+    """where a line is cut in x, a sound that holds it with room before it and runs on past its end. t0, t1: the site's times,
+       in seconds of x; ears: the phone ear's and the letter head's arguments for place(). -> what begin() says, with 'a', 'b':
+       the cut. They are t0 and t1 unless both ears agree on something better: a begins earlier when his first letter does
+       (or is within NEAR of t0: a cut there takes from it), b ends earlier when his last letter does"""
+    P = [place(**e) for e in ears]; b = begin(*P); cut = {'a': t0, 'b': t1}
+    if not b: return cut
+    cut.update({k: b[k] for k in ('on', 'last', 'first', 'line', 'end', 'ok', 'okend')})
+    if not b['ok']: return cut
+    a = min(t0, cut_before(x, sr, b['on'])) if b['on'] <= t0 + NEAR else t0
+    if t0 - a > FAR:
+        cut['gain'] = round(sum(p['score'] - place(**{**e, 'start': t0})['score'] for p, e in zip(P, ears)), 1)
+        if cut['gain'] < WORTH: return cut
+    e = min(t1, cut_after(x, sr, b['last'], t1)) if b['okend'] else t1
+    if e - a >= 1.0: cut['a'], cut['b'] = a, e   # (nothing sung is shorter than that)
+    return cut
+
 def quietest(x, sr, a, b, win=.06, hop=.01):
     """the middle of the quietest `win` seconds of x between a and b (s)"""
     w, h = int(win * sr), max(1, int(hop * sr)); i0, i1 = max(0, int(a * sr)), min(len(x), int(b * sr))
@@ -122,16 +140,19 @@ def page_ref(R):
 
 # ---------------------------------------------------------------- 2. the take
 UNDER = 18.0   # dB under the take's own singing: from there up it is singing
-HOT = 0.10     # seconds: the singing is there this soon after the start (or this late before the end)
+HOT = 0.16     # seconds: the singing is there this soon after the start (or this late before the end). A phone's own first
+               # 50 ms are empty (its encoder's), and nobody who waits for "Sing now" is this quick
+OVER = 5.0     # dB: and it stands this far over the take's own quiet (else what is heard there is the room's noise)
 
 def take_edges(x, sr):
     """does the take begin, or end, in the middle of the singing? 20 ms frames; the singing's level is their 90th
-       percentile; three in a row within UNDER dB of it are singing -> {'lead': seconds before the singing, 'tail': after
-       it, 'hot': 'start' | 'end' | 'both' | None}; None for a take under half a second"""
+       percentile, the take's own quiet their 5th; three in a row within UNDER dB of the singing are singing -> {'lead':
+       seconds before the singing, 'tail': after it, 'hot': 'start' | 'end' | 'both' | None}; None for a take under half a second"""
     f = int(sr * .02); n = len(x) // f
     if n < 25: return None
-    d = 10 * np.log10((np.asarray(x[:n * f], dtype=np.float64).reshape(n, f) ** 2).mean(1) + 1e-10)
+    d = 10 * np.log10((np.asarray(x[:n * f], dtype=np.float64).reshape(n, f) ** 2).mean(1) + 1e-10); quiet = np.percentile(d, 5)
     on = d >= np.percentile(d, 90) - UNDER; run = np.nonzero(on[:-2] & on[1:-1] & on[2:])[0]
     if not len(run): return None
-    lead, tail = float(run[0]) * .02, float(n - (run[-1] + 3)) * .02
-    return {'lead': round(lead, 2), 'tail': round(tail, 2), 'hot': {(1, 1): 'both', (1, 0): 'start', (0, 1): 'end'}.get((int(lead < HOT), int(tail < HOT)))}
+    i, j = int(run[0]), int(run[-1] + 3); lead, tail = i * .02, (n - j) * .02
+    a = lead < HOT and float(np.median(d[i:i + 8])) >= quiet + OVER; b = tail < HOT and float(np.median(d[max(0, j - 8):j])) >= quiet + OVER
+    return {'lead': round(lead, 2), 'tail': round(tail, 2), 'hot': 'both' if a and b else 'start' if a else 'end' if b else None}
