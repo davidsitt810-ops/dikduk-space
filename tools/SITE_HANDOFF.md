@@ -245,7 +245,14 @@ ears, each asked: do the words of THIS line fit this clip better than the words 
   after it.
 - This replaces the short list under v6.3 below (those 32 pizmonim were the first look).
 
-## Line times without tapping (Dec 26; `tools/autosync.py`, on the branch of v6.9)
+## v7.0 (Dec 26; not merged yet) — the hazzan's line from the ear's own times
+
+- **What a visitor notices** on a pizmon line: ▶ plays the line he is asked to sing (the site's taps play another one for about one line in 28), it ends where the line ends, and 12% more lines have a hazzan to hear.
+- **Nothing to do for the site.** The checker's server gives the times out (`/lyrics`); a page of yours that hands its own `lyrics` to `mount` goes on with the site's taps. No change in `embed.js`.
+- **If you mend times on the site**, yours win at once: the ear's string for a recording is used only while the site's is letter for letter the one it was held beside.
+- The same times, line by line and word by word and with every repeat, are what "Line times without tapping" below can give the SITE.
+
+## Line times without tapping (Dec 26; `tools/autosync.py` and `tools/site_times.json`, on the branch of v7.0)
 
 A whole recording and the pizmon's pointed words go in; the site's own `t` string comes out (`"28,0;64,1;112,2;…;849,-1"`: tenths of a second, line, `-1` nobody sings a line), and the time of every word. No server, no tapping.
 - **How right** (99 recordings it had never heard; Whisper, which had no part in it, as the judge of 24 of them): the line is there for 97 in 100 of the lines it stands behind; for the site's own taps, 89 in 100. It leaves out 5 in 100 of
@@ -254,6 +261,8 @@ A whole recording and the pizmon's pointed words go in; the site's own `t` strin
 - **What it needs**: words with vowels (`nikud.json`, line for line with `lyrics.json`), any sound file ffmpeg reads, about a sixth to a third of the recording's length on one processor core, 1.6 GB of memory (1.25 with `--half`).
 - **What it is for**: the recordings of the typed pizmonim that have no times, the main recordings whose times are late or on another line (the scan above), word-by-word lighting where there is none.
 - **What it cannot do**: a pizmon with no typed words; words that the singer adds; a choir whose voices cross.
+- **What is ready**: `tools/site_times.json`, the recordings it has gone over: for each, its new `t` (every line each time it is sung) and `w`, the beginnings of the words of each of those lines (tenths of a second; null: not sung there), and `m`, the mark (the first 8 of the
+  SHA-1) of the site's string of Dec 25 that it was held beside.
 - Nothing on the site was changed with it. Whether and where to use it is David's to say.
 
 ## v6.9 (Dec 26; not merged yet) — the vowel hint back on

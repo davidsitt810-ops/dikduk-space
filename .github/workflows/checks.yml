@@ -48,6 +48,8 @@ jobs:
         run: python -B tools/t_sungear.py
       - name: a whole recording laid over its words — the walk that finds the lines (v6.9; no models)
         run: python -B tools/t_linesync.py
+      - name: the hazzan's line from the ear's own times — the file, and how it is put in (v7.0; no models)
+        run: python -B tools/t_eartimes.py
       - name: the line score agrees in rule.py and embed.js
         run: python -B tools/t_score.py 3 20000
       - name: the measured numbers did not move (tools/rule_baseline.json)
