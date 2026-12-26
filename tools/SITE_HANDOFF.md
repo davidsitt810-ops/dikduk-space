@@ -248,7 +248,10 @@ ears, each asked: do the words of THIS line fit this clip better than the words 
 ## v7.0 (Dec 26; not merged yet) — the hazzan's line from the ear's own times
 
 - **What a visitor notices** on a pizmon line: ▶ plays the line he is asked to sing (the site's taps play another one for about one line in 28), it ends where the line ends, and 12% more lines have a hazzan to hear.
-- **Nothing to do for the site.** The checker's server gives the times out (`/lyrics`); a page of yours that hands its own `lyrics` to `mount` goes on with the site's taps. No change in `embed.js`.
+- **And the line's words light up as he sings them**, in the colour the follow-along has (class `dk-fw`, `on`). Tapping Record stops him, so that his voice is not in the take.
+- **`embed.js` changes** (a copy on the site needs copying again; loaded from jsDelivr `@main` it updates by itself once merged; `Dikduk.version` says `7.0`). No new string. An older server is not asked for what it does not have (`caps` in `/health`: `him`).
+- The times come from the checker's server (`/lyrics`); a page of yours that hands its own `lyrics` to `mount` goes on with the site's taps. `GET /him?f=<recording>&t0=<the line's beginning there>&words=<the line>` → `{"him": [0.1, 1.4, null, 2.3]}`: seconds from `t0`, null for a word that was
+  not heard; `{"him": null}` where the line has the site's own time.
 - **If you mend times on the site**, yours win at once: the ear's string for a recording is used only while the site's is letter for letter the one it was held beside.
 - The same times, line by line and word by word and with every repeat, are what "Line times without tapping" below can give the SITE.
 
@@ -261,7 +264,7 @@ A whole recording and the pizmon's pointed words go in; the site's own `t` strin
 - **What it needs**: words with vowels (`nikud.json`, line for line with `lyrics.json`), any sound file ffmpeg reads, about a sixth to a third of the recording's length on one processor core, 1.6 GB of memory (1.25 with `--half`).
 - **What it is for**: the recordings of the typed pizmonim that have no times, the main recordings whose times are late or on another line (the scan above), word-by-word lighting where there is none.
 - **What it cannot do**: a pizmon with no typed words; words that the singer adds; a choir whose voices cross.
-- **What is ready**: `tools/site_times.json`, every main recording and most of the others that have times now (718 on Dec 26; 13,488 lines, 54,711 words with a time; the site has 11,113 lines for the same recordings): for each, its new `t` (every line each time it is sung) and `w`, the beginnings of the words of each of those lines (tenths of a second; null: not sung there), and `m`, the mark (the first 8 of the
+- **What is ready**: `tools/site_times.json`, every main recording and most of the others that have times now (786 on Dec 26; 14,711 lines, 59,548 words with a time; the site has 12,077 lines for the same recordings): for each, its new `t` (every line each time it is sung) and `w`, the beginnings of the words of each of those lines (tenths of a second; null: not sung there), and `m`, the mark (the first 8 of the
   SHA-1) of the site's string of Dec 25 that it was held beside.
 - Nothing on the site was changed with it. Whether and where to use it is David's to say.
 

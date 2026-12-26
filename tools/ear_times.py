@@ -19,14 +19,14 @@ def taps(t):
         if k >= 0 and k not in out: out[k] = (a / 10, e[i + 1][0] / 10 if i + 1 < len(e) else a / 10 + 8)
     return out
 BAR = 1.5   # nats a unit: over this the ear's place is not good enough to take a tap's (§68: in the recordings where only half of each line is sung, it stretches a line over three)
-def join(R, dur, tap, L):
-    """the ear's lines and the taps -> {line: (from, to)}, the lines that keep their taps, the lines that lose them. The ear's place, where it is sure; else the tap, unless the ear is sure of another line there; else none"""
+def join(R, dur, tap, L, W=None):
+    """the ear's lines and the taps -> {line: (from, to)}, the lines that keep their taps, the lines that lose them, [[line, the tenths at which its words begin], ...] for the lines whose place is the ear's (W: the lines' words in their units). The ear's place, where it is sure; else the tap, unless the ear is sure of another line there; else none"""
     P = LS.places(R, dur, L, sure=BAR); out = {k: v[:2] for k, v in P.items()}; good = [(r['at'][0] * LS.SPF, (r['at'][1] + 1) * LS.SPF, L[r['k']]) for r in R if r['cost'] <= BAR]; kept = []; lost = []
     for k, (a, b) in tap.items():
         if k in out: continue
         if sum(max(0, min(b, y) - max(a, x)) for x, y, z in good if list(z) != list(L[k])) < .5 * (b - a): out[k] = (a, b); kept.append(k)   # (the line itself, sung there in part, is no other line)
         else: lost.append(k)
-    return out, kept, lost
+    return out, kept, lost, [[k, *(round(10 * w[0]) if w else None for w in LS.words(R[v[3]], W[k]))] for k, v in sorted(P.items())] if W else []
 def string(out):
     """-> the site's format: a line's event, and -1 where it ends before the next begins. Two lines of the same words have one place: the second goes to the end of the string (the pages read an event and the one after it, in the string's own order)"""
     I = []; late = []; e = []
@@ -50,9 +50,9 @@ if __name__ == '__main__':
             lp = LS.hear(ear, AS.sound(w))
             if q: os.makedirs(a.cache, exist_ok=True); np.savez(q + '.part.npz', lp=lp.astype(np.float16)); os.replace(q + '.part.npz', q)
         else: c['not here'] += 1; continue
-        L = [N.line(p, k) for k in range(len(N.s[p]))]; V = [SE.units_of(parse_verse(clean_verse(s)), s2i) if s else ([], []) for s in L]; U = [y for y, _ in V]; R = LS.track(lp, U, [w for _, w in V]); tap = taps(S[p]['t'][f]); out, kept, lost = join(R, len(lp) * LS.SPF, tap, U)
+        L = [N.line(p, k) for k in range(len(N.s[p]))]; V = [SE.units_of(parse_verse(clean_verse(s)), s2i) if s else ([], []) for s in L]; U = [y for y, _ in V]; R = LS.track(lp, U, [w for _, w in V]); tap = taps(S[p]['t'][f]); out, kept, lost, him = join(R, len(lp) * LS.SPF, tap, U, [w for _, w in V])
         if a.site: q = AS.laid(R, V, len(lp) * LS.SPF); H.setdefault(p, {})[f] = {'m': ET.mark(S[p]['t'][f]), 't': q['t'], 'w': [[round(10 * z[0]) if z else None for z in l['words']] for l in q['lines'] if l['sure']]}
-        O.setdefault(p, {})[f] = [ET.mark(S[p]['t'][f]), string(out)]; c['recordings'] += 1; c['lines tapped'] += len(tap); c['lines now'] += len(out); c['new'] += len(out.keys() - tap.keys()); c['keep their tap'] += len(kept); c['left out'] += len(lost)
+        O.setdefault(p, {})[f] = [ET.mark(S[p]['t'][f]), string(out), him]; c['recordings'] += 1; c['lines tapped'] += len(tap); c['lines now'] += len(out); c['new'] += len(out.keys() - tap.keys()); c['keep their tap'] += len(kept); c['left out'] += len(lost)
         if n % 50 == 0: print(f'  {n}/{len(J)} [{int(time.time() - t0)} s]', flush=True)
     if a.part: print('heard; now once without --part, to write the file', c)
     else: json.dump({'v': 1, 'made': 'tools/ear_times.py', 's': O}, open(a.out, 'w', encoding='utf-8'), ensure_ascii=False, separators=(',', ':')); print(c, '->', a.out, os.path.getsize(a.out) // 1024, 'KB')

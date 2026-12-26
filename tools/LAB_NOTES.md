@@ -4226,5 +4226,8 @@ take: §64); with a word cut out, 41 and 40 of 60 told, 2 and 2 ticked. Since v6
 
 **The first check of a line** makes the hazzan's analysis anew, once a line (its times are another's): the seconds that every line's first check takes.
 
+**His words light up.** The same walk knows when each word begins, so the file carries that too, and `/him` hands it to the page when a line is picked (2 ms, no model): 1,720 of 1,854 lines of 120 main recordings have it, every one in order and inside its line. While he sings, the words turn gold one after another; when he is done
+the line is as it was (`tools/t_him_ui.py`, both pages). How well it fits is §66's word times: good enough to follow, not checked by a person. On the way: nothing had ever stopped the hazzan when the student tapped Record. A student who did not wait had him in his take. Now Record stops him.
+
 **Held against the pages and the real server.** Both pages opened on every line of five pizmonim (248 openings; two lines of the same words among them, and lines with no hazzan): the place they ask the server for is the file's, every time. The server itself, in its full format, on eight takes with
 the places its own `/lyrics` gives: 31 of 31 words ticked; with a word cut out, 6 of 8 told and none ticked.

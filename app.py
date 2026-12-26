@@ -1029,8 +1029,8 @@ def health():
             # pushes, so after a restart /hazzan would not have them); the v5.1 embed hides both when false.
             # (v6.5.2) 'caps': what this server can do beyond v6.5.1, for the pages to test instead of the version (the live
             # 5.5 and 6.4 servers have none of these, and a version gate would have sent them what they cannot read)
-            # (v6.6) 'vowel_hint': a check that asks (hint=1) gets `vowel_hint` (or `vowel_hint_off`: why not) on a sung line
-            'caps': ['meta_header', 'review_delete', 'hazzan_key', 'review_token_header'] + (['vowel_hint'] if HINT is not None else []),
+            # (v6.6) 'vowel_hint': a check that asks (hint=1) gets `vowel_hint` (or `vowel_hint_off`: why not) on a sung line; (v7.0) 'him': /him says when the hazzan sings each word of a line
+            'caps': ['meta_header', 'review_delete', 'hazzan_key', 'review_token_header'] + (['vowel_hint'] if HINT is not None else []) + (['him'] if EAR_TIMES else []),
             'letters': sorted(LT.BY_C), 'follow': True, 'reviews': DURABLE_DISK, 'sung_vowels': SUNG_VOWELS, 'sung_hint': hint_state(), 'ear_times': {'recordings': len(EAR_TIMES), 'used': EAR_USED}, 'ears': {'whisper': WH.state(), 'letter_head': HEAD is not None, 'vowel_head': FULL is not None, 'sung_ear': SEAR.tag if SEAR is not None else {'why': SEAR_WHY}, 'student': STU is not None, 'fine_tuned': FT is not None, 'classifier_v2': bool(CLF2), 'tehillim_lyrics': len(TEHILLIM_LYR), 'tehillim_audio': os.path.isdir(TEHILLIM_DIR) and len(os.listdir(TEHILLIM_DIR)) or (TEHILLIM_BASE or 0),
                      'tehillim_perakim': sorted(int(m.group(1)) for m in (re.match(r'tehillim-(\d{3})\.mp3$', f) for f in (os.listdir(TEHILLIM_DIR) if os.path.isdir(TEHILLIM_DIR) else [])) if m)}}
 
@@ -1040,7 +1040,7 @@ def info():
 
 _LYR = {'t': 0, 'data': None}
 # (v7.0) where the ear found each line in the archive's recordings, for the pages and the drill in place of the site's taps (eartimes.py). DK_EAR_TIMES=off: the site's own times, as before
-EAR_TIMES = {}; EAR_USED = 0
+EAR_TIMES = {}; EAR_USED = 0; EAR_HIM = {}
 if os.environ.get('DK_EAR_TIMES', '').strip().lower() not in ('off', '0', 'no'):
     try: EAR_TIMES = EART.load(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'ear_times.json'))
     except Exception as e: print('ear_times.json:', type(e).__name__, str(e)[:120], '- the site\'s own times are used', flush=True)
@@ -1198,15 +1198,15 @@ def tehillim_audio(fname: str):
 def lyrics():
     """the site's lyrics.json (445 pizmonim: lines, and for each recording the line start times), passed through with
        CORS so a page on another origin can read it; refreshed once an hour. (v7.0) The recordings' line times are the ear's where it has them (eartimes.py)"""
-    global EAR_USED
+    global EAR_USED, EAR_HIM
     if _LYR['data'] is None or time.time() - _LYR['t'] > 3600:
         try:
             r = requests.get(LYRICS_URL, headers=UA, timeout=60)
             r.raise_for_status()
             d = r.json()
             if EAR_TIMES:
-                try: d, EAR_USED = EART.put(d, EAR_TIMES)
-                except Exception as e: EAR_USED = 0; print('the ear\'s times could not be put in:', type(e).__name__, str(e)[:120], flush=True)
+                try: EAR_HIM = EART.him(d, EAR_TIMES); d, EAR_USED = EART.put(d, EAR_TIMES)
+                except Exception as e: EAR_USED = 0; EAR_HIM = {}; print('the ear\'s times could not be put in:', type(e).__name__, str(e)[:120], flush=True)
             _LYR['data'] = d; _LYR['t'] = time.time()
         except Exception as e:
             # try the site again in five minutes, not on every request (each try can wait a minute) — in half a minute
@@ -1602,6 +1602,13 @@ async def ref(f: str, words: str, t0: float = 0, t1: float = 0, emb: int = 0, ni
     except Exception as e:
         return JSONResponse({'err': str(e)[:300]}, status_code=502)
     finally: REFN[0] -= 1
+
+@app.get('/him')
+def him(f: str, t0: float, words: str = ''):
+    """(v7.0) when the hazzan sings each word of the line that begins at t0 (seconds) in recording f: seconds from t0, null for a word that was not heard — as the ear that found the line heard it (eartimes.py); None where the line's time
+       is the site's own. words: the line, to be sure that it is the one that is meant. No model is run"""
+    lyrics(); w = EAR_HIM.get((f, round(10 * t0))) if 0 <= t0 < 1e5 else None
+    return {'him': [None if x is None else round(x / 10 - t0, 1) for x in w] if w and len(words.split()) in (0, len(w)) else None}
 
 DRILL_DIR = os.path.join(KEEP_DIR, 'drill'); os.makedirs(DRILL_DIR, exist_ok=True)   # beside the booth's takes (/data when the Space has it)
 

@@ -519,13 +519,15 @@ Settings (environment variables) new in v6.5.2, beside `DK_KEY`, `DK_PUBLIC`, `D
 v7.0 (Dec 26; branch `v70`, on top of v6.9): **the hazzan's line is cut where the ear found it, not where somebody tapped** (LAB_NOTES §68; `eartimes.py`, `ear_times.json`). The site's line times are taps: for one
 line in 28 ▶ played a place where the hazzan sings something else, and one line in nine that he sings had no tap at all.
 
-- The ear that v6.8 brought went over the recordings that have times (all 445 main ones and 273 others so far; `linesync.py`: the whole recording laid over the pizmon's words, nobody tapping) and wrote down one place for each line. `/lyrics` gives these
+- The ear that v6.8 brought went over the recordings that have times (all 445 main ones and 341 others so far; `linesync.py`: the whole recording laid over the pizmon's words, nobody tapping) and wrote down one place for each line. `/lyrics` gives these
   times to the pages in the site's own format, and only while the site's own are still the ones they were held beside: whatever is mended on the site wins. Nothing of the site is changed; `DK_EAR_TIMES=off`: the taps, as before.
 - **On forty main recordings, with Whisper as the judge:** of the 248 lines whose place moved, the line was there for 92% and is there for all but one; of 117 lines that had no tap, 116 are there. 12% more lines have a hazzan to hear
   (6,789 of 9,492 in the main recordings; 6,063 before).
+- **The line's words light up as he sings them**, when ▶ is tapped, on both pages (`GET /him`: when each word of a line begins, from the ear that found the line; no model is run). Nine main lines in ten have it. A line with the site's own time plays as before.
+- Tapping Record stops the hazzan: until now he could go on singing into the student's take.
 - The marks do not move (60 takes whose hazzan's line moved: 188 and 187 of 197 words ticked). The first check of each line analyses him anew, once.
 - The walk itself follows half a line sung again, and a refrain that is written in every line and sung once (`tools/autosync.py`, `tools/one_ear.py`).
-- Tests: `tools/t_eartimes.py` (the file that is shipped, and how it is put in), `tools/t_linesync.py`.
+- Tests: `tools/t_eartimes.py` (the file that is shipped, and how it is put in), `tools/t_linesync.py`; `tools/t_him_ui.py` (both pages in a browser: the words, his end, an older server, the Record button).
 
 v6.9 (Dec 26; branch `v69`, on top of v6.8): **the vowel hint back on, with the sung ear in it** (LAB_NOTES §65). Vowel notes on sung lines went off in v6.5 because three of four
 were wrong; since v6.6 the lab page has shown at most ONE soft hint a take ("One vowel to listen for in ⟨word⟩: the hazzan sings “oh” there, and yours sounded more like “ah”").

@@ -9,9 +9,9 @@ import hashlib, json
 def mark(t): return hashlib.sha1(t.encode('utf-8')).hexdigest()[:8]
 
 def load(path):
-    """{"v": 1, "s": {pid: {recording: [mark, "tenths of a second,line;..."]}}} -> {(pid, recording): (mark, string)}"""
+    """{"v": 1, "s": {pid: {recording: [mark, "tenths of a second,line;...", [[line, the tenths at which its words begin, or null], ...]]}}} -> {(pid, recording): (mark, string, words)}"""
     with open(path, encoding='utf-8') as f: E = json.load(f)
-    return {(str(p), r): (v[0], v[1]) for p, R in E['s'].items() for r, v in R.items()}
+    return {(str(p), r): (v[0], v[1], v[2] if len(v) > 2 else []) for p, R in E['s'].items() for r, v in R.items()}
 
 def put(data, E):
     """data: the site's lyrics.json; E: load()'s -> (the same with the ear's times in it, how many recordings have them). What came from the site is not touched."""
@@ -22,3 +22,17 @@ def put(data, E):
         new = {r: E[(pid, r)][1] for r, old in t.items() if (pid, r) in E and isinstance(old, str) and E[(pid, r)][1] and mark(old) == E[(pid, r)][0]}
         if new: S[pid] = {**s, 't': {**t, **new}}; n += len(new)
     return {**data, 's': S}, n
+
+def him(data, E):
+    """data: the site's lyrics.json as it came -> {(recording, the tenth at which a line begins): [the tenths at which its words begin, null for one that was not heard]}, for the recordings whose times put() gives: so that a line's words can light up as he sings them"""
+    out = {}; S = data.get('s') or {}
+    for (p, r), (m, t, words) in E.items():
+        old = ((S.get(p) or {}).get('t') or {}).get(r) if isinstance(S.get(p), dict) else None
+        if not isinstance(old, str) or mark(old) != m: continue
+        at = {}
+        for x in t.split(';'):
+            a, _, k = x.partition(',')
+            if k and k != '-1': at.setdefault(int(k), int(a))
+        for k, *w in words:
+            if k in at: out[(r, at[k])] = w
+    return out

@@ -321,7 +321,7 @@ function mount(root, opts) {
  const hiTh = (w, cls) => esc(w).replace(/[עח]/g, c => `<span class="dk-th${cls ? ' ' + cls(c) : ''}">${c}</span>`);
  /* the throat letters as above, and the letters a shva note is about (sv: their letter indices) underlined */
  const hiW = (w, cls, sv) => { if (!sv || !sv.size) return hiTh(w, cls); let k = -1; return [...String(w)].map(c => { if (/[א-ת]/.test(c)) k++; if (/[א-ת]/.test(c) && sv.has(k)) return `<span class="dk-sv">${esc(c)}</span>`; return /[עח]/.test(c) ? `<span class="dk-th${cls ? ' ' + cls(c) : ''}">${c}</span>` : esc(c); }).join(''); };
- function pickLine(l) { LINE = l; TAKE = null; RESULT = null; prefetchRef(l); $('lines').querySelectorAll('.dk-ln').forEach(b => b.classList.toggle('on', +b.dataset.k === l.k));
+ function pickLine(l) { LINE = l; TAKE = null; RESULT = null; prefetchRef(l); askHim(l); $('lines').querySelectorAll('.dk-ln').forEach(b => b.classList.toggle('on', +b.dataset.k === l.k));
   fold('s2', esc(fmt(S.lineN, {k: l.k + 1})) + ' · ' + he(l.text)); $('lineWords').innerHTML = hiTh(l.text); $('hearLine').disabled = l.t0 == null; $('takeRow').hidden = true; if (canRec) $('recBtn').hidden = false;
   $('recNote').textContent = l.t0 == null ? S.noTime : S.recNote; openStep('s3'); scrollTo('s3'); }
  /* ----- the hazzan ----- */
@@ -330,7 +330,16 @@ function mount(root, opts) {
  function playHim(t0, t1) { if (!REC || t0 == null) return; const src = himSrc(REC); if (!HIM || HIM.dataset.src !== src) { HIM = new Audio(src); HIM.dataset.src = src; HIM.preload = 'auto'; }
   HIM.pause(); const stop = () => { if (HIM.currentTime >= t1 - .02) { HIM.pause(); HIM.removeEventListener('timeupdate', stop); } }; HIM.currentTime = Math.max(0, t0); HIM.addEventListener('timeupdate', stop); HIM.play().catch(() => {}); }
  function fromOf(l) { return l.from != null ? l.from : l.t0; } function tillOf(l) { return l.till != null ? l.till : l.t1; }   /* (v6.7) his line from where he begins it to where he ends it, once the server has listened (prefetchRef) */
- $('hearLine').onclick = () => LINE && playHim(fromOf(LINE), tillOf(LINE));
+ /* (v7.0) the line's words light up as he sings them. askHim gets their times when the line is picked, from the ear that found the line in his recording (server: /him, eartimes.py; an older server has none), and
+    lightHim follows his recording while it plays; when he is done, or stopped, the line is as it was */
+ let HTK = 0;
+ function askHim(l) { if (!REC || l.t0 == null || l.him !== undefined || !(SRV && Array.isArray(SRV.caps) && SRV.caps.includes('him'))) return; l.him = null;
+  fetch(url('/him?' + new URLSearchParams({f: REC, t0: l.t0, words: l.text}))).then(r => r.ok ? r.json() : null).then(j => { if (j && Array.isArray(j.him)) l.him = j.him; }).catch(() => { delete l.him; }); }
+ function lightHim() { cancelAnimationFrame(HTK); const l = LINE, w = String(l.text).trim().split(/\s+/); let was = 0;
+  const tick = () => { if (LINE !== l) return; if (!HIM || HIM.paused) { if (was) $('lineWords').innerHTML = hiTh(l.text); return; }
+   if (l.him && l.him.length === w.length) { const t = HIM.currentTime - l.t0 + .05; let n = 0; l.him.forEach((s, i) => { if (s != null && s <= t) n = i + 1; }); if (n !== was) { was = n; $('lineWords').innerHTML = w.map((x, i) => `<span class="dk-fw${i < n ? ' on' : ''}">${hiTh(x)}</span>`).join(' '); } }
+   HTK = requestAnimationFrame(tick); }; tick(); }
+ $('hearLine').onclick = () => { if (!LINE) return; playHim(fromOf(LINE), tillOf(LINE)); lightHim(); };
  /* ----- the take ----- */
  /* RBUSY: from the tap until onstop, so a second tap while the mic opens cannot start a second recorder; each take has its own
     chunks (ch) and stream (st) — CH only points at the current take's chunks, for the follow-along */
@@ -340,7 +349,7 @@ function mount(root, opts) {
  /* (v6.7) a first word sung before the microphone was open, or a last one under the tap on Stop, is not in the recording: the page says when to sing
     (the recorder's own start event), and Stop keeps listening TAIL ms more */
  const TAIL = 350;
- $('recBtn').onclick = async () => { if (MR && MR.state === 'recording') { const m = MR; if (m.ending) return; m.ending = true; setTimeout(() => { if (m.state === 'recording') m.stop(); }, TAIL); return; } if (RBUSY) return; RBUSY = true; let st = null;
+ $('recBtn').onclick = async () => { if (MR && MR.state === 'recording') { const m = MR; if (m.ending) return; m.ending = true; setTimeout(() => { if (m.state === 'recording') m.stop(); }, TAIL); return; } if (RBUSY) return; RBUSY = true; if (HIM) HIM.pause(); let st = null;   // (v7.0: his voice is not to be in the take)
   $('recBtn').textContent = S.wait; $('recNote').textContent = S.opening;
   try { st = await navigator.mediaDevices.getUserMedia({audio: {echoCancellation: false, noiseSuppression: false, autoGainControl: false}});
    const mt = ['audio/mp4', 'audio/webm;codecs=opus', 'audio/webm', ''].find(t => !t || MediaRecorder.isTypeSupported(t)), ch = []; const mr = new MediaRecorder(st, mt ? {mimeType: mt} : undefined); MR = mr; CH = ch; mr.ondataavailable = e => { if (e.data.size) ch.push(e.data); };
@@ -586,7 +595,7 @@ function mount(root, opts) {
  health();
  return {open: id => { LY ? openP(id) : null; }, get result() { return RESULT; }};
 }
-window.Dikduk = Object.assign(window.Dikduk || {}, {mount, strings: (window.Dikduk && window.Dikduk.strings) || {}, version: '6.9'});
+window.Dikduk = Object.assign(window.Dikduk || {}, {mount, strings: (window.Dikduk && window.Dikduk.strings) || {}, version: '7.0'});
 function auto() { document.querySelectorAll('[data-dikduk]').forEach(el => { if (el.dataset.dkMounted) return; el.dataset.dkMounted = '1'; mount(el, {api: el.dataset.api, pz: el.dataset.pz, th: el.dataset.th, line: el.dataset.line, rec: el.dataset.rec, archive: el.dataset.archive, strict: el.dataset.strict, letters: el.dataset.letters, follow: el.dataset.follow, notes: el.dataset.notes, hint: el.dataset.hint}); }); }   // data-api may hold several servers, space-separated
 if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', auto); else auto();
 })();
