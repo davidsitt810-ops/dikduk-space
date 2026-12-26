@@ -3852,3 +3852,103 @@ and singers, so no number of theirs on it is honest; the honest numbers are the 
 
 *(Dec 22, morning: David — "Merge". `v661` fast-forwarded into `main`. Live on the Mac once `mac/update.sh` runs there
 (it was still on 6.52 that morning: one run brings v6.6 and v6.61 together), on the Space at its next Factory rebuild.)*
+
+## 63. A read of the whole project, and v6.62: the pages mended first (Dec 25 and 26)
+
+David asked for the whole project to be read once more. Every file was read, the pages and the server were tried on
+this bench (the v6.5.2 that runs today, and v6.61), and each finding was given to somebody else to disprove. **103
+faults stood; 61 of them can reach a singer today, 5 are serious.** The list, with what was seen for each, is a page of
+David's, not a file here. The 59 that sit in the pages are mended in v6.62; `app.py` is untouched, so they need no
+update of the Mac or the Space. What is left is below.
+
+**Three things were measured before they were written.**
+
+*A note under a word it could not hear* (grey). On 152 right takes with 656 vowel mistakes planted in the nikud, the
+page tells 494; 32 of those stand on a grey word (6.5%, one in 15). On the words left alone there are false notes on 32
+of 773 ticked words and on 6 of 54 grey ones; and in the takes with a word skipped, swapped or replaced, 32 notes stand on
+grey words, every one of them on a word that was not said. So such a note is a guess: it stays, because one told mistake
+in 15 is there, and it now begins "I could not hear this word well, so I may be wrong". Nothing in the marks or the score
+moved.
+
+*Another line of the same text.* The server has long sent the line that fits the take best (`take.rival`), and the page
+used it only to say "this does not sound like this line". It now names the line where the rival gains .03 or more, comes
+within .05 of the best any text could do, and is itself heard (letter head .3). On this bench's stored answers it spoke
+on none of 776 right takes; on wrong lines it spoke for 4 of 5 sung ones, 3 of 4 neighbouring pesukim, 4 of 15 twin
+pesukim and 2 of 10 lines much like each other. It is a sentence only: no mark changes. A take whose words all came
+through is told so too (a twin pasuk used to be praised "as the hazzan sings it").
+
+*The doubtful hazzan clips* (§49: 343 of the 6,063 lines have a main-recording clip that is another line, or under 1.5
+seconds: 145 surely, 137 less surely, 61 only too short). Nobody has been through that list by ear, so nothing was
+corrected: the pages leave such a clip alone. In all recordings 803 clips, 233 pizmonim (`tools/doubt_list.py`). There is
+no ▶, the check goes without him (`ref`, `t0` and `t1` are not sent), and the page says so. For 178 of the 343 another
+recording has the line, and the page names it; 85 have only the one recording. All 803 still match today's line times:
+the list is of the site as it is. When a time is mended there, its entry stops matching and the line is back.
+
+**Nine readings.** Five readers who had not written the change went over it, and others tested what they claimed: 54
+points, 52 held up. 23 of the 52 had come with the change itself; the worst dropped a running recording without a word
+when a slow answer arrived, or, in a widget mounted twice on one element, checked the singing against another pizmon's
+line. Four fresh readers then read only
+the mending of those 52: 28 more faults, 13 of them brought in by the mending, each run before and after. The worst: a
+checker mounted again while the visitor's Open still waited for the words opened the old text inside the new one, and
+another line was judged. (Each mount now keeps its own parts, `EL`, and cannot reach the next one's.) Three more read only
+the mending of those 28: 16 faults, smaller ones, 12 of them brought in by it. The first tap on Start was lost after
+another name was typed, because the last person's results closed under the finger and the page got shorter; the hazzan's
+list was drawn anew after a Send, so the cards moved and a name being typed was wiped; the widget's `open(id)` threw away
+a recording that had been begun meanwhile. All 16 were tried before and after. Two more read only the last
+60 changed lines: 10 faults, 7 of them from those very lines, and the worst of them lost a half-written answer of the hazzan's
+when a tap on "Show 1 new question" drew the list anew and somebody else had answered that question meanwhile. Five of the
+10 had one cause, so that list is now only added to and never drawn again: less code, not more.
+
+A fifth reading, of those lines alone: 8 faults, all 8 brought in by them. The hazzan's list trusted what it had last
+heard, so a question answered or removed elsewhere was offered as open; and the widget began the 1.1 MB of words again
+every 12 s, so that on a weak line the downloads shared it and none of them ended. A sixth: 5, of which 4 new. The worst:
+when a Remove failed, the new question slid under the finger, and the same tap again removed that one. A seventh: 6, of
+which 3 new. Two were older than this version: on a slow line a second tap on Remove took the next question away unread,
+and words added to an answer while it was being sent were lost. An eighth: 3 small ones, 2 new: a box that was locked
+looked open. A ninth, of the last eight lines: nothing that they had broken, and two small remainders, which
+are left because a cure would be more code than they are worth: when two Removes overlap, the next tap on Remove can be
+ignored for a second; and at a computer a space typed just after the answer has gone through still scrolls the page.
+
+In all 130 faults, and **73 of them had come with the change or with its own mending**. Three small ones are left: those
+two, and one that was there before: words that stall while a page opens, when nobody taps Open again, wait for the
+browser's own time limit.
+
+What helped from the fifth on was not only reading but **tests in random order**: more than 30,000 orders of what can happen
+on the hazzan's list, and some 200 of opening a text in the widget. They found two faults in the mends before anybody had
+read them: two lists that crossed on the way told a hazzan that a question had been removed, and a message that went away
+between the finger and the click cost the tap on Record in Safari's engine. `tools/t_hazzan_ui.py` is what stays of them. A
+reader showed that its first form passed on pages broken in ways it claims to watch, so it was tried on 28 copies of the page
+with one planted fault each: it tells every one. A test that has never been seen to fail proves little.
+
+So: a mending is a change like any other. Have it read by somebody who did not write it, until a reading finds nothing that
+it brought; when the same place comes back a second time, take the cause away instead of mending the case; and where the
+order of events matters, let a test shuffle it, for no reader thinks of all of them.
+
+**A rule of Safari's engine, learned that way.** A click whose button gets a new text node between the press and the
+release is dropped (Chrome's engine clicks all the same). The booth's name box did that when it lost the focus to the tap
+on Start. And Stop's running clock did it five times a second on every page, the live ones too: with a mouse in that engine
+Stop answered the first click 5 or 6 times in 12, now 12 in 12. (A finger's tap sends press and release together, so a
+clock cannot come between them; a `change` or `blur` handler can.) So a running label, and a handler that can run during a
+tap, changes a label with `relabel(el, text)`, which writes into the piece of text that stands there. (Chrome's page
+translation wraps every text in `<font><font>`, and Chrome sends no click when the pressed `<font>` itself is gone: so
+`relabel` writes into the innermost piece, whatever stands around it.) For the same reason nothing above a button may close or
+grow while a finger is on it.
+
+**Tried.** The project's own checks (14, no models) and its browser tests against this branch's server; every changed
+path in Chromium with a microphone that plays a file, and the same in Safari's engine with a stand-in for the microphone
+(WebKit on Linux has none); the pages of this version against the v6.5.2 server; 1,540 drawings of stored real answers on both pages,
+before and after. Sound was measured, not only looked at: what plays, from where, for how long, and that never two voices
+sound at once or while the microphone is open. In Safari's engine the first tap on the hazzan now and then still sounds up
+to .2 seconds of the start of the file before the place is set again; before, it played on from there. **Not tried: a real
+iPhone.**
+
+**Left for the server** (the next version; each of these can be met today): a line begun again, or a recording that runs
+into the next one, gets false vowel notes on words read well; a similar word passes as right; stopping half-way, doubled
+words and two skipped words are told badly; an error page can be kept as a hazzan's recording; a few pesukim are held to
+slightly wrong vowels (39:3–4 and 150:5 also run into the next pasuk's sound); of two hazzanim who answer one question the later one
+replaces the first; the words, times and vowels are read from
+the site's preview address (**this one first, before any line time is corrected on the site**); learned voices lose
+unfinished work at a restart; and tighter limits on odd or oversized uploads. **Left in the guides and scripts**: an
+update that puts the last good version back when it fails, a check that really starts the server, a watch that reads
+everything `/health` reports, and several sentences that are out of date. **For David**: one line of credits on the pages,
+the doubtful clips by ear, and whether `~/dikduk/cache` (the booth's recordings) is in the Mac's Time Machine.

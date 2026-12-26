@@ -6,7 +6,7 @@
    Options: api (the checker server — or several, an array or a space-separated string: the first one is used when its
    /health answers within 1.5 s (another one only after that, or once the first has failed), so a fast home server can come first and the Space second as the fallback; if a check cannot reach
    the chosen one, the others are asked once more), pz | th (pizmon id | Tehillim perek), line (1-based), rec (hazzan recording file),
-   lyrics (the site's lyrics object or a URL — saves a fetch), archive (base URL of the archive mp3s), follow (true: words light up while recording, even on a slow server; false: never; default: on a fast server),
+   lyrics (the site's lyrics object or a URL — saves a fetch), archive (base URL of the archive mp3s), follow (true: words light up while recording, on any line and even on a slow server; false: never; default: on a fast server, on Tehillim),
    notes ('words' | 'letters' | 'all': which notes show at first), strict (1/true/on/yes: start with the
    strict check on — data-strict="1"; the person can switch it under the result, and their own last choice wins over this), letters (where the "practice ע ›" links
    go: a URL — default the server's /letters page — or false for no links; data-letters), onResult(result, {pid, line, rec, strict}).
@@ -20,30 +20,31 @@
 'use strict';
 const CSS = `
 .dk{--bg:var(--dk-bg,#2A1317);--panel:var(--dk-panel,#3A1C22);--line:var(--dk-line,#5A3038);--fg:var(--dk-fg,#F3E6CF);--mute:var(--dk-mute,#C9AE96);--gold:var(--dk-accent,#D8B060);--good:var(--dk-good,#9BD3A0);--warn:var(--dk-warn,#F2C230);--bad:var(--dk-bad,#EF7B6E);--ink:var(--dk-ink,#2A1317);--he:var(--dk-he,inherit);--ui:var(--dk-ui,inherit);
- color:var(--fg);font-family:var(--ui);font-size:16px;line-height:1.45;display:flex;flex-direction:column;gap:12px;max-width:560px;box-sizing:border-box}
+ color:var(--fg);background:var(--bg);box-shadow:12px 0 0 var(--bg),-12px 0 0 var(--bg);padding-top:12px;padding-bottom:12px;font-family:var(--ui);font-size:16px;line-height:1.45;display:flex;flex-direction:column;gap:12px;max-width:560px;box-sizing:border-box}
 .dk *{box-sizing:border-box}
 .dk .dk-top{display:flex;align-items:flex-start;justify-content:space-between;gap:12px}
 .dk .dk-lede{margin:0;color:var(--mute);font-size:14px;max-width:34ch}
 .dk .dk-pill{flex:none;font-size:12px;padding:4px 10px;border-radius:999px;border:1px solid var(--line);color:var(--mute);white-space:nowrap}
 .dk .dk-pill.ok{border-color:var(--good);color:var(--good)}.dk .dk-pill.bad{border-color:var(--bad);color:var(--bad)}.dk .dk-pill.wait{border-color:var(--warn);color:var(--warn)}
 .dk .dk-err{color:var(--bad);font-size:14px;margin:0;padding:10px 12px;border:1px solid var(--bad);border-radius:10px}.dk .dk-err:empty{display:none}
+.dk .dk-vh{position:absolute;width:1px;height:1px;opacity:0;overflow:hidden;margin:0;padding:0}.dk .dk-up{position:relative}.dk .dk-up:focus-within .dk-link{outline:2px solid var(--gold);outline-offset:2px}
 .dk .dk-step{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:14px}
 .dk [hidden]{display:none!important}
-.dk h3{font:600 19px/1.25 var(--ui);margin:0 0 12px;display:flex;align-items:center;gap:10px;color:var(--fg)}
-.dk h4{font:500 14px/1.3 var(--ui);color:var(--mute);margin:14px 0 6px}
-.dk .dk-n{flex:none;width:26px;height:26px;border-radius:50%;background:var(--gold);color:var(--ink);font:700 14px/26px var(--ui);text-align:center}
+.dk h3{font-family:var(--ui);font-weight:600;font-size:19px;line-height:1.25;margin:0 0 12px;display:flex;align-items:center;gap:10px;color:var(--fg)}
+.dk h4{font-family:var(--ui);font-weight:500;font-size:14px;line-height:1.3;color:var(--mute);margin:14px 0 6px}
+.dk .dk-n{flex:none;width:26px;height:26px;border-radius:50%;background:var(--gold);color:var(--ink);font-family:var(--ui);font-weight:700;font-size:14px;line-height:26px;text-align:center}
 .dk .dk-sum{display:flex;align-items:center;gap:10px;font-size:15px;color:var(--mute)}
 .dk .dk-sum .dk-n{background:transparent;color:var(--gold);border:1px solid var(--gold);line-height:24px}
-.dk .dk-sum .dk-txt{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--fg)}
+.dk .dk-sum .dk-txt{flex:1;min-width:0;display:flex;gap:.3em;overflow:hidden;white-space:nowrap;color:var(--fg)}.dk .dk-sum .dk-txt .dk-he{flex:0 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis}
 .dk .dk-he{font-family:var(--he);direction:rtl;unicode-bidi:isolate}
-.dk .dk-link{font:500 14px var(--ui);color:var(--gold);background:none;border:0;padding:4px 2px;cursor:pointer;text-decoration:underline;text-underline-offset:3px}
+.dk .dk-link{font-family:var(--ui);font-weight:500;font-size:14px;line-height:normal;color:var(--gold);background:none;border:0;padding:4px 2px;cursor:pointer;text-decoration:underline;text-underline-offset:3px}
 .dk .dk-row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
 .dk .dk-hint{font-size:13px;color:var(--mute);margin:8px 0 0}
 .dk input[type=text],.dk select{font:inherit;color:var(--fg);background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:11px 12px;min-width:0;min-height:46px}
 .dk .dk-seg{display:flex;border:1px solid var(--line);border-radius:999px;padding:3px;margin-bottom:10px}
-.dk .dk-seg button{flex:1;font:500 15px var(--ui);color:var(--mute);background:transparent;border:0;border-radius:999px;padding:9px 10px;cursor:pointer}
+.dk .dk-seg button{flex:1;font-family:var(--ui);font-weight:500;font-size:15px;line-height:normal;color:var(--mute);background:transparent;border:0;border-radius:999px;padding:9px 10px;cursor:pointer}
 .dk .dk-seg button.on{background:var(--gold);color:var(--ink);font-weight:700}
-.dk .dk-btn{font:500 15px var(--ui);color:var(--fg);background:transparent;border:1px solid var(--line);border-radius:999px;padding:10px 16px;min-height:44px;cursor:pointer}
+.dk .dk-btn{font-family:var(--ui);font-weight:500;font-size:15px;line-height:normal;color:var(--fg);background:transparent;border:1px solid var(--line);border-radius:999px;padding:10px 16px;min-height:44px;cursor:pointer}
 .dk .dk-btn:hover{border-color:var(--gold)}.dk .dk-btn:focus-visible,.dk .dk-ln:focus-visible,.dk .dk-w:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
 .dk .dk-btn.gold{background:var(--gold);color:var(--ink);border-color:var(--gold);font-weight:700}
 .dk .dk-btn.rec{background:var(--bad);color:#fff;border-color:var(--bad);font-weight:700;font-size:17px;min-height:54px}
@@ -92,7 +93,7 @@ const CSS = `
 `;
 const T = {   /* every piece of text, so a site can translate or reword (Dikduk.strings) */
  lede: 'Pick a line, hear the hazzan, sing it, and see word by word how it went.', ready: 'Ready', waking: 'Waking the server…', down: 'Server not reachable',
- downMsg: 'The server did not answer. It may be waking up — try again in a minute.', s1: 'What will you sing?', pz: 'A pizmon', th: 'Tehillim',
+ downMsg: 'The server did not answer. It may be waking up: the checker keeps trying.', s1: 'What will you sing?', pz: 'A pizmon', th: 'Tehillim',
  pzPh: 'Pizmon number, e.g. 200', thPh: 'Perek number, e.g. 23', open: 'Open', pzHint: 'You can also type a few words of the pizmon.',
  thHint: 'Perakim with Rabbi Alouf’s recording to compare with: {list}. Other perakim are checked against the nikud only.', change: 'Change',
  s2: 'Pick a line', hearHint: '▶ plays the hazzan’s recording of that line.', comparedWith: 'Compared with', main: '(main)',
@@ -100,23 +101,27 @@ const T = {   /* every piece of text, so a site can translate or reword (Dikduk.
  noRec: 'No synced recording of this pizmon: the words are checked on their own.', comparedOne: 'Compared with the recording {rec}.',
  s3: 'Sing it', hearLine: '▶ Hear the hazzan sing it', record: '● Record', stop: '■ Stop', recNote: 'Sing or read the line, then tap Stop.',
  recording: 'Recording… tap Stop when you are done.', noTime: 'There is no hazzan recording for this line, so the check looks at your words on their own.',
- noMic: 'Recording inside this page is not allowed here: record with Voice Memos, then upload the file.', micErr: 'The microphone could not be used: ',
- recorded: 'Recorded', loaded: 'Loaded', play: '▶ Play it back', again: 'Record again', check: 'Check my singing', upload: 'Upload a recording instead',
- yourRec: 'Your recording', sending: 'sending your recording', working: 'working', ahead: ' ahead of you', failed: 'The check did not go through: ',
+ doubt: 'I am not sure where the hazzan sings this line in this recording, so the check looks at your words on their own.', doubtElse: ' To hear it sung, tap Change next to the line above and choose “{rec}”.',
+ notHere: 'This line is not marked in this recording, so the check looks at your words on their own.', noHim: 'The hazzan’s recording did not load. Check the connection, then tap again.',
+ noMic: 'This browser cannot record. Open this page in Safari or Chrome, or record with Voice Memos and upload the file here.', micErr: 'The microphone could not be used: ', micNo: 'The microphone is blocked for this page. Allow it in the browser’s settings, or record with Voice Memos and upload the file here.',
+ recorded: 'Recorded', broken: 'Recorded, but the recording was interrupted. Play it back before you check it.', longest: ' (stopped: 40 seconds is the longest)', only40: ' Only the first 40 seconds of this recording were checked.', loaded: 'Loaded', play: '▶ Play it back', again: 'Record again', check: 'Check my singing', upload: 'Upload a recording instead',
+ yourRec: 'Your recording', sending: 'sending your recording', working: 'working', ahead: ' in the queue', failed: 'The check did not go through: ', badFile: 'that file could not be read as a recording. Choose another one, or record here.', tooShort: 'the recording is too short. Sing the whole line, then tap Stop.',
+ badAnswer: 'the server did not answer properly. Your recording is still here: wait a minute, then tap Check again.', noNet: 'no connection to the server. Your recording is still here: tap Check again.', noAnswer: 'the server did not answer',
  lost: 'the server lost the check (it may have restarted) — check again', tooLong: 'the server took more than 7 minutes',
- s4: 'How it went', tap: 'Tap a word to hear the hazzan sing it, then you.', throatH: 'Throat letters ע and ח', you: 'you', hazzan: 'the hazzan',
- singAgain: 'Sing it again', otherLine: 'Another line', noPz: 'No pizmon {id} here.', noPerek: 'No perek {n} here.', typeSth: 'Type a number, or a few Hebrew words.',
- notFound: 'No pizmon with those words.', notLoaded: 'The words have not loaded yet — wait a moment and tap Open again.', lyricsErr: 'Could not load the words from the server.',
- allOkRef: 'Every word came through as the hazzan sings it.', allOk: 'Every word came through.', noRef: 'No hazzan recording to compare with, so only your own consonants were checked.',
+ s4: 'How it went', tap: 'Tap a word to hear the hazzan sing it, then you.', tapYou: 'Tap a word to hear yourself.', throatH: 'Throat letters ע and ח', you: 'you', hazzan: 'the hazzan',
+ singAgain: 'Sing it again', otherLine: 'Another line', noPz: 'No pizmon {id} here.', noPerek: 'No perek {n} here.', typeSth: 'Type a number, or a few Hebrew words.', typeTh: 'Type a perek, e.g. 23, a pasuk, e.g. 23:4, or a few Hebrew words.', notFoundTh: 'No perek with those words.',
+ notFound: 'No pizmon with those words.', notLoaded: 'The words have not loaded yet — wait a moment and tap Open again.', willOpen: 'The words have not loaded yet — the text opens by itself when they come.',
+ allOkRef: 'Every word came through as the hazzan sings it.', allOk: 'Every word came through.', noRef: ' (The hazzan’s recording could not be used, so you were not compared with him.)', asideRef: ' (I could not hear this line in the hazzan’s recording, so you were not compared with him.)',
  someOff: '{n} of {N} words came through. Not heard: {off}', someGone: '{n} of {N} words came through. Missing: {off}', someCame: '{n} of {N} words came through', outOfOrder: '. Out of order: {sw}', dim: '. I couldn’t hear clearly: {uns}', dimOnly: '{n} of {N} words came through. I couldn’t hear {uns} clearly.',
- dimMany: '{n} of {N} words came through. I couldn’t hear {uns} clearly: try again with the phone closer to your mouth.', few: 'The words are there, with a few things to hear.', fewDim: ' I couldn’t hear {uns} clearly.',
+ dimMany: '{n} of {N} words came through. I couldn’t hear {uns} clearly: try again with the phone closer to your mouth.', few: 'The words are there, with a few things to hear.', fewOf: '{n} of {N} words came through, with a few things to hear.', fewDim: ' I couldn’t hear {uns} clearly.', short: ' Too short for me to check: {sh}.', shortV: ' Too short for me to check, except the vowels: {sh}.',
  wOff: 'not heard where it belongs', wGone: 'missing: I heard the words around it, but not this one', notHeard: ' not heard', ayinAlef: 'the ע was said like alef', hetPlain: 'the ח was not from the throat',
  tavSamekh: 'the ת sounded like a samekh', vowHaz: 'you sang {you} where the hazzan sings {ref}', vowNik: 'you sang {you} where the nikud says {ref}',
- thThroat: 'from the throat ✓', thAlef: 'said like alef ✕', thPlain: 'not from the throat ✕', thUnsure: 'not sure', labelOk: '✓', labelDim: 'couldn’t hear', labelOff: 'not heard', labelGone: 'missing', labelSwapped: 'out of order',
+ thThroat: 'from the throat ✓', thAlef: 'said like alef ✕', thPlain: 'not from the throat ✕', thUnsure: 'not sure', labelOk: '✓', labelDim: 'couldn’t hear', labelOff: 'not heard', labelGone: 'missing', labelSwapped: 'out of order', labelShort: 'too short to check', labelShortV: 'only its vowels checked',
  lineN: 'Line {k}', pizmonN: 'Pizmon {id}', tehillimN: 'Tehillim {n}', swapped: '{a} and {b} seem swapped',
  wrongLine: 'This does not sound like this line. Check that you picked the right line, then try again.',
  cantHear: 'I could not make out the words of this line in the recording. Check that it is the right line, then try again a little closer to the phone, without music in the background.',
- strictL: 'Strict check: only what is clearly right counts', labelUnclear: 'not clear', wUnclear: 'not clearly right',
+ wrongLineIs: 'This does not sound like this line.', cantHearIs: 'I could not make out the words of this line in the recording.', other: ' It sounds like another line of this text: {line}. Check that you picked the right line, then try again.',
+ strictL: 'Strict check: only what is clearly right counts', labelUnclear: 'not clear', wUnclear: 'not clearly right', maybe: 'I could not hear this word well, so I may be wrong: ',
  someOffStrict: '{n} of {N} words came through clearly. Not clearly right: {off}', ayinUnclear: 'the ע was not clearly from the throat', hetUnclear: 'the ח was not clearly from the throat', thUnclear: 'not clearly ✕',
  strictUnclear: 'This take is not clear enough for a strict check. Record again in a quiet room, phone close to your mouth — or turn the strict check off.',
  noisyVowels: 'There is background noise in this recording, so your vowels were not checked this time. Try a quieter spot, with the phone close to your mouth.',
@@ -132,11 +137,12 @@ const T = {   /* every piece of text, so a site can translate or reword (Dikduk.
  dismiss: 'Not my mistake — hide this note', shareQ: 'Help fix the checker: send this recording, with the note you hid?', shareYes: 'Send it', shareNo: 'No thanks',
  shareDone: 'Sent — thank you. It goes into the next round of training.', shareFail: 'Could not send it: ',
  askBtn: 'Ask a hazzan to listen', askNote: 'What should he listen for? (optional)', askContact: 'Your name or email, so he can reach you (optional)', askSend: 'Send', askCancel: 'Cancel',
- askSent: 'Sent. His answer will show here, at the top of the checker.', askFail: 'Could not send it: ', askMine: 'Your questions to a hazzan', askWaiting: 'waiting for an answer',
+ askSent: 'Sent. His answer will show here, at the top of the checker.', askFail: 'Could not send it: ', askMine: 'Your questions to a hazzan', askWaiting: 'waiting for an answer', askAway: 'the server did not answer just now, so I cannot see if there is a reply',
  askAnswered: 'answered', askGone: 'no longer on the server', askPlay: '▶ your recording',
  vcLink: 'Tune the checker to your voice (1 minute)', vcOn: 'tuned to your voice ✓', vcForget: 'forget it', vcTitle: 'Tune to your voice',
  vcIntro: 'Read these two pesukim carefully, at your normal pace, then tap Stop. The checker learns which vowels it mishears in your voice and stops flagging those — never a real mistake, like “a” for a kamatz katan.',
  vcBusy: 'listening', vcDone: 'Tuned. For your voice the checker will no longer flag: {pairs}.', vcNothing: 'Done: the checker hears your vowels well — there was nothing to tune.',
+ vcAway: 'The server did not answer, so nothing was learned. Tap Record and read the two pesukim again in a minute.',
  vcUnclear: 'Not clear enough to tune from. Try again a little closer to the phone, in a quiet room.', vcNoText: 'Tuning needs Tehillim 23 from the server.', vcClose: 'Close',
  vcPair: {'U>O': '“oo” heard as “oh”', 'O>U': '“oh” heard as “oo”', 'E>I': '“eh” heard as “ee”', 'I>E': '“ee” heard as “eh”'},
  noSpeech: 'I did not hear any singing in this recording. Check that the microphone picked you up (hold the phone closer), then record again.'};
@@ -148,12 +154,12 @@ const heL = w => String(w || '').replace(NIK, '').replace(/[ךםןףץ]/g, c => 
 const heWords = t => String(t || '').replace(/[־\-]/g, ' ').split(/[\s,.;:!?"'״׳()\[\]{}|/\\]+/).filter(w => heL(w));
 const PHR = {"md cd08 15.mp3": [[0.35, 6.9, 0], [7.4, 14, 1], [20.75, 27.7, 2], [28.1, 34.35, 3], [41.4, 50.25, 4], [50.5, 55.25, 5], [55.7, 61.35, 6], [61.85, 66.5, 7]]};
 const TH_AUDIO = [1, 23, 117, 121, 130, 133, 134, 150];
-let cssDone = false;
+let cssDone = false, VOICE = null;   /* VOICE: silences the checker that sounded last. One voice on the whole page: with two checkers on it, the hazzan of the one sang on into the recording of the other */
 function ensureCss() { if (cssDone) return; cssDone = true; const st = document.createElement('style'); st.textContent = CSS; document.head.appendChild(st); }
 
 const HTML = `
 <div class="dk-top"><p class="dk-lede"></p><span class="dk-pill wait" data-r="srv"></span></div>
-<p class="dk-err" data-r="err"></p>
+<p class="dk-err" data-r="err" role="alert"></p><p class="dk-vh" data-r="live" role="status"></p>
 <div class="dk-qs" data-r="qs" hidden></div>
 <section class="dk-step" data-r="s1">
  <div class="dk-sum" hidden><span class="dk-n">1</span><span class="dk-txt" data-r="s1sum"></span><button class="dk-link" type="button" data-change="s1"></button></div>
@@ -189,7 +195,7 @@ const HTML = `
    <button class="dk-btn wide gold" type="button" data-r="check"></button>
    <p class="dk-busy" data-r="busy" hidden></p>
   </div>
-  <p class="dk-hint"><label class="dk-link" data-r="fileLab"></label><input type="file" data-r="file" accept="audio/*,video/*" hidden></p>
+  <p class="dk-hint dk-up"><label class="dk-link" data-r="fileLab"></label><input type="file" class="dk-vh" data-r="file" accept="audio/*,video/*"></p>
   <p class="dk-hint" data-r="vcRow"><button class="dk-link" type="button" data-r="vcOpen"></button><span data-r="vcState"></span></p>
  </div>
 </section>
@@ -203,7 +209,7 @@ const HTML = `
   <label class="dk-strict"><input type="checkbox" data-r="strict"><span data-t="strictL"></span></label>
   <div class="dk-opts"><span data-t="notesL"></span><label class="dk-strict"><input type="checkbox" data-r="nLet"><span data-t="notesLetters"></span></label><label class="dk-strict"><input type="checkbox" data-r="nVow"><span data-t="notesVowels"></span></label></div>
   <div class="dk-words" data-r="res"></div>
-  <p class="dk-hint" data-t="tap"></p>
+  <p class="dk-hint" data-r="tap"></p>
   <button class="dk-btn" type="button" data-r="bothLine" hidden></button>
   <ul class="dk-notes" data-r="notes"></ul>
   <div class="dk-share" data-r="share" hidden><p data-r="shareP"></p><div class="dk-row" data-r="shareRow"><button class="dk-btn gold" type="button" data-r="shareYes"></button><button class="dk-btn" type="button" data-r="shareNo"></button></div></div>
@@ -227,11 +233,20 @@ const HTML = `
  </div>
 </section>`;
 
+/* a label that changes under a finger or a pointer: in place, because a browser sends no click when what was pressed is gone (Safari: the piece of text; with a mouse, Stop often did
+   nothing). Chrome's page translation wraps the text in <font>: so into the innermost */
+const relabel = (el, t) => { let n = el; while (n.childNodes.length === 1) n = n.firstChild; if (n.nodeType === 3) n.data = t; else el.textContent = t; };
 function mount(root, opts) {
  ensureCss(); opts = opts || {}; const S = Object.assign({}, T, window.Dikduk && window.Dikduk.strings || {}, opts.strings || {});
  const APIS = [].concat(opts.api || []).join(' ').split(/[\s,]+/).filter(Boolean).map(a => a.replace(/\/$/, '')); let API = APIS[0] || ''; const ARCHIVE = opts.archive || 'https://www.pizmonim.org/MP3/';
+ const MOUNT = root._dkN = (root._dkN || 0) + 1, gone = () => root._dkN !== MOUNT;   /* gone: mounted again on the same element since. What this one still waits for (the server, the words) is not for the new one: it opened its own text in there */
+ if (root._dkStop) root._dkStop();   /* ... and the one before stops (its recorder, its sounds, the answer it waits for) */
  root.classList.add('dk'); root.innerHTML = HTML;
- const $ = s => root.querySelector(`[data-r="${s}"]`); const url = p => API + p;
+ /* each mount keeps its own parts: whatever a replaced one still does (an Open that waited for the words, a recorder that ends late) lands in its own old ones and never
+    in the new checker, where another line was then judged than the one on the screen; and in an element that the site has emptied nothing fails (the timer that ends a
+    recording did, and the microphone stayed open). Not qs: a question still being sent shows in the checker that stands there now */
+ const EL = {}; root.querySelectorAll('[data-r]:not([data-r=qs])').forEach(e => { EL[e.dataset.r] = e; });
+ const $ = s => EL[s] || root.querySelector(`[data-r="${s}"]`); const url = p => API + p;
  const practice = (c, want) => { if (opts.letters === false || opts.letters === 'false') return ''; const base = (typeof opts.letters === 'string' && opts.letters) ? opts.letters : url('/letters'); const q = new URLSearchParams({c}); if (want) q.set('want', want); return ` <a class="dk-prac" href="${esc(base + (base.includes('?') ? '&' : '?') + q)}" target="_blank" rel="noopener">${esc(fmt(S.practice, {c}))}</a>`; };
  /* several servers: the first (the home Mac) when its /health says ok; another one only from 1.5 s after the start, or once the first
     has failed — so a quick Space never beats a working Mac; a dead tunnel fails fast, a sleeping Space answers late */
@@ -249,7 +264,12 @@ function mount(root, opts) {
  $('bothLine').textContent = S.bothLine; $('shareYes').textContent = S.shareYes; $('shareNo').textContent = S.shareNo; $('askBtn').textContent = S.askBtn; $('askSend').textContent = S.askSend; $('askCancel').textContent = S.askCancel;
  $('askNote').placeholder = S.askNote; $('askContact').placeholder = S.askContact; $('vcOpen').textContent = S.vcLink; $('vcRec').textContent = S.record; $('vcClose').textContent = S.vcClose;
  const fid = 'dkf' + Math.random().toString(36).slice(2, 8); $('file').id = fid; $('fileLab').htmlFor = fid;
- const err = t => { $('err').textContent = t || ''; };
+ let USED = false; root.onpointerup = () => { USED = true; }; root.onkeydown = e => { USED = true; goesOn(e); };   /* a finger that only scrolls past ends in pointercancel. Not addEventListener: those of a checker mounted before on this element would stay */
+ /* WANT.open: a link of the site asked for a text whose words are still missing (open(), at the end): whoever goes on with something here meanwhile is not taken away from it. Tab only brings him
+    here, and Open says itself what it wants (with an empty box: nothing). It listens for clicks, and only while open() waits: a finger that stops the scrolling goes on with nothing; when the page
+    moves between the finger and the click, Safari loses the click; and the element's own onclick is the site's (a panel that a tap inside must not close) */
+ const goesOn = e => { if (WANT && WANT.open && !/^(Tab|Shift)$/.test(e.key) && e.target.closest('button:not([data-r=go]),input,textarea,select,a,label')) WANT = null; unsay(); if (!(WANT && WANT.open)) root.removeEventListener('click', goesOn); };
+ let SAID = ''; const err = t => { $('err').textContent = SAID = t || ''; if (t && USED) $('err').scrollIntoView({behavior: 'smooth', block: 'center'}); };   /* the message stands at the top of the checker: bring it into view, but never move the site's page by itself at load. SAID: what it says, asked here and not on the page, where a translation puts other words */
  /* the person's own last choice (dk.strict '1'/'0') wins over the site's default (strict: 1/true/on/yes) */
  let STRICT = (() => { let st = null; try { st = localStorage.getItem('dk.strict'); } catch (e) {} if (st === '1' || st === '0') return st === '1';
   return opts.strict === true || /^(1|true|on|yes)$/i.test(String(opts.strict == null ? '' : opts.strict).trim()); })();
@@ -265,24 +285,52 @@ function mount(root, opts) {
  /* ----- steps ----- */
  const STEPS = ['s1', 's2', 's3', 's4'];
  const fold = (id, html) => { const s = $(id); s.querySelector('.dk-body').hidden = true; const sum = s.querySelector('.dk-sum'); if (sum) { sum.hidden = false; if (html != null) sum.querySelector('.dk-txt').innerHTML = html; } };
- const openStep = id => { const s = $(id); s.hidden = false; s.querySelector('.dk-body').hidden = false; const sum = s.querySelector('.dk-sum'); if (sum) sum.hidden = true; for (const k of STEPS.slice(STEPS.indexOf(id) + 1)) $(k).hidden = true; err(''); };
- const scrollTo = id => { try { $(id).scrollIntoView({behavior: 'smooth', block: 'start'}); } catch (e) {} };
+ /* opening a step leaves the take behind: a running recording is stopped and thrown away (it went on with no Stop in sight, and was then judged
+    as the next line), and an answer still on its way is dropped when it comes (it was shown, and saved, as the verdict of the next line) */
+ const openStep = id => { stopRec(); TAKE = null; const s = $(id); s.hidden = false; s.querySelector('.dk-body').hidden = false; const sum = s.querySelector('.dk-sum'); if (sum) sum.hidden = true; for (const k of STEPS.slice(STEPS.indexOf(id) + 1)) $(k).hidden = true; err(''); };
+ const scrollTo = id => { if (!USED) return; try { $(id).scrollIntoView({behavior: 'smooth', block: 'start'}); } catch (e) {} };   /* the site's page is moved only after the person has used the checker */
  root.querySelectorAll('[data-change]').forEach(b => b.onclick = () => { const id = b.dataset.change; if (id === 's3') resetTake(); openStep(id); scrollTo(id); });
  /* ----- step 1 ----- */
- function kindHint() { const th = KIND === 'th'; $('pid').placeholder = th ? S.thPh : S.pzPh; const have = (SRV && SRV.ears && SRV.ears.tehillim_perakim) || TH_AUDIO; $('pidHint').textContent = th ? fmt(S.thHint, {list: have.join(', ')}) : S.pzHint; }
+ function kindHint() { const th = KIND === 'th'; $('kindPz').setAttribute('aria-pressed', !th); $('kindTh').setAttribute('aria-pressed', th); $('pid').placeholder = th ? S.thPh : S.pzPh; const have = (SRV && SRV.ears && SRV.ears.tehillim_perakim) || TH_AUDIO; $('pidHint').textContent = th ? fmt(S.thHint, {list: have.join(', ')}) : S.pzHint; }
  $('kindPz').onclick = () => { KIND = 'pz'; $('kindPz').classList.add('on'); $('kindTh').classList.remove('on'); kindHint(); $('pid').focus(); };
  $('kindTh').onclick = () => { KIND = 'th'; $('kindTh').classList.add('on'); $('kindPz').classList.remove('on'); kindHint(); $('pid').focus(); };
  if (KIND === 'th') { $('kindTh').classList.add('on'); $('kindPz').classList.remove('on'); }
- async function health() { const el = $('srv'); el.className = 'dk-pill wait'; el.textContent = S.waking;
-  try { SRV = await pickApi(); el.className = 'dk-pill ok'; el.textContent = S.ready; await loadLyrics(); kindHint(); fromOpts(); }
-  catch (e) { el.className = 'dk-pill bad'; el.textContent = S.down; err(S.downMsg); } }
- async function loadLyrics() { if (LY) return; try { if (opts.lyrics && typeof opts.lyrics === 'object') LY = opts.lyrics; else LY = await (await fetch(typeof opts.lyrics === 'string' ? opts.lyrics : url('/lyrics'))).json(); } catch (e) { err(S.lyricsErr); } }
+ /* the site's text opens by itself only while nobody has begun something else: the tab as it was, and the box empty or with that text's own number in it */
+ const START = KIND, LINK = START + (opts.th ? String(opts.th).replace(/\D/g, '') : String(opts.pz || '').trim());
+ const auto = f => { const u = USED; USED = false; f(); USED = u; };   /* what the checker does by itself never moves the site's page: it was pulled up every 30 s, away from what was being read */
+ let AWAY = false; const again = (ms, ok) => setTimeout(() => { if (gone() || (ok && !ok())) return; if (root.isConnected) health(ms); else again(8000, ok); }, ms);   /* taken off the page for a while: asked again once it is back */
+ async function health(ms) { const el = $('srv'); if (gone()) return; if (ms !== 30000) { el.className = 'dk-pill wait'; el.textContent = S.waking; }   /* the question every 30 s (below) goes unseen: the server is there, only not all of its words */
+  try { SRV = await pickApi(); await loadLyrics(!!opts.th); if (gone()) return; if (!LY) throw new Error('no words yet'); el.className = 'dk-pill ok'; el.textContent = S.ready; if (SAID === S.downMsg) err(''); if (AWAY) { AWAY = false; refreshQs(); } kindHint(); if (!P && !WANT && [START, LINK].includes(KIND + $('pid').value.trim())) auto(fromOpts);
+   if (!P && LY._fallback && opts.pz) { const was = $('pid').value; again(30000, () => !P && $('pid').value === was); } }   /* the site asks for a pizmon and the server has only its own Tehillim so far: it asks for the rest every 30 s, so ask it again then (not once the visitor types something else) */
+  catch (e) { if (gone()) return; AWAY = true; el.className = 'dk-pill bad'; el.textContent = S.down; if (!P && SAID !== S.downMsg) auto(() => err(S.downMsg)); again(8000); } }   /* !P: with a text open the pill says it; the message came back at every step and pulled the page up, away from Stop */
+ /* one download for all who wait for it: on a slow line every tap on Open began another one, and when the last of them ended the text was opened anew, over the
+    recording that was running. Where nothing has come for 10 s (on: called with every piece), whoever asks again begins a second one beside it, after 20 s more of silence a third, then 40: they share the line, and
+    on a weak one, or one that comes and goes, a new one every few seconds kept them all from ending. Another server is asked at once; whichever ends first counts, but not a server given up that fails */
+ const once = get => { let p = null, done, t = 0, a, w; return () => { if (!p) { w = 5000; p = new Promise(r => { done = r; }); } const q = p; if (API !== a || Date.now() - t > w) { w = API !== a ? 10000 : 2 * w; const b = a = API; t = Date.now(); get(() => { if (p === q) t = Date.now(); }).then(() => true, () => false).then(ok => { if (p === q && (ok || b === a)) { p = null; t = 0; done(); } }); } return q; }; };
+ const getWords = async (u, on) => { const r = await fetch(u), d = r.body && r.body.getReader ? r.body.getReader() : null, L = []; let j;
+  if (d) { for (let x; on(), !(x = await d.read()).done;) L.push(x.value); j = await new Response(new Blob(L)).json(); } else j = await r.json();
+  if (!r.ok || !j.s) throw new Error('no words'); return j; };
+ const getLyrics = once(async on => { const j = await getWords(typeof opts.lyrics === 'string' ? opts.lyrics : url('/lyrics'), on); if (!LY || LY._fallback) LY = j; });
+ const getPerakim = once(async on => { const th = {}; let j; try { j = await getWords(url('/lyrics'), on); } catch (e) { if (APIS.length <= 1) throw e; SRV = await pickApi(); j = await getWords(url('/lyrics'), on); }   /* as a line's check: the others are asked once */
+  for (const id in j.s) if (isTh(id)) th[id] = j.s[id]; LY = Object.assign({}, LY, {s: Object.assign(th, LY.s), _asked: 1}); });
+ const hasTh = () => !!LY && Object.keys(LY.s || {}).some(isTh);
+ /* a site's own words (an object, or an address) are used as soon as they are there. They hold no Tehillim: those come from the server, and only when they are asked for (th) */
+ async function loadLyrics(th) { if (opts.lyrics && typeof opts.lyrics === 'object') LY = LY || opts.lyrics; else if (!LY || LY._fallback) await getLyrics(); if (th && LY && !hasTh()) await getPerakim(); }   /* _fallback: the server has only its own Tehillim so far, so ask again */
+ /* lines whose place in a recording is doubtful: the scan of every timed line (tools/sync_findings.json) hears another line there, or the piece is under 1.5 s.
+    pizmon:line@start-end,… (lines from 0, times in tenths of a second). Such a line gets no ▶ and is checked on its words alone: the wrong piece was played as his
+    singing of it, and the singer held against it. A time or a line number mended on the site no longer matches, so the line comes back by itself */
+ const DOUBT = new Set('4:2@193-237 5:0@132-148,1@206-250 12:2@254-344 15:17@266-276,31@752-788,57@1625-1638 17:0@120-181,1@181-239,2@239-254,3@287-352,10@778-825,12@744-844,13@1487-1531 20:3@268-287 21:11@519-553 26:1@252-264,4@85-185,6@505-561,8@611-624,13@992-1006,19@1740-1757,20@1757-1770 29:2@241-302,8@599-622,12@627-664,12@684-722,18@919-980,18@964-1005,19@980-1023,20@693-843 31:9@1999-2149 33:3@226-243 34:1@214-256,1@220-267,2@204-229,3@229-265,4@265-281,8@497-647,11@721-765,16@1317-1414,17@1414-1438,18@1438-1479 36:0@185-197 37:10@1119-1227 38:1@171-183,2@202-223 44:1@207-285 45:1@193-238,2@238-284,22@415-462 49:1@182-216 52:17@565-680 54:4@1445-1501 57:2@244-263 60:0@89-105,3@174-205,4@205-231,5@231-251 61:1@332-371,11@467-491 62:2@158-177 65:1@136-166,2@166-199,3@199-271 67:0@27-37,14@911-1031,24@1094-1121 68:0@27-40,10@394-418,14@536-572,17@524-534,17@606-620,21@807-837 69:0@52-97,0@68-113,1@97-114,1@113-135,2@135-188,4@193-209,6@705-717,8@381-416,14@513-526,14@518-530,20@798-808,20@831-844 70:11@407-485 72:2@99-154,4@154-181,5@181-211,25@561-591,27@1283-1309 75:1@159-175,19@754-774,29@1174-1184,40@1635-1668 106:20@1069-1100,33@1788-1817,37@2000-2044,38@2044-2084,39@2084-2125 107:1@220-271,2@271-325,8@693-729,9@68-128,10@128-175 108:0@95-159,1@159-209,4@459-495,5@597-635,12@1066-1078,14@1202-1220,17@1457-1483,18@1625-1660,22@1912-1943 112:3@430-530 114:3@246-284 123:5@1080-1140 124:9@662-686 125:0@66-107,7@838-963 127:0@143-173,11@2924-3194 131:10@1677-1739 132:1@183-222 133:0@111-136,1@136-168,2@168-188,3@188-222,9@312-323,14@430-492,15@492-509,16@509-523,18@675-775,19@826-849,20@849-872,21@872-894 134:0@43-70,17@722-734,18@734-746 135:2@464-476,4@114-125 138:1@151-164,3@184-198,8@295-307,9@307-318,12@505-517,13@517-527 140:1@162-186,2@186-217,14@445-459 141:0@255-287,1@287-307,2@307-329,5@429-441 142:2@215-228,2@326-349,3@286-326,9@779-807,10@862-935,11@935-964 144:2@147-168,3@168-214,4@214-235 145:18@685-785 147:13@919-972,15@718-756,15@1101-1133 148:0@75-135,1@135-197,2@197-225 149:6@744-924 151:1@111-125,2@179-190,6@310-336 153:0@97-138,2@230-241,3@241-280 157:6@402-431,18@1154-1197,19@1197-1242,19@1224-1259,20@1259-1280 159:5@276-287 162:0@62-117,4@253-268,23@1827-1863,24@1863-1885 163:1@80-90,2@90-101,20@880-891,39@1527-1538,49@1893-1905,50@1905-1929,62@2369-2393,63@2393-2407,66@2474-2516 164:0@163-177,1@140-155,1@144-195,2@236-266,9@1080-1100,16@388-422 165:3@108-121,5@196-209 166:1@153-182 167:1@288-308 169:0@286-331,15@2804-2912 170:1@157-198 173:1@451-551 174:0@56-116,1@116-166,2@166-196 177:1@100-114 181:1@180-201,2@201-220,3@327-351,3@529-558,4@251-264,7@614-625,15@719-733 182:14@596-607,14@596-608 189:0@47-72,0@204-220,1@72-101,1@115-129,2@101-135 192:17@856-889 200:2@189-309 201:0@42-118,2@308-331,4@491-517,6@684-713,13@1031-1058,14@1058-1083,15@1083-1110 202:8@500-535,9@535-570,29@1539-1577 203:13@714-741 204:0@63-98,2@98-136,3@136-214 205:2@816-902,7@723-736,14@829-847,16@986-1000 207:0@85-104,0@125-143,1@219-237 212:3@217-232,4@232-244,5@244-266,7@232-285,9@218-232,13@434-448,14@448-462 213:8@407-421,9@421-431,10@431-531,11@728-779,16@922-935,22@1596-1630,34@2005-2037,40@2466-2501 217:4@696-741,7@1041-1064,8@998-1009,8@1064-1076 220:0@50-74,2@74-91,3@91-110,9@511-532,11@533-547,13@613-666 221:31@867-884,32@884-902 227:0@96-177 230:0@178-222 238:4@251-265,8@417-490 239:0@38-89,0@50-98,1@89-118,1@98-152,2@118-144,3@144-179,3@152-183,4@179-234,5@234-251,23@851-864,26@965-980 240:2@259-286,3@286-320,5@351-412,14@624-636 247:1@130-168,2@168-200,3@200-237,4@237-248 250:31@1956-2035,49@2976-3031 251:1@182-238 253:8@352-375 255:0@220-273,9@1031-1070 257:1@118-174,2@174-202,3@202-228,4@228-280,5@280-297,6@297-310,7@310-330 260:1@261-291,4@541-553,6@2142-2176 266:7@669-703 268:1@265-282,1@282-299,2@282-334,2@299-353,3@483-518 270:0@67-130,1@123-195,2@130-191,4@191-207,4@220-247,9@388-426 271:2@211-234,2@289-338,2@341-376,3@376-402,4@402-419,5@419-437,6@322-334,6@424-502,6@437-452,8@572-589,9@589-618,12@411-441,13@691-702,13@692-703,14@441-463,14@562-573,14@702-716,18@680-704,27@915-931,28@931-960,29@960-999,30@1277-1290 273:7@500-525 275:1@133-146 277:2@205-228,5@421-441,6@441-463,8@403-416,8@1020-1033,9@503-530 278:1@180-319,7@560-735 279:0@42-82,1@82-122,1@257-291,2@122-159,5@415-434,6@427-466,7@258-307,7@451-483,9@487-522 283:0@105-118,0@108-122,1@118-140,2@140-160 284:4@256-269,4@257-287,4@312-326,4@337-347,6@470-515,8@531-544 285:1@210-245,1@211-245,24@1309-1344,45@2278-2311,46@2311-2344 288:4@1376-1461 289:16@808-834 291:1@31-110 293:1@726-755,1@733-801,2@755-801,13@1619-1630 300:5@487-524,6@524-547,17@1103-1128,22@1754-1795,25@1809-1843,27@1921-1978,27@2005-2062 303:1@196-346,3@626-705 305:2@246-264 308:2@241-303,4@385-535 309:4@516-531 310:5@2005-2141,6@2670-2684,6@2711-2779 311:0@308-329 312:6@880-980 314:0@235-285,1@243-260,3@726-748 321:5@1905-1937,6@871-1029,15@3878-3895 325:4@702-736,5@736-781,23@2480-2518 326:1@420-452 331:3@159-173 336:0@25-47,0@66-130,0@119-182,1@47-82,1@130-207,1@182-214,7@458-498,9@480-500,18@949-1009,18@1013-1044,19@1044-1078,20@1107-1146,21@1490-1547,22@962-1013 339:0@164-194,1@194-237,2@237-271,16@1853-1945 340:0@0-19,1@19-69,1@41-54,2@69-104,3@104-144,13@492-519,14@519-537,20@679-695,21@695-719 341:0@247-281,1@127-179,2@179-237 342:5@522-594 343:6@1217-1286 344:1@183-243,2@243-254 345:0@68-116,1@116-183,2@183-239,3@285-315,16@889-927 346:0@240-255,0@284-314,1@314-341,2@447-514,3@514-546,11@2013-2056 350:1@218-242,2@200-213,3@265-277 356:1@26-101,1@93-133,2@133-167,3@167-230,4@296-306,5@230-255 358:5@238-251,6@251-262 360:1@7-127,2@298-346,3@346-386 361:3@429-485 368:4@0-100 378:6@461-488,7@488-516,9@620-647 386:4@559-596 387:0@39-74 389:0@396-439 392:4@571-630 395:0@85-126,1@126-193,2@199-210,3@210-258,4@258-280,18@3027-3127 397:0@50-96,0@193-212,1@96-123,1@263-328,2@123-179,3@179-235 398:1@151-165,4@294-317,22@1036-1074 399:1@124-170 408:0@308-346,1@321-387,1@346-526,5@1374-1387,7@1594-1694 413:0@113-168,9@1045-1195 415:0@163-179 416:0@200-210,1@32-52,4@297-309,19@1014-1084 419:3@972-1043,10@3390-3499 420:0@38-68,1@68-102,2@102-134,3@134-161,4@161-186,5@186-216,12@517-540,13@540-559,14@559-582,15@582-601 423:5@369-381,11@630-666,18@1036-1047,20@676-691 424:2@322-375 425:1@18-138,5@240-276,10@516-541,11@541-568,13@587-623,14@1274-1306,15@658-713,16@713-742,17@742-772,17@1445-1457,20@901-932,21@932-957,33@756-790,34@790-828,34@2467-2534,35@2534-2564,37@918-949 427:0@225-235 431:1@93-274 436:4@520-568 437:24@1155-1207,31@1953-1981 438:1@50-260 439:3@309-394,5@405-457,28@2148-2186 448:3@431-443 450:0@223-245 454:6@6900-6990 456:13@2372-2397 458:10@838-1018,11@2433-2673 464:0@49-77,1@77-109,2@109-138,3@138-169,4@169-198,5@198-232,6@232-261,7@261-309,8@309-328,11@423-458 466:1@152-169,2@226-267,13@766-792,14@792-821,16@854-932,17@932-960,18@960-990 467:6@638-660 468:0@45-68,0@56-78,1@68-102,1@78-110,2@110-134 471:0@49-93,0@57-115,1@93-145,2@145-212 472:1@115-129 473:0@868-916,1@72-94,1@162-175,2@94-145,2@450-474,3@145-161,3@474-492,6@731-761,8@227-241,9@241-277,9@908-935,13@1324-1342,14@1342-1377,15@1377-1395,36@2383-2396,40@2526-2546 479:6@737-808,9@1004-1075 483:2@189-202 484:1@176-254,12@766-886 485:0@298-308,1@308-329,2@329-340,3@340-368,4@368-391,5@391-411,5@645-673,8@680-702,11@751-773,12@1415-1444,13@958-979,13@1444-1466,14@979-999 490:2@193-207,3@220-250,6@442-481,10@621-663,11@465-501,21@726-736,26@1115-1128 492:4@508-554,4@886-925,8@878-930,15@2017-2119,16@1660-1702,19@2397-2545,20@2545-2699,21@2699-2730 493:3@155-168,3@176-199,4@199-226,4@3706-3731,5@226-248,6@151-251,7@277-303,10@409-472,16@703-723,17@723-742,22@1834-1954 495:0@31-56,2@85-115,7@425-443,28@1120-1158 496:2@98-126,3@118-132,10@268-281,16@532-567,17@502-514 498:2@224-287,7@812-877 501:0@102-140,1@140-182,19@1621-1648,26@728-762,27@762-796 503:5@418-447,34@619-658 505:0@153-196 507:22@990-1022 508:0@37-80,6@647-657,21@751-762 509:3@326-339,6@1013-1036 511:2@256-379,6@1056-1068,7@1068-1079 514:2@317-497 515:1@125-189 518:0@209-223,1@223-314,5@763-798 522:0@30-45,1@130-184,1@189-233,2@184-222,2@233-248,10@677-764,14@874-909,14@1036-1067,21@1448-1505,23@1933-1968 524:7@295-328 525:0@285-298,6@681-726,6@1517-1549,13@2173-2272 527:13@738-792 528:1@105-162,2@162-216,3@241-259 529:0@201-232,9@913-957,10@957-989 532:0@145-178,3@407-429,4@429-454,5@454-477 533:0@93-158,0@148-202,1@158-258,1@202-238 536:1@90-149,2@90-103,5@162-190,10@577-625,18@954-980,28@1516-1588 542:0@42-64,1@207-219,2@208-244,3@221-246,3@436-450,4@450-491,8@426-436,8@943-966,9@966-988,11@525-574 543:0@9-23,1@23-37,2@146-161,7@304-318,7@349-379,8@318-330 544:1@131-146,3@281-381,8@891-908 545:1@179-198,9@701-801 547:0@191-260 549:1@149-169 550:1@134-148 554:0@194-207,12@531-591,14@615-643,35@1989-2013 555:2@231-258 556:9@250-264,15@398-410,16@410-447,22@562-594,27@674-703 557:0@119-166,1@166-186,9@3069-3112 564:0@39-74,0@41-75,23@902-935,24@935-962 566:1@97-307 571:3@147-161 575:3@220-234,10@828-919 583:0@25-50,1@65-111,1@212-241,5@178-195,6@195-233,7@178-190,13@659-691,22@693-720 584:1@104-118 585:0@59-97,1@127-141,17@959-973 586:0@622-671,2@261-309,4@435-476,6@801-847,7@847-993,8@993-1031 593:1@52-322 594:0@31-81,0@57-91,2@278-322,8@964-988,19@788-808 602:8@1194-1274,10@1112-1232 603:3@310-343 626:10@653-694 627:11@1133-1207 391.01:7@1471-1484 552.1:2@1038-1063'.split(' ').flatMap(x => { const [p, l] = x.split(':'); return l.split(',').map(y => p + ':' + y); }));
  function recLines(pid, f) { const s = LY.s[pid]; const ev = (s.t && s.t[f] || '').split(';').filter(Boolean).map(x => x.split(',').map(Number)); const out = s.l.map((t, k) => ({k, text: t, t0: null, t1: null}));
   if (PHR[f]) { for (const [a, b, k] of PHR[f]) if (out[k] && out[k].t0 == null) { out[k].t0 = a; out[k].t1 = b; } return out; }
-  for (let i = 0; i < ev.length; i++) { const [t, k] = ev[i]; if (k < 0 || !out[k] || out[k].t0 != null) continue; out[k].t0 = t / 10; out[k].t1 = i + 1 < ev.length ? ev[i + 1][0] / 10 : t / 10 + 8; } return out; }
+  for (let i = 0; i < ev.length; i++) { const [t, k] = ev[i]; if (k < 0 || !out[k] || out[k].t0 != null) continue; out[k].t0 = t / 10; out[k].t1 = i + 1 < ev.length ? ev[i + 1][0] / 10 : t / 10 + 8; }
+  for (const l of out) if (l.t0 != null && DOUBT.has(pid + ':' + l.k + '@' + Math.round(l.t0 * 10) + '-' + Math.round(l.t1 * 10))) { l.t0 = l.t1 = null; l.doubt = true; } return out; }
+ /* what a line without the hazzan says (its place in this recording is doubtful, or not marked), and where he can be heard: another recording in which the line has its place */
+ const doubtSay = l => { const f = REC && Object.keys(P.s.t || {}).find(f => f !== REC && recLines(P.id, f)[l.k].t0 != null); return (l.doubt ? S.doubt : f ? S.notHere : S.noTime) + (f ? fmt(S.doubtElse, {rec: nice(f)}) : ''); };
  const isTh = id => /^t\d+$/.test(String(id));
  const nice = f => String(f).replace(/\.mp3$/i, '').replace(/^tehillim-0*/, 'Rabbi Alouf, perek ').replace(/^extra-/, '');
- function openP(pid) { P = null; const s = LY && LY.s[String(pid)]; if (!s) { err(isTh(pid) ? fmt(S.noPerek, {n: String(pid).slice(1)}) : fmt(S.noPz, {id: pid})); return; } P = {id: String(pid), s};
+ let WANT = null;   /* the text last asked for, until something has opened: a late answer to an earlier tap on Open is dropped (it closed the line that was open by then, and the recording with it) */
+ const unsay = () => { if (!(WANT && WANT.open) && SAID === S.willOpen) err(''); };   /* open() no longer waits: its message goes too */
+ function openP(pid) { WANT = null; P = null; const s = LY && LY.s[String(pid)]; if (!s) { err(!LY || (isTh(pid) ? !hasTh() : LY._fallback) ? S.notLoaded : isTh(pid) ? fmt(S.noPerek, {n: String(pid).slice(1)}) : fmt(S.noPz, {id: pid})); return; } P = {id: String(pid), s};
   const recs = Object.keys(s.t || {}); if (!REC || !recs.includes(REC)) REC = recs.includes(s.b) ? s.b : recs[0] || null;
   const haveTh = SRV && SRV.ears && SRV.ears.tehillim_perakim;   // the server's own list of perakim whose audio it has
   const noAudio = isTh(P.id) && SRV && SRV.ears && (haveTh ? !haveTh.includes(+P.id.slice(1)) : !SRV.ears.tehillim_audio); if (noAudio) REC = null;
@@ -290,22 +338,26 @@ function mount(root, opts) {
   fold('s1', esc(label)); $('ptitle').innerHTML = esc(label) + ' · ' + he(s.l[0]);
   if (!REC) $('recs').innerHTML = '<span class="dk-hint" style="margin:0">' + esc(isTh(P.id) ? S.noTh : S.noRec) + '</span>';
   else if (recs.length === 1) $('recs').innerHTML = '<span class="dk-hint" style="margin:0">' + esc(fmt(S.comparedOne, {rec: nice(REC)})) + '</span>';
-  else { $('recs').innerHTML = '<label class="dk-hint" style="margin:0;display:flex;align-items:center;gap:8px;flex:1">' + esc(S.comparedWith) + ' <select style="flex:1">' + recs.map(f => `<option value="${esc(f)}"${f === REC ? ' selected' : ''}>${esc(nice(f))}${f === s.b ? ' ' + esc(S.main) : ''}</option>`).join('') + '</select></label>';
+  else { $('recs').innerHTML = '<label class="dk-hint" style="margin:0;display:flex;align-items:center;gap:8px;flex:1;min-width:0;overflow:hidden">' + esc(S.comparedWith) + ' <select style="flex:1;min-width:0;font-size:16px">' + recs.map(f => `<option value="${esc(f)}"${f === REC ? ' selected' : ''}>${esc(nice(f))}${f === s.b ? ' ' + esc(S.main) : ''}</option>`).join('') + '</select></label>';
    $('recs').querySelector('select').onchange = e => { REC = e.target.value; openP(pid); }; }
   const L = recLines(P.id, REC || recs[0] || null); if (noAudio) L.forEach(l => { l.t0 = null; l.t1 = null; });
-  $('lines').innerHTML = L.map(l => `<div class="dk-lnrow"><button class="dk-hear" type="button" data-hear="${l.k}" ${l.t0 == null ? 'disabled' : ''}>▶</button><button class="dk-ln" type="button" data-k="${l.k}" lang="he">${esc(l.text)}</button></div>`).join('');
+  $('lines').innerHTML = L.map(l => `<div class="dk-lnrow"><button class="dk-hear" type="button" data-hear="${l.k}" ${l.t0 == null ? 'disabled' : ''} aria-label="▶ ${esc(fmt(S.lineN, {k: l.k + 1}))}">▶</button><button class="dk-ln" type="button" data-k="${l.k}" lang="he">${esc(l.text)}</button></div>`).join('');
   $('lines').querySelectorAll('.dk-ln').forEach(b => b.onclick = () => pickLine(L[+b.dataset.k]));
   $('lines').querySelectorAll('[data-hear]').forEach(b => b.onclick = () => { const l = L[+b.dataset.hear]; playHim(l.t0, l.t1); });
   openStep('s2'); }
- $('go').onclick = async () => { await loadLyrics(); if (!LY) { err(S.notLoaded); return; } const v = $('pid').value.trim(); $('hits').innerHTML = ''; if (!v) return; REC = null;
+ $('go').onclick = async () => { const v = $('pid').value.trim(), kind = KIND; $('hits').innerHTML = ''; if (!v) return; err(''); REC = null; const w = WANT = kind + v;   /* what stood there at the tap: while the words loaded, the site's own text took its place in the box */
+  const th = kind === 'th' || /^t/i.test(v); if (!LY || LY._fallback || (th && !hasTh())) $('hits').innerHTML = '<span class="dk-spin"></span>';   /* the words are still on their way (1.1 MB): Open looked dead */
+  await loadLyrics(th); if (gone() || (WANT && WANT !== w)) return; $('hits').innerHTML = ''; if (WANT !== w) return; if (!LY) { WANT = null; err(S.notLoaded); return; }
   if (/^t\s*\d+$/i.test(v)) { openP('t' + v.replace(/\D/g, '')); scrollTo('s2'); return; }
-  if (/^\d+$/.test(v)) { openP(KIND === 'th' ? 't' + v : v); scrollTo('s2'); return; }
-  const Q = heWords(v).map(heL); if (!Q.length) { err(S.typeSth); return; }
-  const hits = []; for (const id in LY.s) { if (isTh(id)) continue; const W = heWords(LY.s[id].l.join(' ')).map(heL); let h = 0; for (const w of Q) if (W.some(t => t === w || (w.length >= 3 && t.includes(w)))) h++; if (h === Q.length) hits.push(id); if (hits.length > 12) break; }
-  $('hits').innerHTML = hits.map(id => `<button class="dk-btn" type="button" data-id="${id}">${id} · ${he(LY.s[id].l[0].split(' ').slice(0, 4).join(' '))}</button>`).join('') || '<span class="dk-hint" style="margin:0">' + esc(S.notFound) + '</span>';
+  if (/^\d+$/.test(v) || (kind === 'pz' && /^\d+\.\d+$/.test(v))) { openP(kind === 'th' ? 't' + v : v); scrollTo('s2'); return; }   /* five pizmonim have a dot in their number (34.9) */
+  const pas = kind === 'th' && /^(\d+)\s*[:.]\s*(\d+)$/.exec(v); if (pas) { openP('t' + pas[1]); const b = P && $('lines').querySelector(`.dk-ln[data-k="${pas[2] - 1}"]`); if (b) b.click(); else if (P) scrollTo('s2'); return; }
+  if (kind === 'th' ? !hasTh() : LY._fallback) { WANT = null; err(S.notLoaded); return; }   /* only a part of the words so far */
+  const Q = heWords(v.replace(/ה['’׳](?![א-ת])/g, 'יי')).map(w => heL(w).replace('יהוה', 'יי')); if (!Q.length) { err(kind === 'th' ? S.typeTh : S.typeSth); return; }   /* the Name as the list writes it */
+  const hits = []; for (const id in LY.s) { if (isTh(id) !== (kind === 'th')) continue; const W = heWords(LY.s[id].l.join(' ')).map(heL); let h = 0; for (const w of Q) if (W.some(t => t === w || (w.length >= 3 && t.includes(w)))) h++; if (h === Q.length) hits.push(id); if (hits.length > 12) break; }
+  $('hits').innerHTML = hits.map(id => `<button class="dk-btn" type="button" data-id="${id}">${isTh(id) ? esc(fmt(S.tehillimN, {n: id.slice(1)})) : id} · ${he(LY.s[id].l[0].split(' ').slice(0, 4).join(' '))}</button>`).join('') || '<span class="dk-hint" style="margin:0">' + esc(kind === 'th' ? S.notFoundTh : S.notFound) + '</span>';
   $('hits').querySelectorAll('button').forEach(b => b.onclick = () => { $('pid').value = b.dataset.id; openP(b.dataset.id); scrollTo('s2'); }); };
  $('pid').addEventListener('keydown', e => { if (e.key === 'Enter') $('go').click(); });
- function fromOpts() { const pz = opts.pz, th = opts.th; if (!pz && !th) return; const id = th ? 't' + String(th).replace(/\D/g, '') : String(pz); $('pid').value = th ? String(th).replace(/\D/g, '') : id; openP(id);
+ function fromOpts() { const pz = opts.pz, th = opts.th; if (!pz && !th) return; const id = th ? 't' + String(th).replace(/\D/g, '') : String(pz); $('pid').value = th ? String(th).replace(/\D/g, '') : id; REC = opts.rec || null; openP(id);   /* REC again: a tap on Open that opened nothing had put it out */
   const k = parseInt(opts.line || '', 10); if (k >= 1) { const b = $('lines').querySelector(`.dk-ln[data-k="${k - 1}"]`); if (b) b.click(); } }
  /* ----- step 2 → 3 ----- */
  const PREF = new Set();
@@ -315,49 +367,69 @@ function mount(root, opts) {
  const hiW = (w, cls, sv) => { if (!sv || !sv.size) return hiTh(w, cls); let k = -1; return [...String(w)].map(c => { if (/[א-ת]/.test(c)) k++; if (/[א-ת]/.test(c) && sv.has(k)) return `<span class="dk-sv">${esc(c)}</span>`; return /[עח]/.test(c) ? `<span class="dk-th${cls ? ' ' + cls(c) : ''}">${c}</span>` : esc(c); }).join(''); };
  function pickLine(l) { LINE = l; TAKE = null; RESULT = null; prefetchRef(l); $('lines').querySelectorAll('.dk-ln').forEach(b => b.classList.toggle('on', +b.dataset.k === l.k));
   fold('s2', esc(fmt(S.lineN, {k: l.k + 1})) + ' · ' + he(l.text)); $('lineWords').innerHTML = hiTh(l.text); $('hearLine').disabled = l.t0 == null; $('takeRow').hidden = true; if (canRec) $('recBtn').hidden = false;
-  $('recNote').textContent = l.t0 == null ? S.noTime : S.recNote; openStep('s3'); scrollTo('s3'); }
+  $('recNote').textContent = NOTE = !canRec ? S.noMic : l.t0 == null ? doubtSay(l) : S.recNote; openStep('s3'); scrollTo('s3'); }
  /* ----- the hazzan ----- */
- let HIM = null;
+ let HIM = null, YOU = null, PK = 0;
  const himSrc = f => /^(tehillim-|extra-)/.test(f) ? url('/tehillim/audio/' + encodeURIComponent(f)) : ARCHIVE + encodeURIComponent(f);
- function playHim(t0, t1) { if (!REC || t0 == null) return; const src = himSrc(REC); if (!HIM || HIM.dataset.src !== src) { HIM = new Audio(src); HIM.dataset.src = src; HIM.preload = 'auto'; }
-  HIM.pause(); const stop = () => { if (HIM.currentTime >= t1 - .02) { HIM.pause(); HIM.removeEventListener('timeupdate', stop); } }; HIM.currentTime = Math.max(0, t0); HIM.addEventListener('timeupdate', stop); HIM.play().catch(() => {}); }
+ /* one voice at a time: a new play, or Record, silences what is sounding and forgets its end and the "then you" waiting for it (PK: the play that
+    counts). part() plays t0 to t1 (null: to the end) and runs `then` when the part is over, not by a clock (the archive may start late), or cannot be played */
+ const quiet = () => { PK++; for (const a of [HIM, YOU]) if (a) a.pause(); }, hush = vc => { if (VBUSY && !vc) stopVc(); if (VOICE) VOICE(); VOICE = quiet; quiet(); };   /* vc: the voice card's own recorder. A sound, or Record in step 3, throws away what that card is recording: it heard the hazzan */
+ function part(a, t0, t1, then) { const k = PK, end = () => { if (k !== PK) return; if (a === HIM && a.error) err(S.noHim); a.pause(); const n = ++PK; if (then) setTimeout(() => { if (n === PK) then(); }, 250); };
+  let again = false; a.currentTime = t0;   /* again: Safari's engine now and then loses a place set before the file is known, and plays from 0:00: then it is set once more */
+  a.ontimeupdate = () => { const x = a.currentTime; if (!again && x > .1 && x < t0 - .3) { again = true; a.currentTime = t0; } else if (t1 != null && x >= t1 - .02) end(); }; a.onended = a.onerror = end; a.play().catch(end); }
+ function him() { const src = himSrc(REC); if (!HIM || HIM.error || HIM.dataset.src !== src) { if (HIM && HIM.error) err(''); HIM = new Audio(src); HIM.dataset.src = src; HIM.preload = 'auto'; } return HIM; }   /* .error: one that failed to load never plays again, so a new one */
+ function playHim(t0, t1) { if (!REC || t0 == null) return; hush(); part(him(), Math.max(0, t0), t1); }
  $('hearLine').onclick = () => LINE && playHim(LINE.t0, LINE.t1);
  /* ----- the take ----- */
  /* RBUSY: from the tap until onstop, so a second tap while the mic opens cannot start a second recorder; each take has its own
     chunks (ch) and stream (st) — CH only points at the current take's chunks, for the follow-along */
- let MR = null, CH = [], T0 = 0, TK = null, RBUSY = false;
+ let MR = null, CH = [], T0 = 0, TK = null, RBUSY = false, RK = 0;
+ function stopRec() { RK++; if (MR && MR.state === 'recording') MR.stop(); }   /* RK: the recording that counts; one stopped here (or still opening the mic) is thrown away */
  const canRec = !!(navigator.mediaDevices && navigator.mediaDevices.getUserMedia && window.MediaRecorder);
+ let NOTE = canRec ? '' : S.noMic;   /* what stands under Record for the line that is picked: it comes back with Record, after a take (why the hazzan's button is off was gone by then) */
  if (!canRec) { $('recBtn').hidden = true; $('recNote').textContent = S.noMic; }
- $('recBtn').onclick = async () => { if (MR && MR.state === 'recording') { MR.stop(); return; } if (RBUSY) return; RBUSY = true; let st = null;
+ $('recBtn').onclick = async () => { if (MR && MR.state === 'recording') { MR.stop(); return; } if (RBUSY) return; RBUSY = true; hush(); const k = ++RK; let st = null;   /* hush: with no echo cancelling the open mic hears the hazzan, and his words count as the singer's */
   try { st = await navigator.mediaDevices.getUserMedia({audio: {echoCancellation: false, noiseSuppression: false, autoGainControl: false}});
+   if (k !== RK) { st.getTracks().forEach(t => t.stop()); RBUSY = false; return; }
    const mt = ['audio/mp4', 'audio/webm;codecs=opus', 'audio/webm', ''].find(t => !t || MediaRecorder.isTypeSupported(t)), ch = []; const mr = new MediaRecorder(st, mt ? {mimeType: mt} : undefined); MR = mr; CH = ch; mr.ondataavailable = e => { if (e.data.size) ch.push(e.data); };
-   mr.onstop = () => { RBUSY = false; st.getTracks().forEach(t => t.stop()); clearInterval(TK); followStop(); $('recBtn').textContent = S.record; setTake(new Blob(ch, {type: mr.mimeType || 'audio/mp4'}), 'rec', (Date.now() - T0) / 1000); };
-   mr.start(250); T0 = Date.now(); $('takeRow').hidden = true; $('recBtn').textContent = S.stop + ' · 0.0 s'; $('recNote').textContent = S.recording; followStart();
-   TK = setInterval(() => { $('recBtn').textContent = S.stop + ' · ' + ((Date.now() - T0) / 1000).toFixed(1) + ' s'; if (Date.now() - T0 > 45000 && mr.state === 'recording') mr.stop(); }, 200); }
-  catch (e) { RBUSY = false; if (st) st.getTracks().forEach(t => t.stop()); err(S.micErr + e.message); } };
- $('file').onchange = e => { const f = e.target.files[0]; if (f) setTake(f, f.name, null); e.target.value = ''; };
- function resetTake() { TAKE = null; $('takeRow').hidden = true; $('recNote').textContent = ''; if (canRec) $('recBtn').hidden = false; }
+   mr.onstop = () => { RBUSY = false; st.getTracks().forEach(t => t.stop()); clearInterval(TK); followStop(); $('recBtn').textContent = S.record; $('hearLine').disabled = !LINE || LINE.t0 == null; if (k === RK) setTake(new Blob(ch, {type: mr.mimeType || 'audio/mp4'}), 'rec', (Date.now() - T0) / 1000); };
+   hush(); mr.start(250); T0 = Date.now(); $('hearLine').disabled = true; $('takeRow').hidden = true; $('recBtn').textContent = S.stop + ' · 0.0 s'; $('recNote').textContent = S.recording; followStart();
+   TK = setInterval(() => { relabel($('recBtn'), S.stop + ' · ' + ((Date.now() - T0) / 1000).toFixed(1) + ' s'); if (Date.now() - T0 > 39500 && mr.state === 'recording') mr.stop(); }, 200); }
+  catch (e) { RBUSY = false; if (st) st.getTracks().forEach(t => t.stop()); err(e.name === 'NotAllowedError' ? S.micNo : S.micErr + e.message); } };
+ $('file').onchange = e => { const f = e.target.files[0]; if (f) { stopRec(); setTake(f, f.name, null); } e.target.value = ''; };
+ function resetTake() { TAKE = null; $('takeRow').hidden = true; $('recNote').textContent = NOTE; if (canRec) $('recBtn').hidden = false; }
  $('again').onclick = () => { resetTake(); if (canRec) $('recBtn').click(); };
- function setTake(blob, name, secs) { TAKE = {blob, name}; if (TAKE_URL) URL.revokeObjectURL(TAKE_URL); TAKE_URL = URL.createObjectURL(blob); $('takeRow').hidden = false; $('recBtn').hidden = true; err('');
-  $('took').textContent = name === 'rec' ? S.recorded + ' · ' + secs.toFixed(1) + ' s' : S.loaded + ' ' + name; $('recNote').textContent = ''; }
- let YOU = null;
- function playYou(t0, t1) { if (!TAKE_URL) return; if (!YOU || YOU.dataset.src !== TAKE_URL) { YOU = new Audio(TAKE_URL); YOU.dataset.src = TAKE_URL; }
-  YOU.pause(); const stop = () => { if (t1 != null && YOU.currentTime >= t1 - .02) { YOU.pause(); YOU.removeEventListener('timeupdate', stop); } }; YOU.currentTime = t0 || 0; if (t1 != null) YOU.addEventListener('timeupdate', stop); YOU.play().catch(() => {}); }
+ /* secs: by the clock. It stops by itself at 39.5, so over 41 the page stood still meanwhile (the phone locked, a call), and nobody knows how much of it is in the take */
+ function setTake(blob, name, secs) { TAKE = {blob, name}; if (TAKE_URL) URL.revokeObjectURL(TAKE_URL); TAKE_URL = URL.createObjectURL(blob); $('takeRow').hidden = false; $('recBtn').hidden = true; $('busy').hidden = true; $('check').disabled = false; err('');
+  $('took').textContent = name === 'rec' ? secs > 41 ? S.broken : S.recorded + ' · ' + secs.toFixed(1) + ' s' + (secs > 39.5 ? S.longest : '') : S.loaded + ' ' + name; $('recNote').textContent = ''; }
+ function you() { if (!YOU || YOU.dataset.src !== TAKE_URL) { YOU = new Audio(TAKE_URL); YOU.dataset.src = TAKE_URL; } return YOU; }
+ function playYou(t0, t1) { if (!TAKE_URL) return; hush(); part(you(), t0 || 0, t1); }
+ /* the hazzan's part, then the take's. Safari starts a sound more than 5 s after the tap (before iOS 17: 1 s) only on a player that a tap has started: so yours is started and stopped here, in the tap */
+ function playBoth(t0, t1, y0, y1) { if (!TAKE_URL) { playHim(t0, t1); return; } hush(); const y = you(); y.play().catch(() => {}); y.pause(); part(him(), Math.max(0, t0), t1, () => part(y, y0, y1)); }
  $('playTake').onclick = () => playYou(0, null);
  /* ----- the check: queued on the server, polled ----- */
- const busyText = t => { $('busy').innerHTML = '<span class="dk-spin"></span><span>' + esc(t) + '…</span>'; };
- async function waitJob(id) { const t0 = Date.now(); let misses = 0;
-  for (;;) { await new Promise(s => setTimeout(s, 1500)); let st;
-   try { const r = await fetch(url('/job/' + id), {cache: 'no-store'}); st = await r.json(); if (r.status === 404) throw new Error(st.err || S.lost); } catch (e) { if (++misses > 8) throw e; continue; }
-   misses = 0; busyText((st.stage || S.working) + ' · ' + Math.round((Date.now() - t0) / 1000) + ' s' + (st.queued ? ' · ' + st.queued + S.ahead : ''));
+ const busyText = (t, el) => { $(el || 'busy').innerHTML = '<span class="dk-spin"></span><span>' + esc(t) + '…</span>'; };
+ /* what went wrong, in the singer's words; the raw text goes to the console */
+ const plainErr = e => { const m = String(e && e.message || e); console.warn('check:', m);
+  if (/^decode:/.test(m)) return S.badFile; if (m === 'too short' || m === 'no audio') return S.tooShort;
+  if (e && e.name === 'SyntaxError') return S.badAnswer; if (/abort|failed to fetch|load failed|networkerror|network connection|appears to be offline/i.test(m)) return S.noNet; return m; };
+ /* the same for what is not a check, in a few words */
+ const plainNet = e => e.name === 'SyntaxError' || /failed to fetch|load failed|networkerror|network connection|appears to be offline/i.test(e.message) ? S.noAnswer : e.message;
+ async function waitJob(id, at, mine, el) { const t0 = Date.now(); let misses = 0;   /* at: the server that took the recording; the page may have gone over to the other one since, which knows nothing of it */
+  for (;;) { await new Promise(s => setTimeout(s, 1500)); if (!mine()) return null; let st;
+   const ab = new AbortController(), late = setTimeout(() => ab.abort(), 15000);   /* a question nobody answers is given up and asked again (one that hung held the check up); once the answer begins to come it may take its time */
+   try { const r = await fetch(at + '/job/' + id, {cache: 'no-store', signal: ab.signal}); clearTimeout(late); st = await r.json(); if (r.status === 404) throw new Error(st.err || S.lost); } catch (e) { if (++misses > 8) throw e; continue; }
+   if (!mine()) return null; misses = 0; busyText((st.stage || S.working) + ' · ' + Math.round((Date.now() - t0) / 1000) + ' s' + (st.state === 'queued' && st.queued ? ' · ' + st.queued + S.ahead : ''), el);
    if (st.state === 'done') return st.result; if (st.state === 'error') throw new Error(st.err || 'error'); if (Date.now() - t0 > 420000) throw new Error(S.tooLong); } }
- $('check').onclick = async () => { if (!TAKE || !LINE) return; busyText(S.sending); $('busy').hidden = false; $('check').disabled = true; err('');
+ $('check').onclick = async () => { if (!TAKE || !LINE) return; const take = TAKE, mine = () => TAKE === take; busyText(S.sending); $('busy').hidden = false; $('check').disabled = true; err(''); $('live').textContent = S.sending;
   try { const q = new URLSearchParams({words: LINE.text, job: 1}); if (REC && LINE.t0 != null) { q.set('ref', REC); q.set('t0', LINE.t0); q.set('t1', LINE.t1); } if (P && P.s.ln && P.s.ln[LINE.k]) q.set('nikud', P.s.ln[LINE.k]); if (P && P.id) q.set('pid', P.id); if (VC && VC.pairs && VC.pairs.length) q.set('vc', VC.pairs.join(','));
-   const post = () => fetch(url('/check?' + q), {method: 'POST', body: TAKE.blob, headers: {'content-type': TAKE.blob.type || 'application/octet-stream'}});
+   let at; const post = () => fetch((at = API) + '/check?' + q, {method: 'POST', body: take.blob, headers: {'content-type': take.blob.type || 'application/octet-stream'}});
    let r; try { r = await post(); } catch (e) { if (APIS.length <= 1) throw e; SRV = await pickApi(); r = await post(); }   // the chosen server went away: ask the others once
    let j = await r.json(); if (!r.ok || j.err) throw new Error(j.err || ('server said ' + r.status));
-   if (j.job) j = await waitJob(j.job); RESULT = j; HIDDEN = new Set(); SHARED = false; $('share').hidden = true; $('shareP').textContent = S.shareQ; $('shareRow').hidden = false; $('askMsg').textContent = ''; render(j); saveHist(); if (typeof opts.onResult === 'function') { try { opts.onResult(j, {pid: P.id, line: LINE.k, rec: REC, strict: STRICT}); } catch (e) {} } }
-  catch (e) { err(S.failed + e.message); }
+   if (j.job) j = await waitJob(j.job, at, mine); if (!mine()) return;   /* not this take any more (Change, another line or file, Record again, mounted again): its answer is not shown, saved or passed on */
+   if (!j.take.words.some(t => t.n) && (j.take.dur || 0) * 50 <= j.words.join('').length) throw new Error('too short');   /* a slip of a recording, shorter than the line has letters (the server steps 20 ms at a time): no word was judged, and it was praised */
+   RESULT = j; HIDDEN = new Set(); SHARED = false; $('share').hidden = true; $('shareP').textContent = S.shareQ; $('shareRow').hidden = false; $('askMsg').textContent = ''; render(j); saveHist(); if (typeof opts.onResult === 'function') { try { opts.onResult(j, {pid: P.id, line: LINE.k, rec: REC, strict: STRICT}); } catch (e) {} } }
+  catch (e) { if (!mine()) return; err(S.failed + plainErr(e)); }
   $('busy').hidden = true; $('check').disabled = false; };
  /* ----- the verdicts (the same rule as the Space's page) ----- */
  let CLEAN = false;
@@ -421,41 +493,57 @@ function mount(root, opts) {
      that letter (same k) is not 'throat' either: whoever sounds as he does is not told to fix it, as with 'plain' (audit NL-6; no hazzan: as before) */
   const hzOf = (i, th) => RW && RW[i] && (RW[i].throat || []).find(x => x.k === th.k), thF = (th, r) => SON && th.v === 'unsure' && !(r && r.v && r.v !== 'throat');
   if (!CLEAN) TW.forEach(t => (t.throat || []).forEach(th => { if (th.v === 'plain') { th.raw = 'plain'; th.v = 'unsure'; } })); const RATED = TW.some(t => t.said != null);   /* (v6.1) "missing" is the word of a server that rates its words (a hole in a line that is otherwise heard); a server before v6.1 sends no numbers, and its red keeps the wording of its own evidence: "not heard" (labelOff, wOff, someOff — as they were) */
-  const LABEL = {ok: S.labelOk, unsure: S.labelDim, off: RATED ? S.labelGone : S.labelOff, '': ''};
-  const lab = i => why[i] === 'unclear' ? S.labelUnclear : why[i] === 'swapped' ? S.labelSwapped : LABEL[marks[i]];   /* (v6.1) two swapped words were said: not "missing" */
-  $('res').innerHTML = W.map((w, i) => { const t = TW[i]; let n = 0; const ths = (t.throat || []); const cls = () => { const th = ths[n++]; if (!th || !NOTES.l || M0[i] === 'off' || cantHear || noSpeech) return ''; if (th.v === 'plain') { const r = RW && RW[i] && (RW[i].throat || []).find(x => x.k === th.k); if (r && r.v === 'plain') return ''; } if (thF(th, hzOf(i, th))) return 'bad'; return VCLS[th.v] || ''; };
-   return `<button class="dk-w ${marks[i]}" type="button" data-i="${i}" lang="he"><b>${hiW(w, cls, new Set(((NOTES.v && CLEAN && M0[i] !== 'off' && !cantHear && !noSpeech) ? ((j.shva && j.shva[i]) || []) : []).map(d => d.k)))}</b><small>${lab(i)}</small></button>`; }).join('');
+  const VOW = NOTES.v && NIK && (VCLEAN || !!j.vowels_trust) && !noSpeech && !cantHear && !lineWrong, vowOnly = i => VOW && !marks[i] && (TW[i].vow || []).length > 0;   /* the vowels of this take were checked, or some of them: also in הוא, which has no letter to hold on to. Not where no vowel was heard in it: that word may have been left out */
+  const LABEL = {ok: S.labelOk, unsure: S.labelDim, off: RATED ? S.labelGone : S.labelOff, '': S.labelShort};
+  const lab = i => vowOnly(i) ? S.labelShortV : why[i] === 'unclear' ? S.labelUnclear : why[i] === 'swapped' ? S.labelSwapped : LABEL[marks[i]];   /* (v6.1) two swapped words were said: not "missing" */
+  $('res').innerHTML = W.map((w, i) => { const t = TW[i]; let n = 0; const ths = (t.throat || []); const cls = () => { const th = ths[n++]; if (!th || !NOTES.l || M0[i] === 'off' || cantHear || noSpeech || lineWrong) return ''; if (th.v === 'plain') { const r = RW && RW[i] && (RW[i].throat || []).find(x => x.k === th.k); if (r && r.v === 'plain') return ''; } if (thF(th, hzOf(i, th))) return 'bad'; return VCLS[th.v] || ''; };
+   return `<button class="dk-w ${marks[i]}" type="button" data-i="${i}" lang="he"><b>${hiW(w, cls, new Set(((NOTES.v && CLEAN && M0[i] !== 'off' && !cantHear && !noSpeech && !lineWrong) ? ((j.shva && j.shva[i]) || []) : []).map(d => d.k)))}</b><small>${lab(i)}</small></button>`; }).join('');
+  $('tap').textContent = RW && LINE.t0 != null ? S.tap : S.tapYou;   /* as the tap below does */
   $('res').querySelectorAll('.dk-w').forEach(b => b.onclick = () => { const i = +b.dataset.i; $('res').querySelectorAll('.dk-w').forEach(x => x.classList.toggle('sel', x === b)); const r = RW && RW[i], f = F && F[i], t = TW[i];
-   const mine = f && f.t0 != null ? [f.t0, f.t1] : t && t.t0 != null ? [t.t0, t.t1] : null;
-   if (r && LINE.t0 != null) { playHim(LINE.t0 + r.t0 - .1, LINE.t0 + r.t1 + .1); const wait = (r.t1 - r.t0 + .4) * 1000; setTimeout(() => { if (mine) playYou(Math.max(0, mine[0] - .15), mine[1] + .15); }, wait + 150); }
+   const mine = t && t.t0 != null ? [t.t0, t.t1] : f && f.t0 != null ? [f.t0, f.t1] : null;   /* the word's own place in the take, as for his half: the place fitted to his sounds (f) was often only a piece of the word */
+   if (r && LINE.t0 != null) { if (mine) playBoth(LINE.t0 + r.t0 - .1, LINE.t0 + r.t1 + .1, Math.max(0, mine[0] - .15), mine[1] + .15); else playHim(LINE.t0 + r.t0 - .1, LINE.t0 + r.t1 + .1); }
    else if (mine) playYou(Math.max(0, mine[0] - .15), mine[1] + .15); });
   const VN = j.vowel_names || {}; const vname = k => esc((VN[k] || k).split(' ')[0]); const lines = [], allNotes = [];
-  W.forEach((w, i) => { const t = TW[i]; const parts = []; if (cantHear || noSpeech) return;
+  W.forEach((w, i) => { const t = TW[i]; const parts = []; if (cantHear || noSpeech || lineWrong) return;
    if (why[i] === 'swapped') { if (i + 1 < W.length && why[i + 1] === 'swapped' && TW[i].swap != null && TW[i].swap >= RULE.swap) parts.push(fmt(S.swapped, {a: he(w), b: he(W[i + 1])})); }
    else if (why[i] === 'unclear') parts.push(S.wUnclear); else if (marks[i] === 'off') parts.push(RATED ? S.wGone : S.wOff);   /* (v6.1) a word the checker could not hear gets no line: its tile says so, and so does the summary */
    if (marks[i] === 'off' && t.miss && t.miss.length && t.miss.length < (t.n || 9)) parts.push(he(t.miss.join(' ')) + S.notHeard);
+   const facts = parts.length;   /* up to here what the checker knows of the word; after it, what it heard inside the word */
    if (NOTES.l && M0[i] !== 'off') (t.throat || []).forEach(th => { if (th.v !== 'plain') return; const r = RW && RW[i] && (RW[i].throat || []).find(x => x.k === th.k); if (r && r.v === 'plain') return; parts.push((th.c === 'ע' ? S.ayinAlef : S.hetPlain) + practice(th.c)); });
    if (NOTES.l && SON && M0[i] !== 'off') (t.throat || []).forEach(th => { if (thF(th, hzOf(i, th))) parts.push((th.c === 'ע' ? S.ayinUnclear : S.hetUnclear) + practice(th.c)); });
-   if (NOTES.l) (t.notes || []).forEach(nn => { if (nn.say === 'sav') parts.push(S.tavSamekh + practice('ת')); });
+   if (NOTES.l && M0[i] !== 'off') (t.notes || []).forEach(nn => { if (nn.say === 'sav') parts.push(S.tavSamekh + practice('ת')); });
    const vOK = NOTES.v && M0[i] !== 'off', sOK = NOTES.v && CLEAN && M0[i] !== 'off'; const vd = vOK ? ((j.vowels && j.vowels[i]) || []).filter(d => noteShown(d, VCLEAN, NIK)) : [], vn = vOK ? ((j.vowels_nikud && j.vowels_nikud[i]) || []).filter(d => noteShown(d, VCLEAN, NIK)) : [];
    vd.forEach(d => parts.push(fmt(S.vowHaz, {you: vname(d.you), ref: vname(d.ref)}))); vn.forEach(d => { if (!vd.some(x => x.k === d.k)) parts.push(fmt(S.vowNik, {you: vname(d.you), ref: vname(d.ref)})); });
    const sv = sOK ? ((j.shva && j.shva[i]) || []) : []; sv.forEach(d => { const SW = S.shvaWhy || {}, why = SW[d.rule] || SW.hazzan; parts.push(fmt(d.want === 'vowel' ? S.shvaNa : S.shvaNah, {c: he(d.c)}) + (why ? ' — ' + esc(why) : '')); });   /* v4.9 servers */
-   if (!parts.length) return; const txt = (() => { const d = document.createElement('div'); d.innerHTML = parts.join('; '); return d.textContent; })(), key = i + '|' + txt;
+   if (!parts.length) return;
+   /* a note about a letter or a vowel of a word marked "couldn't hear": it stays (1 in 15 of the vowel mistakes it tells stands on such a word) but says it is a guess (where another word was said there, it is always wrong) */
+   if (M0[i] === 'unsure' && parts.length > facts) parts[facts] = S.maybe + parts[facts];   /* M0: a strict check does not make a guess a fact */
+   const txt = (() => { const d = document.createElement('div'); d.innerHTML = parts.join('; '); return d.textContent; })(), key = i + '|' + txt;
    allNotes.push({i, w, text: txt}); if (HIDDEN.has(key)) return;
    lines.push(`<li data-key="${esc(key)}">${he(w)}: ${parts.join('; ')}.<button class="dk-x" type="button" title="${esc(S.dismiss)}" aria-label="${esc(S.dismiss)}">×</button></li>`); });
   const offW = W.filter((w, i) => marks[i] === 'off'), unsW = W.filter((w, i) => marks[i] === 'unsure'), say = $('say');
+  /* "came through" counts the ticked words alone; a word with no consonant the ears can hold on to (הוא, יה) is neither ticked nor missed, and the page says so instead of passing it in silence */
+  /* another line of the same text: it fits the sound better than this one and as well as any text could, and is itself heard. It names the line and changes no mark
+     (on 776 right takes it never spoke; whoever sang the wrong line was told to come closer to the phone, and whoever sang a line's twin was praised) */
+  const RV = j.take.rival, other = !noSpeech && RV && RV.line && j.take.gap != null && RV.gain >= .03 && j.take.gap - RV.gain <= .05 && RV.head >= .3 ? RV.line.split(' ').slice(0, 7).join(' ') + (RV.line.split(' ').length > 7 ? ' …' : '') : '';
+  const nN = {n: marks.filter(m => m === 'ok').length, N: W.length}, tooSh = (f, t) => { const l = W.filter((w, i) => !marks[i] && f(i)); return l.length ? fmt(t, {sh: l.map(he).join(', ')}) : ''; }, short = tooSh(i => !vowOnly(i), S.short) + tooSh(vowOnly, S.shortV);
+  /* a throat letter it is not sure of where the hazzan's is clearly from the throat: the rows below say so, so the headline does not say "as the hazzan sings it" */
+  const thOpen = TW.some((t, i) => (t.throat || []).some(th => th.v === 'unsure' && (hzOf(i, th) || {}).v === 'throat'));
   if (noSpeech) { say.className = 'dk-say warn'; say.textContent = S.noSpeech; }
-  else if (lineWrong) { say.className = 'dk-say bad'; say.textContent = S.wrongLine; }
-  else if (cantHear) { say.className = 'dk-say warn'; say.textContent = S.cantHear; }
+  else if (lineWrong) { say.className = 'dk-say bad'; say.textContent = other ? S.wrongLineIs : S.wrongLine; }
+  else if (cantHear) { say.className = 'dk-say warn'; say.textContent = other ? S.cantHearIs : S.cantHear; }
   else if (strictUnclear) { say.className = 'dk-say warn'; say.textContent = S.strictUnclear; }
-  else if (!F && j.ref_err && !/Tehillim/.test(j.ref_err)) { say.className = 'dk-say warn'; say.textContent = S.noRef; }
-  else if (!lines.length && !unsW.length) { say.className = 'dk-say ok'; say.textContent = F ? S.allOkRef : S.allOk; }
-  else if (offW.length) { const missW = W.filter((w, i) => marks[i] === 'off' && why[i] !== 'swapped'), swW = W.filter((w, i) => why[i] === 'swapped'), nN = {n: W.length - offW.length, N: W.length}; say.className = 'dk-say bad';
-   say.innerHTML = (SON ? fmt(S.someOffStrict, Object.assign({off: offW.map(he).join(', ')}, nN)) : (missW.length ? fmt(RATED ? S.someGone : S.someOff, Object.assign({off: missW.map(he).join(', ')}, nN)) : fmt(S.someCame, nN)) + (swW.length ? fmt(S.outOfOrder, {sw: swW.map(he).join(', ')}) : '')) + (unsW.length ? fmt(S.dim, {uns: unsW.map(he).join(', ')}) : '') + '.'; }
-  else if (lines.length) { say.className = 'dk-say warn'; say.innerHTML = esc(S.few) + (unsW.length ? fmt(S.fewDim, {uns: unsW.map(he).join(', ')}) : ''); }
-  else { say.className = 'dk-say dim'; say.innerHTML = fmt(2 * unsW.length > W.length ? S.dimMany : S.dimOnly, {n: W.length - unsW.length, N: W.length, uns: unsW.map(he).join(', ')}); }   /* (v6.1) nothing to fix that the checker knows of: the words it could not hear are its own trouble, said plainly and not as a fault */
+  else if (!lines.length && !unsW.length && !offW.length) { say.className = other ? 'dk-say warn' : nN.n ? 'dk-say ok' : 'dk-say dim'; say.innerHTML = esc(!nN.n ? '' : F && VCLEAN && !thOpen && !other && !j.vowels_off && !HIDDEN.size && NOTES.l && NOTES.v ? S.allOkRef : S.allOk) + short; }   /* a note hidden, kinds of notes switched off, or his vowels compared only partly: the words came through, but nothing is said about the rest */
+  else if (offW.length) { const missW = W.filter((w, i) => marks[i] === 'off' && why[i] !== 'swapped'), swW = W.filter((w, i) => why[i] === 'swapped'); say.className = 'dk-say bad';
+   say.innerHTML = (SON ? fmt(S.someOffStrict, Object.assign({off: offW.map(he).join(', ')}, nN)) : (missW.length ? fmt(RATED ? S.someGone : S.someOff, Object.assign({off: missW.map(he).join(', ')}, nN)) : fmt(S.someCame, nN)) + (swW.length ? fmt(S.outOfOrder, {sw: swW.map(he).join(', ')}) : '')) + (unsW.length ? fmt(S.dim, {uns: unsW.map(he).join(', ')}) : '') + '.' + short; }
+  else if (lines.length) { say.className = 'dk-say warn'; say.innerHTML = (unsW.length ? fmt(S.fewOf, nN) + fmt(S.fewDim, {uns: unsW.map(he).join(', ')}) : nN.n ? esc(S.few) : '') + short; }   /* "the words are there" only when no word is grey */
+  else { say.className = 'dk-say dim'; say.innerHTML = fmt(2 * unsW.length > W.length ? S.dimMany : S.dimOnly, Object.assign({uns: unsW.map(he).join(', ')}, nN)) + short; }   /* (v6.1) nothing to fix that the checker knows of: the words it could not hear are its own trouble, said plainly and not as a fault */
+  if (!F && j.ref_err && !/Tehillim/.test(j.ref_err) && !noSpeech && !cantHear && !lineWrong && !strictUnclear) say.append(S.noRef);
+  if (j.ref_doubt && !noSpeech && !cantHear && !lineWrong && !strictUnclear) say.append(S.asideRef);   /* the server set his clip aside */
+  if (other) say.insertAdjacentHTML('beforeend', fmt(S.other, {line: he(other)}));
+  if ((j.take.dur || 0) >= 40) say.append(S.only40);   /* the server keeps 40 s of an upload */
   /* v5.7: background noise where the take lost its vowel check (or its words): say so, with the remedy (server: rule.summarize 'noisy') */
-  const NOISY = !noSpeech && j.take.snr != null && j.take.snr < RULE.noisy && (!VCLEAN || cantHear); $('noisy').hidden = !NOISY;
+  const NOISY = !noSpeech && j.take.snr != null && j.take.snr < RULE.noisy && (cantHear || (!VCLEAN && (j.vowels != null || j.vowels_nikud != null))); $('noisy').hidden = !NOISY || !(cantHear || NOTES.v);   /* on a sung line, or with the vowel notes switched off, no vowels were to be checked: noise lost him nothing */
   /* v6.0: a take under the gate on a line with nikud is partly checked — the notes that stand on their own show (noteShown; server: rule.summarize 'vpart') */
   const VPART = !VCLEAN && NIK && !!j.vowels_trust && !noSpeech && !cantHear && !lineWrong;
   if (NOISY) $('noisy').textContent = cantHear ? S.noisyWords : VPART ? S.noisyPart : S.noisyVowels;
@@ -463,34 +551,40 @@ function mount(root, opts) {
   const VLOST = !VCLEAN && !VPART && !NOISY && !noSpeech && !cantHear && !lineWrong && (j.vowels != null || j.vowels_nikud != null);
   $('vlost').hidden = !((VLOST || (VPART && !NOISY)) && NOTES.v) || strictUnclear; $('vlost').textContent = VPART ? S.partVowels : S.unclearVowels;
   $('notes').innerHTML = lines.join('');
-  $('notes').querySelectorAll('.dk-x').forEach(b => b.onclick = () => { const li = b.closest('li'); HIDDEN.add(li.dataset.key); li.remove(); if (!SHARED && TAKE && keeps()) $('share').hidden = false; });
+  /* drawn anew: the headline said "with a few things to hear" above an empty list. USED: the page stays where it is */
+  $('notes').querySelectorAll('.dk-x').forEach(b => b.onclick = () => { const li = b.closest('li'); HIDDEN.add(li.dataset.key); const u = USED; USED = false; render(j); USED = u; if (!SHARED && TAKE && keeps()) $('share').hidden = false; });
   $('askBtn').hidden = !keeps() || !$('askForm').hidden;   /* (v6.5.2) keeps(): a server before v5 has no /review or /feedback, the Space's disk is temporary */
-  const SC = scoreOf(j.score_parts, marks); $('score').hidden = !SC; if (SC) $('score').textContent = fmt(S.scoreLine, {s: SC.score, sure: SC.sure});   /* none from a server before v5.1 */
-  LAST = {ok: marks.filter(m => m === 'ok').length, n: W.length, marks: marks.slice(), notes: allNotes, score: SC ? SC.score : null};
+  const full = v => v == null ? null : 1;
+  const SP = j.score_parts && j.score_parts.p ? Object.assign({}, j.score_parts, {p: Object.assign({}, j.score_parts.p, NOTES.l ? {} : {throat: full(j.score_parts.p.throat)}, NOTES.v ? {} : {vowels: full(j.score_parts.p.vowels), shva: full(j.score_parts.p.shva)})}) : j.score_parts;   /* a kind of note that is switched off costs no points (left out of the sum, it made the other mistakes weigh more) */
+  const SC = scoreOf(SP, marks); if (SC && SON) SC.sure = scoreOf(SP, M0).sure;   /* strict turns grey words red, but it heard them no better */
+  $('score').hidden = !SC; if (SC) $('score').textContent = fmt(S.scoreLine, {s: SC.score, sure: SC.sure});   /* none from a server before v5.1 */
+  LAST = {ok: nN.n, n: marks.filter(m => m).length, marks: marks.slice(), notes: allNotes, score: SC ? SC.score : null};
   $('bothLine').hidden = !(REC && LINE && LINE.t0 != null && TAKE_URL); showHist();
-  const rows = []; TW.forEach((t, i) => { if (M0[i] === 'off' || cantHear || noSpeech) return; (t.throat || []).forEach(th => { const r = RW && RW[i] && (RW[i].throat || []).find(x => x.k === th.k); rows.push({w: W[i], c: th.c, you: th, him: r}); }); });
+  const rows = []; TW.forEach((t, i) => { if (M0[i] === 'off' || cantHear || noSpeech || lineWrong) return; (t.throat || []).forEach(th => { const r = RW && RW[i] && (RW[i].throat || []).find(x => x.k === th.k); rows.push({w: W[i], c: th.c, you: th, him: r}); }); });
   if (rows.length && NOTES.l) { $('th').innerHTML = rows.map(x => `<div class="dk-tr"><div><span class="dk-lt">${esc(x.c)}</span><span>${he(x.w)}</span></div><div><span class="dk-k">${esc(S.you)}</span><span class="${thF(x.you, x.him) ? 'bad' : VCLS[x.you.v] || ''}">${esc(thF(x.you, x.him) ? S.thUnclear : thLead(x.you))}</span></div><div><span class="dk-k">${esc(S.hazzan)}</span><span>${esc(thLead(x.him))}</span></div></div>`).join(''); $('thP').hidden = false; } else $('thP').hidden = true;
-  fold('s3'); $('s4').hidden = false; $('s4').querySelector('.dk-body').hidden = false; scrollTo('s4'); }
+  fold('s3'); $('live').textContent = $('say').textContent; $('s4').hidden = false; $('s4').querySelector('.dk-body').hidden = false; scrollTo('s4'); }
  const sb = $('strict'); sb.checked = STRICT; sb.onchange = () => { STRICT = sb.checked; try { localStorage.setItem('dk.strict', STRICT ? '1' : '0'); } catch (e) {} if (RESULT) render(RESULT); };
  $('againLine').onclick = () => { resetTake(); openStep('s3'); scrollTo('s3'); };
- /* ----- v5: live follow-along (Tarteel): while recording, the words light up as they are sung — only on a fast server
-    (the Mac's GPU: SRV.device mps/cuda), or when the page asks for it (follow: true); never on a slow one ----- */
- let FTK = null, FBUSY = false;
- const followOn = () => opts.follow === true || opts.follow === '1' || (opts.follow !== false && opts.follow !== '0' && SRV && SRV.follow && /mps|cuda/.test(String(SRV.device || '')));
+ /* ----- v5: live follow-along (Tarteel): while recording, the words light up as they are said — on a line of Tehillim, on a fast server
+    (the Mac's GPU: SRV.device mps/cuda), or wherever the page asks for it (follow: true); never on a slow one. Not by itself on a pizmon: on most
+    sung lines the light stops after a word or two while the singer goes on ----- */
+ let FTK = null, FBUSY = false, FAB = null;   /* FAB: the question on its way; each recording's own, so a late answer lights nothing in the next one */
+ const FOL = String(opts.follow == null ? '' : opts.follow).trim().toLowerCase();   /* data-follow is always text: true/1/on/yes, false/0/off/no */
+ const followOn = () => /^(1|true|on|yes)$/.test(FOL) || (!/^(0|false|off|no)$/.test(FOL) && P && isTh(P.id) && SRV && SRV.follow && /mps|cuda/.test(String(SRV.device || '')));
  function followShow(done) { if (!LINE) return; $('lineWords').innerHTML = heWords(LINE.text).map((w, i) => `<span class="dk-fw${i < done ? ' on' : ''}">${hiTh(w)}</span>`).join(' '); }
  /* each call re-sends the whole take so far, so the wait grows with it: 1.5 s, then a quarter of the take's length (a 40 s take: ~12 calls, not 26) */
- function followStart() { if (!followOn() || !LINE) return; followShow(0);
-  const tick = () => { FTK = setTimeout(() => { if (!MR || MR.state !== 'recording') return; tick(); if (FBUSY || !CH.length) return; FBUSY = true;
-   fetch(url('/follow?' + new URLSearchParams({words: LINE.text})), {method: 'POST', body: new Blob(CH, {type: MR.mimeType || 'audio/mp4'})})
-    .then(r => r.ok ? r.json() : null).then(j => { if (j && j.n && MR && MR.state === 'recording') followShow(j.done); }).catch(() => {}).finally(() => { FBUSY = false; }); }, Math.max(1500, .25 * (Date.now() - T0))); }; tick(); }
- function followStop() { clearTimeout(FTK); FTK = null; if (LINE) $('lineWords').innerHTML = hiTh(LINE.text); }
+ function followStart() { if (!followOn() || !LINE) return; followShow(0); const mr = MR;
+  const tick = () => { FTK = setTimeout(() => { if (MR !== mr || mr.state !== 'recording') return; tick(); if (FBUSY || !CH.length) return; FBUSY = true; const ab = FAB = new AbortController(), late = setTimeout(() => ab.abort(), 15000);   /* one that hangs is given up: it switched the light off for the rest of the visit */
+   fetch(url('/follow?' + new URLSearchParams({words: LINE.text})), {method: 'POST', body: new Blob(CH, {type: mr.mimeType || 'audio/mp4'}), signal: ab.signal})
+    .then(r => r.ok ? r.json() : null).then(j => { if (j && j.n && FAB === ab && mr.state === 'recording') followShow(j.done); }).catch(() => {}).finally(() => { clearTimeout(late); if (FAB === ab) FBUSY = false; }); }, Math.max(1500, .25 * (Date.now() - T0))); }; tick(); }
+ function followStop() { clearTimeout(FTK); FTK = null; if (FAB) FAB.abort(); FAB = null; FBUSY = false; if (LINE) $('lineWords').innerHTML = hiTh(LINE.text); }
  /* ----- v5: what to check ----- */
  $('nLet').checked = NOTES.l; $('nVow').checked = NOTES.v;
  const saveNotes = () => ls('dk.notes', (NOTES.l ? 'l' : '') + (NOTES.v ? 'v' : '') || '-');
  $('nLet').onchange = () => { NOTES.l = $('nLet').checked; saveNotes(); if (RESULT) render(RESULT); };
  $('nVow').onchange = () => { NOTES.v = $('nVow').checked; saveNotes(); if (RESULT) render(RESULT); };
  /* ----- v5: the hazzan, then you (Fahm's side by side) ----- */
- $('bothLine').onclick = () => { if (!LINE || LINE.t0 == null) return; playHim(LINE.t0, LINE.t1); setTimeout(() => playYou(0, null), (LINE.t1 - LINE.t0 + .5) * 1000); };
+ $('bothLine').onclick = () => { if (!LINE || LINE.t0 == null) return; playBoth(LINE.t0, LINE.t1, 0, null); };
  /* ----- v5: your tries on this line (kept in this browser) ----- */
  const histKey = () => P && LINE ? 'dk.hist.' + P.id + '.' + LINE.k : null;
  function saveHist() { const k = histKey(); if (!k || !LAST.n) return; let H = []; try { H = JSON.parse(ls(k) || '[]'); } catch (e) {} H.push({t: Date.now(), ok: LAST.ok, n: LAST.n, s: LAST.score}); ls(k, JSON.stringify(H.slice(-20))); showHist(); }
@@ -509,58 +603,76 @@ function mount(root, opts) {
  $('shareYes').onclick = async () => { if (!TAKE) return; $('shareYes').disabled = true;
   try { const dis = LAST.notes.filter(x => HIDDEN.has(x.i + '|' + x.text)).map(x => ({i: x.i, word: x.w, text: x.text})); const r = await postMeta('/feedback', metaOf({dismissed: dis})); const jj = await r.json(); if (!r.ok || jj.err) throw new Error(jj.err || r.status);
    SHARED = true; $('shareP').textContent = S.shareDone; $('shareRow').hidden = true; }
-  catch (e) { $('shareP').textContent = S.shareFail + e.message; }
+  catch (e) { $('shareP').textContent = S.shareFail + plainNet(e); }
   $('shareYes').disabled = false; };
  /* ----- v5: ask a hazzan (Qara'a): the take and a question, answered on the server's /hazzan page ----- */
  const qsLoad = () => { try { return JSON.parse(ls('dk.reviews') || '[]'); } catch (e) { return []; } };
  $('askBtn').onclick = () => { $('askForm').hidden = false; $('askBtn').hidden = true; $('askMsg').textContent = ''; $('askNote').focus(); };
  $('askCancel').onclick = () => { $('askForm').hidden = true; $('askBtn').hidden = false; };
- $('askSend').onclick = async () => { if (!TAKE || !LINE || !RESULT) return; $('askSend').disabled = true;
+ $('askSend').onclick = async () => { if (!TAKE || !LINE || !RESULT) return; const of = {api: API, words: LINE.text, th: !!(SRV && Array.isArray(SRV.caps) && SRV.caps.includes('review_token_header'))}; $('askSend').disabled = true;   /* of the line that was asked about: the singer may go on while it is sent */
   try { const r = await postMeta('/review', metaOf({note: $('askNote').value.slice(0, 1000), contact: $('askContact').value.slice(0, 200), say: $('say').textContent})); const jj = await r.json(); if (!r.ok || jj.err) throw new Error(jj.err || r.status);
-   const Q = qsLoad(); Q.unshift({id: jj.id, token: jj.token, api: API, words: LINE.text, t: Date.now(), th: !!(SRV && Array.isArray(SRV.caps) && SRV.caps.includes('review_token_header'))}); ls('dk.reviews', JSON.stringify(Q.slice(0, 20)));
+   const Q = qsLoad(); Q.unshift({id: jj.id, token: jj.token, t: Date.now(), ...of}); ls('dk.reviews', JSON.stringify(Q.slice(0, 20)));
    $('askMsg').textContent = S.askSent; $('askForm').hidden = true; $('askBtn').hidden = false; $('askNote').value = ''; refreshQs(); }
-  catch (e) { $('askMsg').textContent = S.askFail + e.message; }
+  catch (e) { $('askMsg').textContent = S.askFail + plainNet(e); }
   $('askSend').disabled = false; };
- async function refreshQs() { const Q = qsLoad(); if (!Q.length) { $('qs').hidden = true; return; }
+ async function refreshQs() { if (!$('qs')) return; const Q = qsLoad(); if (!Q.length) { $('qs').hidden = true; return; }
   /* (v6.5.2) th: its server read the token from a header ('review_token_header' in caps), so the page's every load does not write it into
      the access log; older servers only from the query. The recording's link still carries it (a link cannot send a header) */
-  const got = await Promise.all(Q.map(async q => { try { const r = await fetch(q.api + '/review/' + q.id + (q.th ? '' : '?t=' + encodeURIComponent(q.token)), {cache: 'no-store', headers: q.th ? {'x-dk-token': q.token} : {}}); if (r.status === 404) return {q, gone: true}; return {q, j: await r.json()}; } catch (e) { return {q}; } }));
+  const got = await Promise.all(Q.map(async q => { try { const r = await fetch(q.api + '/review/' + q.id + (q.th ? '' : '?t=' + encodeURIComponent(q.token)), {cache: 'no-store', headers: q.th ? {'x-dk-token': q.token} : {}}); const j = await r.json(); if (r.status === 404 && j && j.err) return {q, gone: true}; if (!r.ok) throw new Error(String(r.status)); return {q, j}; } catch (e) { return {q, away: true}; } }));
+  if (!$('qs')) return;   /* the site has emptied the element meanwhile */
+  if (got.some(g => g.gone)) ls('dk.reviews', JSON.stringify(qsLoad().filter(q => !got.some(g => g.gone && g.q.id === q.id))));   /* said once, then off the list (only when the server itself says so: its 404 is JSON, a tunnel's is not) */
   const ans = got.filter(g => g.j && g.j.state === 'answered').length;
   $('qs').innerHTML = `<h4>${esc(S.askMine)}${ans ? ` · <span class="dk-new">${ans} ${esc(S.askAnswered)}</span>` : ''}</h4>` + got.map(g => `<div class="dk-q"><div>${he(g.q.words)}</div>`
-   + (g.gone ? `<small>${esc(S.askGone)}</small>` : g.j && g.j.state === 'answered' ? `<p class="dk-ans">${esc(g.j.reply.text)}</p><small>${esc(g.j.reply.by || '')}</small>` : `<small>${esc(S.askWaiting)}</small>`)
-   + ` <a class="dk-prac" href="${esc(g.q.api + '/review/' + g.q.id + '/audio?t=' + encodeURIComponent(g.q.token))}" target="_blank" rel="noopener">${esc(S.askPlay)}</a></div>`).join('');
+   + (g.gone ? `<small>${esc(S.askGone)}</small>` : g.j && g.j.state === 'answered' ? `<p class="dk-ans">${esc(g.j.reply.text)}</p><small>${esc(g.j.reply.by || '')}</small>` : `<small>${esc(g.away ? S.askAway : S.askWaiting)}</small>`)
+   + (g.gone || g.away ? '' : ` <a class="dk-prac" href="${esc(g.q.api + '/review/' + g.q.id + '/audio?t=' + encodeURIComponent(g.q.token))}" target="_blank" rel="noopener">${esc(S.askPlay)}</a>`) + '</div>').join('');
   $('qs').hidden = false; }
  refreshQs();
  /* ----- v5: the voice card ----- */
  function vcShow() { $('vcState').innerHTML = VC ? ' · ' + esc(S.vcOn) + ` <button class="dk-link" type="button" data-r="vcForget">${esc(S.vcForget)}</button>` : '';
   const f = $('vcForget'); if (f) f.onclick = () => { VC = null; ls('dk.vc', null); vcShow(); }; }
- vcShow(); let VCT = null, VMR = null, VT0 = 0, VTK = null, VBUSY = false;   // VBUSY: as RBUSY, for the voice card's recorder
- $('vcOpen').onclick = async () => { await loadLyrics(); const t = LY && LY.s && LY.s.t23; if (!t || !t.ln || t.ln.length < 2) { err(S.vcNoText); return; }
+ vcShow(); let VCT = null, VMR = null, VT0 = 0, VTK = null, VBUSY = false, VK = 0;   // VBUSY, VK: as RBUSY, RK, for the voice card's recorder
+ function stopVc() { VK++; if (VMR && VMR.state === 'recording') VMR.stop(); }
+ $('vcOpen').onclick = async () => { stopVc(); $('vcBusy').hidden = true; $('vcRec').disabled = false; const k = RK; if (!hasTh()) $('vcState').innerHTML = ' <span class="dk-spin"></span>';
+  await loadLyrics(true); if (gone()) return; vcShow(); if (RBUSY && k !== RK) return;   /* he went on and sings by now: the card pushed Stop off the screen */
+  const t = LY && LY.s && LY.s.t23; if (!t || !t.ln || t.ln.length < 2) { err(S.vcNoText); return; }
   VCT = {words: t.l[0] + ' ' + t.l[1], nikud: t.ln[0] + ' ' + t.ln[1]}; $('vcText').innerHTML = esc(t.ln[0]) + '<br>' + esc(t.ln[1]); $('vcSay').textContent = ''; $('vcSay').className = 'dk-say'; $('vc').hidden = false; scrollTo('vc'); };
- $('vcClose').onclick = () => { $('vc').hidden = true; };
- $('vcRec').onclick = async () => { if (VMR && VMR.state === 'recording') { VMR.stop(); return; } if (VBUSY) return; VBUSY = true; let st = null;
+ $('vcClose').onclick = () => { stopVc(); $('vc').hidden = true; };   /* closed while recording: thrown away (it was recorded on, and sent); closed while the server listens: its answer is dropped */
+ $('vcRec').onclick = async () => { if (VMR && VMR.state === 'recording') { VMR.stop(); return; } if (VBUSY) return; VBUSY = true; stopRec(); if (!TAKE) resetTake(); hush(true); const k = ++VK; let st = null;
   try { st = await navigator.mediaDevices.getUserMedia({audio: {echoCancellation: false, noiseSuppression: false, autoGainControl: false}});
+   if (k !== VK) { st.getTracks().forEach(x => x.stop()); VBUSY = false; return; }
    const mt = ['audio/mp4', 'audio/webm;codecs=opus', 'audio/webm', ''].find(x => !x || MediaRecorder.isTypeSupported(x)), ch = []; const mr = new MediaRecorder(st, mt ? {mimeType: mt} : undefined); VMR = mr; mr.ondataavailable = e => { if (e.data.size) ch.push(e.data); };
-   mr.onstop = () => { VBUSY = false; st.getTracks().forEach(x => x.stop()); clearInterval(VTK); $('vcRec').textContent = S.record; vcCheck(new Blob(ch, {type: mr.mimeType || 'audio/mp4'})); };
-   mr.start(250); VT0 = Date.now(); $('vcSay').textContent = ''; $('vcRec').textContent = S.stop + ' · 0.0 s';
-   VTK = setInterval(() => { $('vcRec').textContent = S.stop + ' · ' + ((Date.now() - VT0) / 1000).toFixed(1) + ' s'; if (Date.now() - VT0 > 40000 && mr.state === 'recording') mr.stop(); }, 200); }
-  catch (e) { VBUSY = false; if (st) st.getTracks().forEach(x => x.stop()); err(S.micErr + e.message); } };
- async function vcCheck(blob) { if (!VCT) return; const b = $('vcBusy'); b.hidden = false; b.innerHTML = '<span class="dk-spin"></span><span>' + esc(S.vcBusy) + '…</span>'; $('vcRec').disabled = true;
-  try { const r = await fetch(url('/check?' + new URLSearchParams({words: VCT.words, nikud: VCT.nikud, job: 1})), {method: 'POST', body: blob, headers: {'content-type': blob.type || 'application/octet-stream'}});
+   mr.onstop = () => { VBUSY = false; st.getTracks().forEach(x => x.stop()); clearInterval(VTK); $('vcRec').textContent = S.record; if (k === VK) vcCheck(new Blob(ch, {type: mr.mimeType || 'audio/mp4'})); };
+   hush(true); mr.start(250); VT0 = Date.now(); $('vcSay').textContent = ''; $('vcRec').textContent = S.stop + ' · 0.0 s';
+   VTK = setInterval(() => { relabel($('vcRec'), S.stop + ' · ' + ((Date.now() - VT0) / 1000).toFixed(1) + ' s'); if (Date.now() - VT0 > 39500 && mr.state === 'recording') mr.stop(); }, 200); }
+  catch (e) { VBUSY = false; if (st) st.getTracks().forEach(x => x.stop()); err(e.name === 'NotAllowedError' ? S.micNo : S.micErr + e.message); } };
+ async function vcCheck(blob) { if (!VCT) return; const k = VK, mine = () => k === VK; $('vcBusy').hidden = false; busyText(S.vcBusy, 'vcBusy'); $('vcRec').disabled = true;
+  try { let at; const post = () => fetch((at = API) + '/check?' + new URLSearchParams({words: VCT.words, nikud: VCT.nikud, job: 1}), {method: 'POST', body: blob, headers: {'content-type': blob.type || 'application/octet-stream'}});
+   let r; try { r = await post(); } catch (e) { if (APIS.length <= 1) throw e; SRV = await pickApi(); r = await post(); }   /* as a line's check: the others are asked once */
    let j = await r.json(); if (!r.ok || j.err) throw new Error(j.err || r.status);
-   for (let i = 0; j.job && i < 300; i++) { await new Promise(z => setTimeout(z, 1500)); const st = await (await fetch(url('/job/' + j.job), {cache: 'no-store'})).json(); if (st.state === 'done') j = st.result; else if (st.state === 'error' || st.state === 'gone') throw new Error(st.err || 'error'); }
+   if (j.job) j = await waitJob(j.job, at, mine, 'vcBusy'); if (!mine()) return;   /* as a line's check: a lost poll or a few are borne */
    const hm = headMedian(j.take.words); const say = $('vcSay');
    if (hm == null || hm < .7) { say.className = 'dk-say warn'; say.textContent = S.vcUnclear; }
    else { const ok = new Set(['U>O', 'O>U', 'E>I', 'I>E']), pairs = new Set(); Object.values(j.vowels_nikud || {}).forEach(ds => ds.forEach(d => { const p = d.ref + '>' + d.you; if (ok.has(p)) pairs.add(p); }));
     VC = {pairs: [...pairs], head: Math.round(hm * 100) / 100, t: Date.now()}; ls('dk.vc', JSON.stringify(VC)); vcShow();
     say.className = 'dk-say ok'; say.textContent = VC.pairs.length ? fmt(S.vcDone, {pairs: VC.pairs.map(p => (S.vcPair || {})[p] || p).join(', ')}) : S.vcNothing; } }
-  catch (e) { $('vcSay').className = 'dk-say bad'; $('vcSay').textContent = S.failed + e.message; }
-  b.hidden = true; $('vcRec').disabled = false; }
+  catch (e) { if (!mine()) return; const m = plainErr(e); $('vcSay').className = 'dk-say bad'; $('vcSay').textContent = m === S.noNet || m === S.badAnswer ? S.vcAway : S.failed + m; }   /* this card keeps no recording */
+  $('vcBusy').hidden = true; $('vcRec').disabled = false; }
  $('otherLine').onclick = () => { openStep('s2'); scrollTo('s2'); };
  health();
- return {open: id => { LY ? openP(id) : null; }, get result() { return RESULT; }};
+ /* for a site that takes the checker off the page. If it is shown again nothing hangs: a finished take is still there and can be checked, and after a recording that was cut off Record is back.
+    TAKE is a new object, so an answer on its way is no longer for it */
+ const stop = root._dkStop = () => { quiet(); if (VOICE === quiet) VOICE = null; stopRec(); stopVc(); WANT = null; if (TAKE) TAKE = {...TAKE}; if (gone()) return; unsay(); if (!TAKE) resetTake(); $('busy').hidden = true; $('check').disabled = false; $('vcBusy').hidden = true; $('vcRec').disabled = false; };
+ /* open(id), for the site's own links: at once if its words are there. If not, it says so and opens the text by itself when they come: it looks every half second and asks every 4 s (every 30 s
+    while the server has only its own Tehillim), for 5 minutes, or until the visitor goes on with something else (at USED, above). _asked: this server has no Tehillim, so it is not asked again */
+ return {open: async id => { root.addEventListener('click', goesOn); const w = WANT = {open: id}, k = RK, th = isTh(id), nap = ms => new Promise(r => setTimeout(r, ms)), mine = () => !gone() && WANT === w, has = () => LY && (LY.s[id] || (th ? hasTh() || LY._asked : !LY._fallback)); $('hits').innerHTML = '';
+   await Promise.race([loadLyrics(th), nap(4000)]); if (mine() && !has() && SAID !== S.downMsg) err(S.willOpen);
+   for (let n = 1; n <= 600 && mine() && !has(); n++) { await nap(500); if (n % (LY && LY._fallback ? 60 : 8) === 0 && root.isConnected && mine()) loadLyrics(th); }   /* not awaited: a question lost on the way held the others up */
+   if (!mine()) return; if (!has()) { WANT = null; if (SAID === S.willOpen) $('err').textContent = SAID = S.notLoaded; return; }   /* in vain. Not err(): the page must not move by itself */
+   if (k !== RK && (RBUSY || TAKE)) { WANT = null; unsay(); return; }   /* he sings by now */
+   const was = P; openP(id); P = P || was;   /* an id that is not there leaves the open text as it was */
+  }, stop, get result() { return RESULT; }};
 }
-window.Dikduk = Object.assign(window.Dikduk || {}, {mount, strings: (window.Dikduk && window.Dikduk.strings) || {}, version: '6.52'});
+window.Dikduk = Object.assign(window.Dikduk || {}, {mount, strings: (window.Dikduk && window.Dikduk.strings) || {}, version: '6.62'});
 function auto() { document.querySelectorAll('[data-dikduk]').forEach(el => { if (el.dataset.dkMounted) return; el.dataset.dkMounted = '1'; mount(el, {api: el.dataset.api, pz: el.dataset.pz, th: el.dataset.th, line: el.dataset.line, rec: el.dataset.rec, archive: el.dataset.archive, strict: el.dataset.strict, letters: el.dataset.letters, follow: el.dataset.follow, notes: el.dataset.notes}); }); }   // data-api may hold several servers, space-separated
 if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', auto); else auto();
 })();

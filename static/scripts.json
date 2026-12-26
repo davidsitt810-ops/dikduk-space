@@ -82,5 +82,23 @@
    {"id": "s07", "text": "t23:3", "do": "shvana", "word": "ישובב"},
    {"id": "s08", "text": "t23:3", "do": "shvana", "word": "למען"}
   ]
+ },
+ "sung": {
+  "title": "Pizmonim, sung — 12 short recordings",
+  "intro": "Lines from four pizmonim, sung the way you sing them: some right, some with one mistake on purpose. Tap “Hear the hazzan” if you want the tune first. Each one is a few seconds; about six minutes in all.",
+  "tasks": [
+   {"id": "u01", "text": "200:4", "do": "right"},
+   {"id": "u02", "text": "200:6", "do": "wrong"},
+   {"id": "u03", "text": "200:6", "do": "right"},
+   {"id": "u04", "text": "436:1", "do": "right"},
+   {"id": "u05", "text": "436:1", "do": "skip"},
+   {"id": "u06", "text": "436:2", "do": "right"},
+   {"id": "u07", "text": "436:1", "do": "swap"},
+   {"id": "u08", "text": "278:1", "do": "right"},
+   {"id": "u09", "text": "278:1", "do": "wrong"},
+   {"id": "u10", "text": "129:1", "do": "right"},
+   {"id": "u11", "text": "129:2", "do": "skip"},
+   {"id": "u12", "text": "129:2", "do": "right"}
+  ]
  }
 }

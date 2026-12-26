@@ -1,15 +1,17 @@
 """v6.0: the "your vowels were not checked" / "only partly checked" line (rule.summarize 'vlost' / 'vpart'), on the lab
 page and in the embed. A take that is not clear enough for the vowel notes and has no background noise to blame used
 to show nothing about vowels at all — as if they had passed. Now a line with nikud (Tehillim) is PARTLY checked on such
-a take — the notes the phone ear confirms show (rule.note_shown) — and the page says so; a line without nikud (or a
-server before v6.0) is NOT checked, and the page says that.
+a take — the notes the phone ear confirms show (rule.note_shown) — and the page says so. (A line without nikud: until
+v6.5 the page said "not checked" there. Since then the vowels of a sung line are switched off on the server, so an unclear
+or noisy take loses no vowel check on it, and since v6.62 the noise line is not shown for it either.)
 The unclear take is made here, not kept in the repo: Rabbi Alouf's 23:1 played as a tape 1.85 times too fast (ffmpeg
 asetrate) — the letter head hears it at about .47, the line gap is about .45, the noise estimate stays near 31 dB: not
 clean, the vowel gate shut, not noisy, the words still made out.
 From the server's own JSON the test works out what must show (rule.summarize) and compares, on both pages:
   the unclear take      -> "only partly checked", no noise line; only notes rule.summarize shows
   the same, sent without the nikud (the request rewritten on its way: a line with a hazzan and no nikud)
-                        -> "not checked", no vowel notes; in the lab's vowel panel "not checked"
+                        -> no line, no vowel notes; in the lab's vowel panel "not checked"
+  the noisier take, sent without the nikud -> no line either
   the take as recorded  -> no line
   the noisier take      -> the noise line, saying "only partly checked"; not this line (never both)
   strict on (unclear)   -> the strict line asks for a clearer take; this line is hidden
@@ -75,8 +77,8 @@ async def lab(pw):
         await P.wait_for_function("()=>document.querySelector('#busy').hidden===true&&document.querySelector('#say').textContent", timeout=300000); await P.wait_for_timeout(800)
         return await P.evaluate(VIEW), got.get('j')
     await P.goto(URL + '/?th=23&line=1'); await P.evaluate("()=>{try{localStorage.removeItem('dk.strict')}catch(e){}}"); await P.reload(); await P.wait_for_timeout(3000)
-    for name, path, want in (('unclear', UNCLEAR, {'vlost': False, 'vpart': True, 'noisy': False}), ('unclear, no nikud', UNCLEAR, {'vlost': True, 'vpart': False, 'noisy': False}),
-                             ('as recorded', CLEAR, {'vlost': False, 'vpart': False, 'noisy': False}), ('noisier', NOISIER, {'vlost': False, 'vpart': True, 'noisy': True})):
+    for name, path, want in (('unclear', UNCLEAR, {'vlost': False, 'vpart': True, 'noisy': False}), ('unclear, no nikud', UNCLEAR, {'vlost': False, 'vpart': False, 'noisy': False}),
+                             ('as recorded', CLEAR, {'vlost': False, 'vpart': False, 'noisy': False}), ('noisier', NOISIER, {'vlost': False, 'vpart': True, 'noisy': True}), ('noisier, no nikud', NOISIER, {'vlost': False, 'vpart': False, 'noisy': False})):
         NO_NIKUD['on'] = name.endswith('no nikud')
         v, j = await check(path)
         if not j: need(False, f'lab, {name}: no result JSON seen'); continue
@@ -104,8 +106,8 @@ async def embed(pw):
         await P.wait_for_function(f"()=>{{const b={q('busy')};return b&&b.hidden===true&&{q('say')}.textContent}}", timeout=300000); await P.wait_for_timeout(800)
         return await P.evaluate(VIEW), got.get('j')
     await P.goto(DEMO + '/demo_th23.html'); await P.evaluate("()=>{try{localStorage.removeItem('dk.strict');localStorage.removeItem('dk.notes')}catch(e){}}"); await P.reload(); await P.wait_for_timeout(2500)
-    for name, path, want in (('unclear', UNCLEAR, {'vlost': False, 'vpart': True, 'noisy': False}), ('unclear, no nikud', UNCLEAR, {'vlost': True, 'vpart': False, 'noisy': False}),
-                             ('as recorded', CLEAR, {'vlost': False, 'vpart': False, 'noisy': False}), ('noisier', NOISIER, {'vlost': False, 'vpart': True, 'noisy': True})):
+    for name, path, want in (('unclear', UNCLEAR, {'vlost': False, 'vpart': True, 'noisy': False}), ('unclear, no nikud', UNCLEAR, {'vlost': False, 'vpart': False, 'noisy': False}),
+                             ('as recorded', CLEAR, {'vlost': False, 'vpart': False, 'noisy': False}), ('noisier', NOISIER, {'vlost': False, 'vpart': True, 'noisy': True}), ('noisier, no nikud', NOISIER, {'vlost': False, 'vpart': False, 'noisy': False})):
         NO_NIKUD['on'] = name.endswith('no nikud')
         v, j = await check(path)
         if not j: need(False, f'embed, {name}: no result JSON seen'); continue

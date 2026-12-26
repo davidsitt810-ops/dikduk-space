@@ -1,8 +1,9 @@
 """embed.js with several servers: dead first + live second -> uses the live one and a check works; live first -> same;
-all dead -> the 'server down' pill and no page errors. Needs the local server on 7861 and the demo site on 8099."""
+all dead -> the 'server down' pill and no page errors. Needs the local server on 7861 and the demo site on 8099
+(tools/bench/demo_site.sh makes its three pages)."""
 import asyncio, os, sys, json
 from playwright.async_api import async_playwright
-HERE = os.path.dirname(os.path.abspath(__file__)); TAKE = os.path.join(HERE, 'take_shrem_l2.m4a')
+HERE = os.path.dirname(os.path.abspath(__file__)); TAKE = os.path.join(HERE, 'take_alouf_23_2.wav')
 async def one(pw, name, expect_live):
     b = await pw.chromium.launch(); c = await b.new_context(viewport={'width': 390, 'height': 844}); P = await c.new_page(); errs = []; P.on('pageerror', lambda e: errs.append(str(e)))
     await P.goto(f'http://127.0.0.1:8099/{name}'); await P.wait_for_timeout(4000)
