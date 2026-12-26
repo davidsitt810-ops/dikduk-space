@@ -9,7 +9,7 @@ The recording: any sound file ffmpeg reads. The answer:
    "lines": [{"k": line, "from": seconds, "to": seconds, "cost": nats a unit over the ear's own writing, "sure": true | false, "whole": true | false, "words": [[from, to] or null, ...]}, ...],
    "left": [lines of the words that were not found]}
 ("whole": false: only a part of the line is sung there, its beginning or its end — half a line sung again, a refrain left out; the words that are not sung have null.)
-A line that the ear is not sure of (linesync.sure) is in "lines" with "sure": false and not in "t". About a sixth of the recording's length on one processor core.
+A line that the ear is not sure of (linesync.sure) is in "lines" with "sure": false and not in "t". About a sixth to a third of the recording's length on one processor core, and 1.6 GB of memory (--half: 1.25, the same answers).
 
 Measured (LAB_NOTES §66) on 99 whole recordings the ear had never heard, with Whisper as the judge: 97 in 100 of the lines it stands behind are where it says (the site's own taps: 89), and it leaves out 5 in 100 of the lines that are sung."""
 import argparse, json, os, subprocess, sys, time, urllib.request
@@ -32,17 +32,22 @@ def site_lines(pid, raw=False):
     return [(P.s[str(pid)][k] or '') if raw else P.line(pid, k) for k in range(n)]
 def times(ear, x, lines, lead=.1):
     """x: the recording; lines: pointed lines ('' or None: none) -> the answer above"""
-    pv = [parse_verse(clean_verse(s)) if s else [] for s in lines]; U = [ear.units(p) if p else ([], []) for p in pv]; lp = LS.hear(ear, x); R = LS.track(lp, [y for y, _ in U], [w for _, w in U]); L = []; ev = []
+    pv = [parse_verse(clean_verse(s)) if s else [] for s in lines]; U = [ear.units(p) if p else ([], []) for p in pv]; lp = LS.hear(ear, x)
+    return laid(LS.track(lp, [y for y, _ in U], [w for _, w in U]), U, len(x) / 16000, lead)
+def laid(R, U, dur, lead=.1):
+    """linesync.track's lines, the lines' (units, words), the recording's length -> the answer above"""
+    L = []; ev = []
     for r in R:
-        w = LS.words(r, U[r['k']][1]); have = [q for q in w if q]; L.append({'k': r['k'], 'from': have[0][0], 'to': have[-1][1], 'cost': r['cost'], 'sure': LS.sure(r), 'whole': r['whole'], 'words': w})
+        w = LS.words(r, U[r['k']][1]); have = [q for q in w if q]
+        if have: L.append({'k': r['k'], 'from': have[0][0], 'to': have[-1][1], 'cost': r['cost'], 'sure': LS.sure(r), 'whole': r['whole'], 'words': w})
     good = [q for q in L if q['sure']]
     for i, q in enumerate(good):
-        ev.append((max(0, round(10 * (q['from'] - lead))), q['k'])); nx = good[i + 1]['from'] if i + 1 < len(good) else len(x) / 16000
+        ev.append((max(0, round(10 * (q['from'] - lead))), q['k'])); nx = good[i + 1]['from'] if i + 1 < len(good) else dur
         if nx - q['to'] > 2.5 or i + 1 == len(good): ev.append((round(10 * (q['to'] + .5)), -1))   # nobody sings a line now
     return {'t': ';'.join(f'{t},{k}' for t, k in ev), 'lines': L, 'left': [k for k, (y, _) in enumerate(U) if y and k not in {q['k'] for q in good}]}
 if __name__ == '__main__':
-    A = argparse.ArgumentParser(); A.add_argument('recording'); A.add_argument('--pid'); A.add_argument('--text'); A.add_argument('--out'); A.add_argument('--device', default='cpu'); A.add_argument('--lead', type=float, default=.1); a = A.parse_args()
+    A = argparse.ArgumentParser(); A.add_argument('recording'); A.add_argument('--pid'); A.add_argument('--text'); A.add_argument('--out'); A.add_argument('--device', default='cpu'); A.add_argument('--half', action='store_true'); A.add_argument('--lead', type=float, default=.1); a = A.parse_args()
     if bool(a.pid) == bool(a.text): raise SystemExit('one of --pid and --text')
-    lines = site_lines(a.pid) if a.pid else [PZ.mend(s.strip()) for s in open(a.text, encoding='utf-8').read().splitlines()]; x = sound(a.recording); ear = SE.Alone(device=a.device); t0 = time.time(); o = times(ear, x, lines, a.lead)
+    lines = site_lines(a.pid) if a.pid else [PZ.mend(s.strip()) for s in open(a.text, encoding='utf-8').read().splitlines()]; x = sound(a.recording); ear = SE.Alone(device=a.device, half=a.half); t0 = time.time(); o = times(ear, x, lines, a.lead)
     p = a.out or a.recording + '.times.json'; json.dump(o, open(p, 'w', encoding='utf-8'), ensure_ascii=False, indent=1); g = [q for q in o['lines'] if q['sure']]
     print(f"{len(x) / 16000:.0f} s of sound in {time.time() - t0:.0f} s: {len(g)} lines found ({len(o['lines']) - len(g)} more not sure), {len(o['left'])} of the {sum(bool(s) for s in lines)} lines of the words never sung, or not found: {o['left'][:12]}\n{o['t'][:200]}\n-> {p}")

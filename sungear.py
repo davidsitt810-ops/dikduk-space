@@ -190,14 +190,15 @@ def head_class():
     return Head
 class Alone:
     """(v6.9) the sung ear with no server around it: the Arabic model's sound part and its first twelve layers, and neither of the two other
-       models (0.7 GB in memory, where the server's three take 3.5). For tools/autosync.py, and for a word check on a small machine"""
-    def __init__(self, path=None, base=None, device='cpu'):
+       models. A program that runs it peaks at 1.6 GB of memory (the server and its three: 4 to 5). half: its numbers in the half-size format — 1.25 GB at the peak and 0.6 between recordings, the same answers (99.9% of the frames), and
+       faster where the processor knows the format (one that does not is slower). For tools/autosync.py, and for a word check on a small machine"""
+    def __init__(self, path=None, base=None, device='cpu', half=False):
         import torch
         from transformers import Wav2Vec2Model
         path = path or os.path.join(os.path.dirname(os.path.abspath(__file__)), 'sung_ear.pt'); ck = torch.load(path, map_location='cpu', weights_only=False); m = Wav2Vec2Model.from_pretrained(base or os.environ.get('DK_ARABIC_MODEL') or AR_ID)
-        m.encoder.layers = m.encoder.layers[:ck['layers']]; self.m = m.to(device).eval(); self.dev = device; self.torch = torch; self.ear = Ear(path, self.m, head_class(), ck['sym'], device); self.sym = list(ck['sym']); self.units = self.ear.units; self.letters = self.ear.letters
+        m.encoder.layers = m.encoder.layers[:ck['layers']]; self.kind = torch.bfloat16 if half else torch.float32; self.m = m.to(device=device, dtype=self.kind).eval(); self.dev = device; self.torch = torch; self.ear = Ear(path, self.m, head_class(), ck['sym'], device); self.sym = list(ck['sym']); self.units = self.ear.units; self.letters = self.ear.letters
     def __call__(self, x):
         """a clip (16 kHz, mono) of up to half a minute -> its units' log-probs (frames, units)"""
         torch = self.torch; x = np.asarray(x, dtype=np.float32); x = (x - x.mean()) / np.sqrt(x.var() + 1e-7)
-        with torch.inference_mode(): m = self.m; h = m.feature_projection(m.feature_extractor(torch.from_numpy(x)[None].to(self.dev)).transpose(1, 2))[0]; h = h + m.encoder.pos_conv_embed(h)
+        with torch.inference_mode(): m = self.m; h = m.feature_projection(m.feature_extractor(torch.from_numpy(x)[None].to(device=self.dev, dtype=self.kind)).transpose(1, 2))[0]; h = h + m.encoder.pos_conv_embed(h)
         return self.ear.hear(h)

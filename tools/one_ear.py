@@ -1,4 +1,5 @@
-"""A whole song checked word by word with ONE ear (the sung ear: sungear.Alone, 0.7 GB) — no hazzan, no taps, no server: for a machine that cannot hold the checker's three models.
+"""A whole song checked word by word with ONE ear (the sung ear: sungear.Alone) — no hazzan, no taps, no server: for a machine that cannot hold the checker's three models. A run peaks at 1.6 GB of memory; with --half at 1.25, the same marks
+(faster where the processor knows the half-size format, slower where it does not).
 
     python tools/one_ear.py <recording> --text song.txt     the song's POINTED lines, one a row          --pid 285     a pizmon of the site          --out marks.json
 
@@ -41,9 +42,9 @@ def check(ear, x, lines, show=None):
     return out
 if __name__ == '__main__':
     import autosync as AS, pznikud as PZ
-    A = argparse.ArgumentParser(); A.add_argument('recording'); A.add_argument('--pid'); A.add_argument('--text'); A.add_argument('--out'); A.add_argument('--device', default='cpu'); a = A.parse_args()
+    A = argparse.ArgumentParser(); A.add_argument('recording'); A.add_argument('--pid'); A.add_argument('--text'); A.add_argument('--out'); A.add_argument('--device', default='cpu'); A.add_argument('--half', action='store_true'); a = A.parse_args()
     if bool(a.pid) == bool(a.text): raise SystemExit('one of --pid and --text')
-    show = AS.site_lines(a.pid, raw=True) if a.pid else [s.strip() for s in open(a.text, encoding='utf-8').read().splitlines()]; lines = AS.site_lines(a.pid) if a.pid else [PZ.mend(s) for s in show]; x = AS.sound(a.recording); ear = SE.Alone(device=a.device); t0 = time.time(); R = check(ear, x, lines, show); sign = {'ok': '', 'missing': ' [MISSING]', 'unsure': ' (?)', None: ''}
+    show = AS.site_lines(a.pid, raw=True) if a.pid else [s.strip() for s in open(a.text, encoding='utf-8').read().splitlines()]; lines = AS.site_lines(a.pid) if a.pid else [PZ.mend(s) for s in show]; x = AS.sound(a.recording); ear = SE.Alone(device=a.device, half=a.half); t0 = time.time(); R = check(ear, x, lines, show); sign = {'ok': '', 'missing': ' [MISSING]', 'unsure': ' (?)', None: ''}
     for r in R: print(f"{r['from']:6.1f} s  line {r['k'] + 1}: " + ' '.join(w['w'] + sign[w['mark']] for w in r['words']))
     c = [w['mark'] for r in R for w in r['words'] if w['mark']]; have = {r['k'] for r in R}; print(f"{len(x) / 16000:.0f} s of sound in {time.time() - t0:.0f} s: {len(R)} lines, {len(c)} words: {c.count('ok')} sung, {c.count('missing')} missing, {c.count('unsure')} not heard; lines never found: {[k + 1 for k, s in enumerate(lines) if s and k not in have]}")
     if a.out: json.dump(R, open(a.out, 'w', encoding='utf-8'), ensure_ascii=False, indent=1)

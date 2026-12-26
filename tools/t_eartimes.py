@@ -22,6 +22,7 @@ need(near(P[0][0], .85) and near(P[0][1], 4.85), 'the first of the places that a
 P = LS.places([R(0, .05, 4, 0), R(1, 4.02, 6, 0)], 6.1, L); need(P[0][0] == 0.0 and P[0][1] >= 4.1 - .021 and near(P[1][1], 6.1), 'never before the beginning, after the end, or shorter than its own letters', P)
 # 3. what the taps are worth where the ear found no such line
 O, kept, lost = T.join([R(0, 1, 4, 0), R(2, 10, 14, 0)], 40.0, {0: (3.0, 5.0), 1: (5.0, 8.0), 4: (10.5, 14.0)}, L); need(kept == [1] and lost == [4] and O[1] == (5.0, 8.0) and near(O[0][0], .85), 'a tap in a place where the ear heard nothing it knows stays; one where he sings another line goes', O, kept, lost)
+half = {'k': 1, 'at': (250, 340), 'cost': .4, 'whole': False}; O, kept, lost = T.join([half], 40.0, {1: (5.0, 7.0), 2: (5.2, 6.8)}, L); need(kept == [1] and lost == [2], 'the ear hears only a part of the line at its tap: the tap stays; another line\'s tap there goes', kept, lost)
 # 4. the string: what the pages read of it is what was meant
 s = T.string({0: (1.0, 4.0), 1: (4.05, 7.0), 2: (9.0, 12.0), 3: (4.05, 7.0)}); need(s == '10,0;40,1;70,-1;90,2;120,-1;40,3;70,-1', 'the site\'s own format, and the second of two lines with one place at its end', s)
 need(T.taps(s) == {0: (1.0, 4.0), 1: (4.0, 7.0), 2: (9.0, 12.0), 3: (4.0, 7.0)}, 'read back as the pages read it')

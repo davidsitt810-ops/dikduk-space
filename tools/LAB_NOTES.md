@@ -4181,9 +4181,9 @@ In two of the six the taps are plainly off (448: 7 taps for 13 lines sung; 74: 6
 **The tool.** `python tools/autosync.py <recording> --pid 313` (or `--text lines.txt`, any song with pointed lines) → the site's own `t` string, and for every line its words' times, what it cost, and whether to trust it.
 Nothing of the site is changed by it.
 
-## 67. One ear alone: a whole song checked word by word in 0.7 GB (Dec 26, afternoon)
+## 67. One ear alone: a whole song checked word by word with one model (Dec 26, afternoon)
 
-The word check needs three models and 3.5 GB. How much of it is the sung ear? A rule of its own facts alone (nine numbers a word: `lr`, `need`, what it wrote, the same of the line's other words, how many consonants), fitted on the older sets as recorded
+The word check needs three models, and the server 4 to 5 GB. How much of it is the sung ear? A rule of its own facts alone (nine numbers a word: `lr`, `need`, what it wrote, the same of the line's other words, how many consonants), fitted on the older sets as recorded
 and as phones send them, on the third set:
 
 | words of two consonants or more | v6.7, three models | **the sung ear alone** | v6.8, all of them |
@@ -4202,5 +4202,8 @@ finds the lines and marks every word of each.
 
 **On a telephone** (the band of a phone line, its codec, §60's degrade): sung right 92.9% ticked, 1 of 674 missing, a word cut out 38% told and 1.8% ticked (the checker of §60 with its three models ticked 83% of the same takes' words). The same with a voice raised by five semitones, a room and noise, as near to a child on a phone as can
 be imitated: 71.8% ticked, **none** missing, the rest "could not hear"; a word cut out 18% told, never ticked.
+
+**Memory, measured** (`tools/one_ear.py` on a recording of 85 seconds, the whole program): 1.6 GB at the peak; with `--half` (its numbers in the half-size format) 1.25 GB, the same marks, 0.6 GB between recordings. (An earlier line of these notes, and v6.9's README, said 0.7 GB: those were
+the model's own numbers on paper, not the program.)
 
 Grown singers all; no child's voice was in it.
