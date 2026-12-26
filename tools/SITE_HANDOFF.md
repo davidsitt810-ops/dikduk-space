@@ -54,7 +54,7 @@ visible to the visitor.
 <script src="/dikduk/embed.js"></script>
 ```
 
-- Get `embed.js` (about 75 KB, no dependencies) from `static/embed.js` in github.com/davidsitt810-ops/dikduk-space
+- Get `embed.js` (about 110 KB, no dependencies) from `static/embed.js` in github.com/davidsitt810-ops/dikduk-space
   (the source of truth) or from `https://dikduk.thepizmonim.com/embed.js`, and copy it into the site's own files —
   or load it from jsDelivr (below), which follows GitHub main; not live from a checker server (when that server is
   down the script would be too). The dikduk chat says when a new version is worth copying over.
@@ -179,7 +179,7 @@ backup and runs v5.5 until rebuilt). All JSON, CORS `*`. No keys.
 ## v5.0 (Oct 31) — for the site
 - New `mount` options / data attributes: `notes` (`words` | `letters` | `all` — which notes show at first; the person
   can switch), `follow` (true: words light up while recording even on a slow server; false: never; default: only on a
-  fast server), plus `letters` and `strict` from before.
+  fast server, and since v6.62 only on Tehillim), plus `letters` and `strict` from before.
 - New in the result: × on each note (hide it; with a yes the take is sent to `/feedback` for training), "Ask a hazzan to
   listen" (a review queue answered at the checker server's `/hazzan?key=…`; answers show at the top of the checker),
   "The hazzan, then you", the last tries on the line, and "Tune the checker to your voice" (one minute, Tehillim 23).
@@ -225,6 +225,46 @@ backup and runs v5.5 until rebuilt). All JSON, CORS `*`. No keys.
   heard, four of every five right words it marked red are no longer red, and a skipped word is still caught. **The
   site's copy of `embed.js` needs copying again** (one number in its rule); if the site loads it from jsDelivr
   `@main`, it updates by itself once v5.6 is merged.
+
+## v6.62 (Dec 26) — the page of the checker mended; copy `embed.js` again
+
+- **The site's copy of `embed.js` needs copying again** (about 110 KB now), and its address changed with it
+  (`embed.js?v=6.62`): a browser may keep the old file for up to 7 days otherwise. No new option. `Dikduk.version` says
+  `6.62`. It works with the servers as they are (v6.5.2) and with the next ones.
+- **What a visitor notices**: the hazzan never plays into the recording, and a second tap on any play button starts it
+  again; another line, recording or file, or "Sing it again", drops the take before it with its answer; the headline counts only
+  the words that were ticked, names those too short to check, and names the line of the text the take fits better; a
+  note on a word marked "couldn't hear" says that it may be wrong; errors are in plain words and come into view;
+  "how sure" no longer jumps up with Strict on (strict turns grey words red, but it hears them no better).
+- **On some lines there is no ▶** ("I am not sure where the hazzan sings this line in this recording"): the lines of the
+  scan below whose clip is another line or a scrap. **Correct the event in the site's timing data and the line comes back by itself**: the
+  checker's list names the start and the end each clip was found at, so a mended time no longer matches it. A clip that
+  you hear to be right: tell the lab chat (`tools/doubt_list.py`).
+- **`data-follow`** (words light up while recording): by default now only on Tehillim, and only on a fast server. On most
+  sung lines the light stopped after a word or two. `true` (also `1`, `on`, `yes`) asks for it everywhere, `false`
+  (`0`, `off`, `no`) switches it off; before, only `0` did.
+- **`lyrics`** given as your own object or address: your words are used at once. Where they have no Tehillim (`t1`…`t150`)
+  the server's are fetched when a visitor asks for one. Before, a page that passed its own words had no Tehillim.
+- **It never moves your page by itself**: it scrolls only after the visitor has touched it. On a light page its own ground
+  (`--dk-bg`) is now painted behind the whole checker and 12 px beyond its two sides, with a little room of its own above
+  and below, so the text stays readable; your `--dk-*` colours work as before.
+- **Two checkers on one page** share one voice: a play or a recording in one silences the other. **Mounting again on the
+  same element** ends the first one. The object `mount` returns has `stop()`: call it before you take the checker off the
+  page (microphone, sound and a waiting answer end); shown again after that, it is ready to be used. It also has
+  `open('200')` and `open('t23')`, for links of your own: that text opens at once when its words are there. If they are not
+  (the server may be asleep at that moment), the checker says so, goes on looking for 5 minutes and opens the text by itself
+  when they come, unless the visitor goes on with something else in the checker meanwhile. A text that is not in the list
+  gives a message, and the one that is open stays as it was.
+- **`onResult`** is not called for a take that was dropped (above).
+- **Texts**, if you translate them (`Dikduk.strings`, or `strings` for one checker). New, 29: `doubt`, `doubtElse` (`{rec}`),
+  `notHere`, `noHim`, `micNo`, `broken`, `longest`, `only40`, `badFile`, `tooShort`, `badAnswer`, `noNet`, `noAnswer`, `tapYou`,
+  `typeTh`, `notFoundTh`, `willOpen`, `asideRef`, `fewOf` (`{n}` `{N}`), `short` (`{sh}`), `shortV` (`{sh}`), `labelShort`,
+  `labelShortV`, `wrongLineIs`, `cantHearIs`,
+  `other` (`{line}`), `maybe`, `askAway`, `vcAway`. Gone: `lyricsErr`. Changed in use: **`noRef` is now added after the
+  headline** (it begins with a space and stands in brackets), it is no longer a sentence of its own, and it is said only
+  where his recording could not be used; `ahead` (" in the queue") counts everybody who waits, not only those before the visitor;
+  `noMic` shows only where the browser cannot record, `micNo` where the microphone is blocked. One that you do not pass
+  shows in English.
 
 ## The archive's line times: a scan of all of them (Dec 9; merged with v6.4)
 
@@ -334,9 +374,10 @@ Server only — **nothing for the site to do**, `embed.js` is still the file of 
   pizmon's id, and NO `nikud` on a sung line. In the result such a take has `wh: {size, g, lp}` (no `gh`, no `like`).
 - **A line whose hazzan clip is another line** (the scan's list, above): the checker now notices by itself, sets the
   clip aside for that check and rates the take as a line with no hazzan. The result then has no `ref`, `fit` or
-  `like` and carries `ref_doubt: {mean, n}` (what Whisper made of the clip under the line's words). The embed shows
-  it like any take with no hazzan; the visitor still HEARS the wrong clip when he taps the hazzan — fixing the
-  line's times in `lyrics.json` is the cure, this is the bandage.
+  `like` and carries `ref_doubt: {mean, n}` (what Whisper made of the clip under the line's words). The embed
+  says that it could not hear the line in his recording. Since v6.62 the clips on the scan's list have no ▶ either (a
+  visitor still heard the wrong clip until then) — fixing the line's times in `lyrics.json` is the cure, this is the
+  bandage.
 - **Tehillim (lines with nikud)**: a few more vowel mistakes are told — "eh" said where the page has "ah" or "ee", in
   a place where the checker's vowel ear had nothing. The notes look like any vowel note (`vowels_nikud`, with
   `src: "ph"` and no `m`); the embed needs no change.

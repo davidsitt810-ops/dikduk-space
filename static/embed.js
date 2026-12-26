@@ -110,7 +110,7 @@ const T = {   /* every piece of text, so a site can translate or reword (Dikduk.
  lost: 'the server lost the check (it may have restarted) — check again', tooLong: 'the server took more than 7 minutes',
  s4: 'How it went', tap: 'Tap a word to hear the hazzan sing it, then you.', tapYou: 'Tap a word to hear yourself.', throatH: 'Throat letters ע and ח', you: 'you', hazzan: 'the hazzan',
  singAgain: 'Sing it again', otherLine: 'Another line', noPz: 'No pizmon {id} here.', noPerek: 'No perek {n} here.', typeSth: 'Type a number, or a few Hebrew words.', typeTh: 'Type a perek, e.g. 23, a pasuk, e.g. 23:4, or a few Hebrew words.', notFoundTh: 'No perek with those words.',
- notFound: 'No pizmon with those words.', notLoaded: 'The words have not loaded yet — wait a moment and tap Open again.',
+ notFound: 'No pizmon with those words.', notLoaded: 'The words have not loaded yet — wait a moment and tap Open again.', willOpen: 'The words have not loaded yet — the text opens by itself when they come.',
  allOkRef: 'Every word came through as the hazzan sings it.', allOk: 'Every word came through.', noRef: ' (The hazzan’s recording could not be used, so you were not compared with him.)', asideRef: ' (I could not hear this line in the hazzan’s recording, so you were not compared with him.)',
  someOff: '{n} of {N} words came through. Not heard: {off}', someGone: '{n} of {N} words came through. Missing: {off}', someCame: '{n} of {N} words came through', outOfOrder: '. Out of order: {sw}', dim: '. I couldn’t hear clearly: {uns}', dimOnly: '{n} of {N} words came through. I couldn’t hear {uns} clearly.',
  dimMany: '{n} of {N} words came through. I couldn’t hear {uns} clearly: try again with the phone closer to your mouth.', few: 'The words are there, with a few things to hear.', fewOf: '{n} of {N} words came through, with a few things to hear.', fewDim: ' I couldn’t hear {uns} clearly.', short: ' Too short for me to check: {sh}.', shortV: ' Too short for me to check, except the vowels: {sh}.',
@@ -233,9 +233,9 @@ const HTML = `
  </div>
 </section>`;
 
-/* a label that changes under a finger or a pointer: in place, because Safari sends no click when the piece of text under it is a new one (with a mouse, Stop often did
-   nothing). Chrome's page translation wraps it in <font>: then as usual */
-const relabel = (el, t) => { const n = el.firstChild; if (n && n.nodeType === 3) n.data = t; else el.textContent = t; };
+/* a label that changes under a finger or a pointer: in place, because a browser sends no click when what was pressed is gone (Safari: the piece of text; with a mouse, Stop often did
+   nothing). Chrome's page translation wraps the text in <font>: so into the innermost */
+const relabel = (el, t) => { let n = el; while (n.childNodes.length === 1) n = n.firstChild; if (n.nodeType === 3) n.data = t; else el.textContent = t; };
 function mount(root, opts) {
  ensureCss(); opts = opts || {}; const S = Object.assign({}, T, window.Dikduk && window.Dikduk.strings || {}, opts.strings || {});
  const APIS = [].concat(opts.api || []).join(' ').split(/[\s,]+/).filter(Boolean).map(a => a.replace(/\/$/, '')); let API = APIS[0] || ''; const ARCHIVE = opts.archive || 'https://www.pizmonim.org/MP3/';
@@ -264,8 +264,12 @@ function mount(root, opts) {
  $('bothLine').textContent = S.bothLine; $('shareYes').textContent = S.shareYes; $('shareNo').textContent = S.shareNo; $('askBtn').textContent = S.askBtn; $('askSend').textContent = S.askSend; $('askCancel').textContent = S.askCancel;
  $('askNote').placeholder = S.askNote; $('askContact').placeholder = S.askContact; $('vcOpen').textContent = S.vcLink; $('vcRec').textContent = S.record; $('vcClose').textContent = S.vcClose;
  const fid = 'dkf' + Math.random().toString(36).slice(2, 8); $('file').id = fid; $('fileLab').htmlFor = fid;
- let USED = false; root.onpointerup = root.onkeydown = () => { USED = true; };   /* a finger that only scrolls past ends in pointercancel. Not addEventListener: those of a checker mounted before on this element would stay */
- const err = t => { $('err').textContent = t || ''; if (t && USED) $('err').scrollIntoView({behavior: 'smooth', block: 'center'}); };   /* the message stands at the top of the checker: bring it into view, but never move the site's page by itself at load */
+ let USED = false; root.onpointerup = () => { USED = true; }; root.onkeydown = e => { USED = true; goesOn(e); };   /* a finger that only scrolls past ends in pointercancel. Not addEventListener: those of a checker mounted before on this element would stay */
+ /* WANT.open: a link of the site asked for a text whose words are still missing (open(), at the end): whoever goes on with something here meanwhile is not taken away from it. Tab only brings him
+    here, and Open says itself what it wants (with an empty box: nothing). It listens for clicks, and only while open() waits: a finger that stops the scrolling goes on with nothing; when the page
+    moves between the finger and the click, Safari loses the click; and the element's own onclick is the site's (a panel that a tap inside must not close) */
+ const goesOn = e => { if (WANT && WANT.open && !/^(Tab|Shift)$/.test(e.key) && e.target.closest('button:not([data-r=go]),input,textarea,select,a,label')) WANT = null; unsay(); if (!(WANT && WANT.open)) root.removeEventListener('click', goesOn); };
+ let SAID = ''; const err = t => { $('err').textContent = SAID = t || ''; if (t && USED) $('err').scrollIntoView({behavior: 'smooth', block: 'center'}); };   /* the message stands at the top of the checker: bring it into view, but never move the site's page by itself at load. SAID: what it says, asked here and not on the page, where a translation puts other words */
  /* the person's own last choice (dk.strict '1'/'0') wins over the site's default (strict: 1/true/on/yes) */
  let STRICT = (() => { let st = null; try { st = localStorage.getItem('dk.strict'); } catch (e) {} if (st === '1' || st === '0') return st === '1';
   return opts.strict === true || /^(1|true|on|yes)$/i.test(String(opts.strict == null ? '' : opts.strict).trim()); })();
@@ -296,15 +300,19 @@ function mount(root, opts) {
  const auto = f => { const u = USED; USED = false; f(); USED = u; };   /* what the checker does by itself never moves the site's page: it was pulled up every 30 s, away from what was being read */
  let AWAY = false; const again = (ms, ok) => setTimeout(() => { if (gone() || (ok && !ok())) return; if (root.isConnected) health(ms); else again(8000, ok); }, ms);   /* taken off the page for a while: asked again once it is back */
  async function health(ms) { const el = $('srv'); if (gone()) return; if (ms !== 30000) { el.className = 'dk-pill wait'; el.textContent = S.waking; }   /* the question every 30 s (below) goes unseen: the server is there, only not all of its words */
-  try { SRV = await pickApi(); await loadLyrics(!!opts.th); if (gone()) return; if (!LY) throw new Error('no words yet'); el.className = 'dk-pill ok'; el.textContent = S.ready; if ($('err').textContent === S.downMsg) err(''); if (AWAY) { AWAY = false; refreshQs(); } kindHint(); if (!P && !WANT && [START, LINK].includes(KIND + $('pid').value.trim())) auto(fromOpts);
+  try { SRV = await pickApi(); await loadLyrics(!!opts.th); if (gone()) return; if (!LY) throw new Error('no words yet'); el.className = 'dk-pill ok'; el.textContent = S.ready; if (SAID === S.downMsg) err(''); if (AWAY) { AWAY = false; refreshQs(); } kindHint(); if (!P && !WANT && [START, LINK].includes(KIND + $('pid').value.trim())) auto(fromOpts);
    if (!P && LY._fallback && opts.pz) { const was = $('pid').value; again(30000, () => !P && $('pid').value === was); } }   /* the site asks for a pizmon and the server has only its own Tehillim so far: it asks for the rest every 30 s, so ask it again then (not once the visitor types something else) */
-  catch (e) { if (gone()) return; AWAY = true; el.className = 'dk-pill bad'; el.textContent = S.down; if (!P && $('err').textContent !== S.downMsg) auto(() => err(S.downMsg)); again(8000); } }   /* !P: with a text open the pill says it; the message came back at every step and pulled the page up, away from Stop */
+  catch (e) { if (gone()) return; AWAY = true; el.className = 'dk-pill bad'; el.textContent = S.down; if (!P && SAID !== S.downMsg) auto(() => err(S.downMsg)); again(8000); } }   /* !P: with a text open the pill says it; the message came back at every step and pulled the page up, away from Stop */
  /* one download for all who wait for it: on a slow line every tap on Open began another one, and when the last of them ended the text was opened anew, over the
-    recording that was running. One that is silent for 10 s is doubled, and another server is asked at once; whichever ends first counts, but not a server given up that fails */
- const once = get => { let p = null, done, t = 0, a; return () => { p = p || new Promise(r => { done = r; }); const q = p; if (API !== a || Date.now() - t > 10000) { const b = a = API; t = Date.now(); get().then(() => true, () => false).then(ok => { if (p === q && (ok || b === a)) { p = null; t = 0; done(); } }); } return q; }; };
- const getWords = async u => { const r = await fetch(u), j = await r.json(); if (!r.ok || !j.s) throw new Error('no words'); return j; };
- const getLyrics = once(async () => { const j = await getWords(typeof opts.lyrics === 'string' ? opts.lyrics : url('/lyrics')); if (!LY || LY._fallback) LY = j; });
- const getPerakim = once(async () => { const j = await getWords(url('/lyrics')), th = {}; for (const id in j.s) if (isTh(id)) th[id] = j.s[id]; LY = Object.assign({}, LY, {s: Object.assign(th, LY.s), _asked: 1}); });
+    recording that was running. Where nothing has come for 10 s (on: called with every piece), whoever asks again begins a second one beside it, after 20 s more of silence a third, then 40: they share the line, and
+    on a weak one, or one that comes and goes, a new one every few seconds kept them all from ending. Another server is asked at once; whichever ends first counts, but not a server given up that fails */
+ const once = get => { let p = null, done, t = 0, a, w; return () => { if (!p) { w = 5000; p = new Promise(r => { done = r; }); } const q = p; if (API !== a || Date.now() - t > w) { w = API !== a ? 10000 : 2 * w; const b = a = API; t = Date.now(); get(() => { if (p === q) t = Date.now(); }).then(() => true, () => false).then(ok => { if (p === q && (ok || b === a)) { p = null; t = 0; done(); } }); } return q; }; };
+ const getWords = async (u, on) => { const r = await fetch(u), d = r.body && r.body.getReader ? r.body.getReader() : null, L = []; let j;
+  if (d) { for (let x; on(), !(x = await d.read()).done;) L.push(x.value); j = await new Response(new Blob(L)).json(); } else j = await r.json();
+  if (!r.ok || !j.s) throw new Error('no words'); return j; };
+ const getLyrics = once(async on => { const j = await getWords(typeof opts.lyrics === 'string' ? opts.lyrics : url('/lyrics'), on); if (!LY || LY._fallback) LY = j; });
+ const getPerakim = once(async on => { const th = {}; let j; try { j = await getWords(url('/lyrics'), on); } catch (e) { if (APIS.length <= 1) throw e; SRV = await pickApi(); j = await getWords(url('/lyrics'), on); }   /* as a line's check: the others are asked once */
+  for (const id in j.s) if (isTh(id)) th[id] = j.s[id]; LY = Object.assign({}, LY, {s: Object.assign(th, LY.s), _asked: 1}); });
  const hasTh = () => !!LY && Object.keys(LY.s || {}).some(isTh);
  /* a site's own words (an object, or an address) are used as soon as they are there. They hold no Tehillim: those come from the server, and only when they are asked for (th) */
  async function loadLyrics(th) { if (opts.lyrics && typeof opts.lyrics === 'object') LY = LY || opts.lyrics; else if (!LY || LY._fallback) await getLyrics(); if (th && LY && !hasTh()) await getPerakim(); }   /* _fallback: the server has only its own Tehillim so far, so ask again */
@@ -321,6 +329,7 @@ function mount(root, opts) {
  const isTh = id => /^t\d+$/.test(String(id));
  const nice = f => String(f).replace(/\.mp3$/i, '').replace(/^tehillim-0*/, 'Rabbi Alouf, perek ').replace(/^extra-/, '');
  let WANT = null;   /* the text last asked for, until something has opened: a late answer to an earlier tap on Open is dropped (it closed the line that was open by then, and the recording with it) */
+ const unsay = () => { if (!(WANT && WANT.open) && SAID === S.willOpen) err(''); };   /* open() no longer waits: its message goes too */
  function openP(pid) { WANT = null; P = null; const s = LY && LY.s[String(pid)]; if (!s) { err(!LY || (isTh(pid) ? !hasTh() : LY._fallback) ? S.notLoaded : isTh(pid) ? fmt(S.noPerek, {n: String(pid).slice(1)}) : fmt(S.noPz, {id: pid})); return; } P = {id: String(pid), s};
   const recs = Object.keys(s.t || {}); if (!REC || !recs.includes(REC)) REC = recs.includes(s.b) ? s.b : recs[0] || null;
   const haveTh = SRV && SRV.ears && SRV.ears.tehillim_perakim;   // the server's own list of perakim whose audio it has
@@ -652,13 +661,16 @@ function mount(root, opts) {
  health();
  /* for a site that takes the checker off the page. If it is shown again nothing hangs: a finished take is still there and can be checked, and after a recording that was cut off Record is back.
     TAKE is a new object, so an answer on its way is no longer for it */
- const stop = root._dkStop = () => { quiet(); if (VOICE === quiet) VOICE = null; stopRec(); stopVc(); WANT = null; if (TAKE) TAKE = {...TAKE}; if (gone()) return; if (!TAKE) resetTake(); $('busy').hidden = true; $('check').disabled = false; $('vcBusy').hidden = true; $('vcRec').disabled = false; };
- /* open(id): as soon as its words are there, also if the server is asleep now: it looks every half second, and asks every 4 s (30 while the server has only its own Tehillim). _asked: this server has no Tehillim, so it is not asked for them again */
- return {open: async id => { const w = WANT = 'open ' + id, k = RK, th = isTh(id), mine = () => !gone() && WANT === w, has = () => LY && (LY.s[id] || (th ? hasTh() || LY._asked : !LY._fallback)); $('hits').innerHTML = '';
-   await loadLyrics(th);
-   for (let n = 1; mine() && !has(); n++) { await new Promise(r => setTimeout(r, 500)); if (n % (LY && LY._fallback ? 60 : 8) === 0 && root.isConnected && mine()) await loadLyrics(th); }
-   if (!mine()) return; if (k !== RK && (RBUSY || TAKE)) { WANT = null; return; }   /* he went on, and sings by now */
-   openP(id); }, stop, get result() { return RESULT; }};
+ const stop = root._dkStop = () => { quiet(); if (VOICE === quiet) VOICE = null; stopRec(); stopVc(); WANT = null; if (TAKE) TAKE = {...TAKE}; if (gone()) return; unsay(); if (!TAKE) resetTake(); $('busy').hidden = true; $('check').disabled = false; $('vcBusy').hidden = true; $('vcRec').disabled = false; };
+ /* open(id), for the site's own links: at once if its words are there. If not, it says so and opens the text by itself when they come: it looks every half second and asks every 4 s (every 30 s
+    while the server has only its own Tehillim), for 5 minutes, or until the visitor goes on with something else (at USED, above). _asked: this server has no Tehillim, so it is not asked again */
+ return {open: async id => { root.addEventListener('click', goesOn); const w = WANT = {open: id}, k = RK, th = isTh(id), nap = ms => new Promise(r => setTimeout(r, ms)), mine = () => !gone() && WANT === w, has = () => LY && (LY.s[id] || (th ? hasTh() || LY._asked : !LY._fallback)); $('hits').innerHTML = '';
+   await Promise.race([loadLyrics(th), nap(4000)]); if (mine() && !has() && SAID !== S.downMsg) err(S.willOpen);
+   for (let n = 1; n <= 600 && mine() && !has(); n++) { await nap(500); if (n % (LY && LY._fallback ? 60 : 8) === 0 && root.isConnected && mine()) loadLyrics(th); }   /* not awaited: a question lost on the way held the others up */
+   if (!mine()) return; if (!has()) { WANT = null; if (SAID === S.willOpen) $('err').textContent = SAID = S.notLoaded; return; }   /* in vain. Not err(): the page must not move by itself */
+   if (k !== RK && (RBUSY || TAKE)) { WANT = null; unsay(); return; }   /* he sings by now */
+   const was = P; openP(id); P = P || was;   /* an id that is not there leaves the open text as it was */
+  }, stop, get result() { return RESULT; }};
 }
 window.Dikduk = Object.assign(window.Dikduk || {}, {mount, strings: (window.Dikduk && window.Dikduk.strings) || {}, version: '6.62'});
 function auto() { document.querySelectorAll('[data-dikduk]').forEach(el => { if (el.dataset.dkMounted) return; el.dataset.dkMounted = '1'; mount(el, {api: el.dataset.api, pz: el.dataset.pz, th: el.dataset.th, line: el.dataset.line, rec: el.dataset.rec, archive: el.dataset.archive, strict: el.dataset.strict, letters: el.dataset.letters, follow: el.dataset.follow, notes: el.dataset.notes}); }); }   // data-api may hold several servers, space-separated

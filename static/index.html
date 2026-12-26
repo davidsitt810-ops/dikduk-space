@@ -207,15 +207,15 @@ $('#apiSave').onclick=()=>{API=$('#api').value.trim().replace(/\/$/,'');ls('dk.a
 const url=p=>API.replace(/\/$/,'')+p;
 const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const he=w=>`<span class="he" lang="he">${esc(w)}</span>`;
-const err=t=>{$('#err').textContent=t||'';if(t)$('#err').scrollIntoView({behavior:'smooth',block:'nearest'});};
+let SAID='';const err=t=>{$('#err').textContent=SAID=t||'';if(t)$('#err').scrollIntoView({behavior:'smooth',block:'nearest'});};
 let SRV=null,HT=null;const DOWN='The server did not answer. It may be waking up: this page keeps trying.';
 /* a link opens its text by itself only while nobody has begun something else: the tab as it was, and the box empty or with the link's own number in it */
 const LINK=(()=>{const q=new URLSearchParams(location.search),t=q.get('th'),z=q.get('pz');return t?'th'+t.replace(/\D/g,''):'pz'+(z||'').replace(/[^\dA-Za-z.]|\.(?!\d)/g,'');})();
 async function health(quiet){const el=$('#srv');clearTimeout(HT);if(!API){el.className='pill bad';el.textContent='No server address';return;}
  if(quiet!==true){el.className='pill wait';el.textContent='Waking the server…';}   /* quiet: the question every 30 s (below); the server is there, only not all of its words */
- try{const r=await fetch(url('/health'),{cache:'no-store'});const j=await r.json();SRV=j;await loadLyrics();if(!LY)throw new Error('no words yet');el.className='pill ok';el.textContent='Ready';if($('#err').textContent===DOWN)err('');kindHint();if(!P&&!WANT&&['pz',LINK].includes(KIND+$('#pid').value.trim()))fromUrl();
+ try{const r=await fetch(url('/health'),{cache:'no-store'});const j=await r.json();SRV=j;await loadLyrics();if(!LY)throw new Error('no words yet');el.className='pill ok';el.textContent='Ready';if(SAID===DOWN)err('');kindHint();if(!P&&!WANT&&['pz',LINK].includes(KIND+$('#pid').value.trim()))fromUrl();
   if(!P&&LY._fallback&&/[?&]pz=/.test(location.search)){const was=$('#pid').value;HT=setTimeout(()=>{if(!P&&$('#pid').value===was)health(true);},30000);}}   /* a link to a pizmon's line, and the server has only its own Tehillim so far: it asks the site every 30 s, so ask it again then (not once the visitor types something else) */
- catch(e){el.className='pill bad';el.textContent='Server not reachable';if(!P&&$('#err').textContent!==DOWN)err(DOWN);HT=setTimeout(health,8000);}}   /* !P: with a text open the pill says it; the message pulled the page up, away from Stop */
+ catch(e){el.className='pill bad';el.textContent='Server not reachable';if(!P&&SAID!==DOWN)err(DOWN);HT=setTimeout(health,8000);}}   /* !P: with a text open the pill says it; the message pulled the page up, away from Stop */
 /* a link can open the page on a text, and on a line: /try?pz=200&line=3 (pizmon 200, line 3), /try?th=23&line=1
    (Tehillim 23:1), &rec=<file> picks the hazzan recording — this is how the site sends a visitor to one line */
 function fromUrl(){const q=new URLSearchParams(location.search);const pz=q.get('pz'),th=q.get('th'),any=q.get('q');
@@ -252,9 +252,11 @@ const NIK=/[֑-ׇ]/g,FIN={'ך':'כ','ם':'מ','ן':'נ','ף':'פ','ץ':'צ'};
 const heL=w=>String(w||'').replace(NIK,'').replace(/[ךםןףץ]/g,c=>FIN[c]).replace(/[^א-ת]/g,'');
 const heWords=t=>String(t||'').replace(/[־\-]/g,' ').split(/[\s,.;:!?"'״׳()\[\]{}|/\\]+/).filter(w=>heL(w));
 /* one download for all who wait for it: on a slow line every tap on Open began another one, and when the last of them ended the text was opened anew, over the
-   recording that was running. One that is silent for 10 s is doubled, and another server is asked at once; whichever ends first counts, but not a server given up that fails */
-const once=get=>{let p=null,done,t=0,a;return()=>{p=p||new Promise(r=>{done=r;});const q=p;if(API!==a||Date.now()-t>10000){const b=a=API;t=Date.now();get().then(()=>true,()=>false).then(ok=>{if(p===q&&(ok||b===a)){p=null;t=0;done();}});}return q;};};
-const getLyrics=once(async()=>{const r=await fetch(url('/lyrics')),j=await r.json();if(!r.ok||!j.s)throw new Error('no words');if(!LY||LY._fallback)LY=j;});
+   recording that was running. Where nothing has come for 10 s (on: called with every piece), whoever asks again begins a second one beside it, after 20 s more of silence a third, then 40: they share the line, and
+   on a weak one, or one that comes and goes, a new one every few seconds kept them all from ending. Another server is asked at once; whichever ends first counts, but not a server given up that fails */
+const once=get=>{let p=null,done,t=0,a,w;return()=>{if(!p){w=5000;p=new Promise(r=>{done=r;});}const q=p;if(API!==a||Date.now()-t>w){w=API!==a?10000:2*w;const b=a=API;t=Date.now();get(()=>{if(p===q)t=Date.now();}).then(()=>true,()=>false).then(ok=>{if(p===q&&(ok||b===a)){p=null;t=0;done();}});}return q;};};
+const getLyrics=once(async on=>{const r=await fetch(url('/lyrics')),d=r.body&&r.body.getReader?r.body.getReader():null,L=[];let j;
+ if(d){for(let x;on(),!(x=await d.read()).done;)L.push(x.value);j=await new Response(new Blob(L)).json();}else j=await r.json();if(!r.ok||!j.s)throw new Error('no words');if(!LY||LY._fallback)LY=j;});
 async function loadLyrics(){if(!LY||LY._fallback)await getLyrics();}   /* _fallback: the server has only its own Tehillim so far, so ask again */
 /* phrase times for 319's hazzan (md cd08 15.mp3), hand-checked on the site; other recordings use the sync events */
 const PHR={"md cd08 15.mp3":[[0.35,6.9,0],[7.4,14,1],[20.75,27.7,2],[28.1,34.35,3],[41.4,50.25,4],[50.5,55.25,5],[55.7,61.35,6],[61.85,66.5,7]]};
@@ -407,9 +409,9 @@ function playYou(t0,t1){if(!TAKE_URL)return;hush();part(you(),t0||0,t1);}
 function playBoth(t0,t1,y0,y1){if(!TAKE_URL){playHim(t0,t1);return;}hush();const y=you();y.play().catch(()=>{});y.pause();part(him(),Math.max(0,t0),t1,()=>part(y,y0,y1));}
 $('#playTake').onclick=()=>playYou(0,null);
 /* ---------- the check: queued on the server and polled, so a long first check cannot time out ---------- */
-/* a label that changes under a finger or a pointer: in place, because Safari sends no click when the piece of text under it is a new one (with a mouse, Stop often did
-   nothing). Chrome's page translation wraps it in <font>: then as usual */
-const relabel=(el,t)=>{const n=el.firstChild;if(n&&n.nodeType===3)n.data=t;else el.textContent=t;};
+/* a label that changes under a finger or a pointer: in place, because a browser sends no click when what was pressed is gone (Safari: the piece of text; with a mouse, Stop often did
+   nothing). Chrome's page translation wraps the text in <font>: so into the innermost */
+const relabel=(el,t)=>{let n=el;while(n.childNodes.length===1)n=n.firstChild;if(n.nodeType===3)n.data=t;else el.textContent=t;};
 function busyText(t){$('#busy').innerHTML='<span class="spin"></span><span>'+esc(t)+'…</span>';}
 /* what went wrong, in the singer's words; the raw text goes to the console */
 function plainErr(e){const m=String(e&&e.message||e);console.warn('check:',m);

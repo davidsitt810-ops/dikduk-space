@@ -84,9 +84,9 @@ h1{font:700 24px/1.15 var(--ui);margin:0}
 </div>
 <script>
 const $=s=>document.querySelector(s);
-/* a label that changes under a finger or a pointer: in place, because Safari sends no click when the piece of text under it is a new one. Chrome's page translation
-   wraps it in <font>: then as usual */
-const relabel=(el,t)=>{const n=el.firstChild;if(n&&n.nodeType===3)n.data=t;else el.textContent=t;};
+/* a label that changes under a finger or a pointer: in place, because a browser sends no click when what was pressed is gone (Safari: the piece of text). Chrome's page
+   translation wraps the text in <font>: so into the innermost */
+const relabel=(el,t)=>{let n=el;while(n.childNodes.length===1)n=n.firstChild;if(n.nodeType===3)n.data=t;else el.textContent=t;};
 const API=location.origin;const url=p=>API+p;
 const RAW='https://raw.githubusercontent.com/davidsitt810-ops/dikduk-space/main/static/';
 const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));

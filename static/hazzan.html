@@ -26,7 +26,7 @@ h1{font:700 24px/1.15 var(--ui);margin:0}
 audio{width:100%;margin:8px 0 0}
 textarea,input[type=text],input[type=password]{font:inherit;color:var(--fg);background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:10px 12px;width:100%;margin:6px 0}
 .btn{font:500 15px var(--ui);color:var(--fg);background:transparent;border:1px solid var(--line);border-radius:999px;padding:10px 16px;min-height:44px;cursor:pointer}
-.btn.gold{background:var(--gold);color:var(--ink);border-color:var(--gold);font-weight:700}.btn:disabled{opacity:.45;cursor:default}
+.btn.gold{background:var(--gold);color:var(--ink);border-color:var(--gold);font-weight:700}.btn:disabled,[readonly]{opacity:.45;cursor:default}
 .lnk{font:inherit;color:var(--gold);background:none;border:0;padding:12px 8px;margin:-12px 0;text-decoration:underline;cursor:pointer}
 .btn.rm{min-height:0;padding:4px 12px;font-size:13px;color:var(--mute)}
 .row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
@@ -72,41 +72,53 @@ function card(q){try{const rp=q.reply||{};
      <div class="row"><input type="text" class="by" dir="auto" placeholder="Your name (shown to them)" style="flex:1"><button class="btn gold send" type="button">Send answer</button></div>`}<p class="err msg"></p>
  </div>`;}
  catch(e){return `<div class="card" data-id="${esc(q&&q.id)}"><div class="row" style="justify-content:space-between"><p class="small" style="margin:0">One question could not be shown (${esc(e.message)}).</p>${rm(q)}</div><p class="err msg"></p></div>`;}}
-const SEEN=new Set();let NEW=0;
-async function load(quiet){$('#err').textContent='';
+/* the page is only added to, never drawn anew: when the list was drawn again after a Send the cards moved under the finger, and what stood half written in them was lost.
+   SEEN: the questions shown so far (one that he removed must not come back as new from a list asked for before); NEW: those that came in since, not shown yet */
+const SEEN=new Set(),NONE='<div class="card none"><p class="intro">No questions yet.</p></div>';let NEW=[],ASKED=0,CAME=0,MOVED=0;
+const unlink=()=>document.querySelectorAll('#list .lnk').forEach(b=>{b.parentElement.textContent='Sent.';});
+const OPEN='#list .card:not(.other):not(.gone) .send';   /* what still waits for an answer: other = another hazzan gave one meanwhile, gone = removed */
+function wait(){$('#pill').className='pill ok';$('#pill').textContent=document.querySelectorAll(OPEN).length+NEW.length+' waiting';}
+/* c: a card that is answered. The list is then asked for once more, unseen: new questions are offered in that card, and one that another hazzan has answered or removed meanwhile says so */
+async function load(c){if(!c)$('#err').textContent='';
  if(!KEY){$('#keyCard').hidden=false;$('#pill').textContent='key needed';return;}
  if(CAPS==null){try{const c=(await (await fetch(API+'/health',{cache:'no-store'})).json()).caps;CAPS=Array.isArray(c)?c:[];}catch(e){}}   /* not answered: no Remove, asked again on the next load */
- let J,r;try{r=await fetch(API+'/reviews?key='+encodeURIComponent(KEY),{cache:'no-store'});J=await r.json();if(!r.ok)throw new Error(J.err||r.status);}
- catch(e){if(quiet)return;const no=!!r&&r.status===403;$('#err').textContent=no?'Could not load the questions: '+e.message:'The server did not answer. Open this page again in a minute.';$('#keyCard').hidden=!no;$('#pill').className='pill bad';$('#pill').textContent=no?'no access':'no answer';return;}
- const items=Array.isArray(J.items)?J.items:[];
- /* quiet: the card just answered; the list is asked for again after a Send. It is never drawn anew by itself: the cards moved under the
-    finger, and a name being typed was wiped. A question that another hazzan has answered meanwhile says so in its own box, and new
-    questions are offered in the card just answered. SEEN: a list asked for before a removal must not call that question new */
- if(quiet){const at={};document.querySelectorAll('#list .card').forEach(c=>{at[c.dataset.id]=c;});let fresh=0,open=0;
-  for(const q of items){if(!q)continue;const c=at[q.id],done=q.state==='answered';if(!SEEN.has(String(q.id))){if(!done)fresh++;continue;}if(!c||c.classList.contains('done'))continue;if(!done){open++;continue;}
-   const t=c.querySelector('textarea'),say=(q.reply&&q.reply.by||'Another hazzan')+' has answered meanwhile. Yours would take its place.';
-   if(!t||c.querySelector('.send').disabled)continue;if(t.value)c.querySelector('.msg').textContent=say;else t.placeholder=say;}   /* .disabled: it is his own, still being sent */
-  NEW=fresh;$('#pill').textContent=open+NEW+' waiting';
-  if(NEW){document.querySelectorAll('#list .lnk').forEach(b=>{b.parentElement.textContent='Sent.';});const m=quiet.querySelector('.msg');m.innerHTML=`Sent. <button class="lnk" type="button">Show ${fresh} new question${fresh>1?'s':''}</button>`;m.querySelector('button').onclick=()=>{load();window.scrollTo(0,0);};}
-  return;}
- $('#keyCard').hidden=true;$('#pill').className='pill ok';$('#pill').textContent=J.waiting+' waiting';NEW=0;items.forEach(q=>{if(q)SEEN.add(String(q.id));});
- if(!items.length){$('#list').innerHTML='<div class="card"><p class="intro">No questions yet.</p></div>';return;}
- const kept={},sent={};document.querySelectorAll('#list textarea').forEach(t=>{const c=t.closest('.card'),i=c.dataset.id;if(c.querySelector('.send').disabled)sent[i]=c;else kept[i]=[t.value,c.querySelector('.by').value];});
- $('#list').innerHTML=items.map(card).join('');document.querySelectorAll('#list textarea').forEach(t=>{t.value=(kept[t.closest('.card').dataset.id]||[])[0]||'';});   /* the answers half written in the other cards stay, and the names in them */
- document.querySelectorAll('#list .card').forEach(c=>{const o=sent[c.dataset.id];if(o)c.replaceWith(o);});   /* and a card whose answer is on its way, as it is */
- const by=ls('dk.hazzan.name')||'';document.querySelectorAll('.by').forEach(i=>{const c=i.closest('.card').dataset.id;if(!sent[c])i.value=(kept[c]||[])[1]||by;});
- document.querySelectorAll('.send').forEach(b=>b.onclick=async()=>{const c=b.closest('.card'),id=c.dataset.id,text=c.querySelector('textarea').value.trim(),who=c.querySelector('.by').value.trim();
-  if(!text){c.querySelector('.msg').textContent='Write an answer first.';return;}ls('dk.hazzan.name',who);b.disabled=true;
+ const n=++ASKED;let J,r;try{r=await fetch(API+'/reviews?key='+encodeURIComponent(KEY),{cache:'no-store'});J=await r.json();if(!r.ok||!Array.isArray(J.items))throw new Error(J.err||r.status);}
+ catch(e){if(c||$('#list').firstChild)return;const no=!!r&&r.status===403;$('#err').textContent=no?'Could not load the questions: '+e.message:'The server did not answer. Open this page again in a minute.';$('#keyCard').hidden=!no;$('#pill').className='pill bad';$('#pill').textContent=no?'no access':'no answer';return;}
+ if(n<CAME)return;CAME=n;   /* a list that comes after a newer one */
+ const items=J.items,L=$('#list');
+ if(!c){$('#keyCard').hidden=true;if(L.firstChild)return;items.forEach(q=>{if(q)SEEN.add(String(q.id));});L.innerHTML=items.map(card).join('')||NONE;wire(L);wait();return;}
+ const at={},ids=items.map(q=>q&&String(q.id));NEW=items.filter(q=>q&&q.state!=='answered'&&!SEEN.has(String(q.id)));
+ L.querySelectorAll('.card').forEach(x=>{at[x.dataset.id]=x;if(!x.querySelector('.send'))return;const g=!ids.includes(x.dataset.id);   /* taken back when a later list has it again: two lists can pass each other on the way to the server */
+  if(g!==x.classList.contains('gone')){x.classList.toggle('gone',g);x.querySelector('.msg').textContent=g?'This question has been removed.':'';}});
+ for(const q of items){const x=q&&q.state==='answered'&&at[q.id],t=x&&x.querySelector('textarea');if(!t||x.querySelector('.send').disabled)continue;   /* .disabled: his own, still being sent */
+  const rp=q.reply||{},own=t.value.trim();if(x.sent&&own===rp.text){done(x,own,rp.by);continue;}   /* his own, sent from this card: it had arrived, only the server's word for it was lost */
+  const say='Answered meanwhile'+(rp.by?' by '+rp.by:'')+'. Yours would take its place.';x.classList.add('other');if(own)x.querySelector('.msg').textContent=say;else t.placeholder=say;}
+ offer(c);}
+/* the new questions are offered in the card just answered. If that card has been removed: after the next Send (put on top at once, they would push away the box that he is writing in) */
+function offer(c){const b=c.querySelector('.lnk'),n=NEW.length,t=`Show ${n} new question${n>1?'s':''}`,on=document.contains(c);wait();if(n&&b&&on){if(b.textContent!==t)b.textContent=t;return;}
+ unlink();if(!n)return;if(!on){if(!$(OPEN))show();return;}
+ const m=c.querySelector('.msg');m.innerHTML=`Sent. <button class="lnk" type="button">${t}</button>`;
+ m.querySelector('button').onclick=()=>{show();const f=$('#list .card');f.tabIndex=-1;f.focus();window.scrollTo(0,0);load(c);};}   /* load: another hazzan may have answered them since they were offered. The focus: the next Tab goes on in the first of them */
+/* the new questions, at the top of the list */
+function show(){const d=document.createElement('div'),z=$('#list .none');if(z)z.remove();d.innerHTML=NEW.map(card).join('');NEW.forEach(q=>SEEN.add(String(q.id)));NEW=[];wire(d);$('#list').prepend(...d.children);MOVED=Date.now();unlink();wait();}
+/* an answer that has gone through: its card alone changes, where it stands */
+function done(c,text,who){c.className='card done';c.querySelector('textarea').outerHTML=`<p class="ans" dir="auto">${esc(text)}</p>`;c.querySelector('.send').closest('.row').outerHTML=`<div class="small"><bdi>${esc(who)}</bdi> · ${esc(when(Date.now()/1000))}</div>`;
+ const m=c.querySelector('.msg');m.className='small msg';m.textContent='Sent.';}
+/* while an answer is on its way: what he added to it, or a name typed then, was lost without a word */
+const lock=(c,b,x)=>{b.disabled=x;c.querySelectorAll('textarea,.by').forEach(i=>{i.readOnly=x;});};
+document.addEventListener('keydown',e=>{if(e.key===' '&&e.target.readOnly)e.preventDefault();});   /* a space in a locked box scrolls the page */
+function wire(root){const by=ls('dk.hazzan.name')||'';root.querySelectorAll('.by').forEach(i=>{i.value=by;});
+ root.querySelectorAll('.send').forEach(b=>b.onclick=async()=>{const c=b.closest('.card'),id=c.dataset.id,m=c.querySelector('.msg'),text=c.querySelector('textarea').value.trim(),who=c.querySelector('.by').value.trim();
+  if(!text){m.textContent='Write an answer first.';return;}ls('dk.hazzan.name',who);m.textContent='';c.sent=true;lock(c,b,true);
   try{const r=await fetch(API+'/review/'+encodeURIComponent(id)+'/reply?key='+encodeURIComponent(KEY),{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({text,by:who})});const j=await r.json();if(!r.ok||j.err)throw new Error(j.err||r.status);
-   /* this card alone is drawn as answered: a whole new list lost what was typed in the other cards while the answer was sent */
-   c.classList.add('done');c.querySelector('textarea').outerHTML=`<p class="ans" dir="auto">${esc(text)}</p>`;b.closest('.row').outerHTML=`<div class="small"><bdi>${esc(who)}</bdi> · ${esc(when(Date.now()/1000))}</div>`;c.querySelector('.msg').className='small msg';c.querySelector('.msg').textContent='Sent.';
-   document.querySelectorAll('#list .by').forEach(i=>{if(!i.value)i.value=who;});$('#pill').textContent=document.querySelectorAll('#list .send').length+NEW+' waiting';load(c);}
-  catch(e){c.querySelector('.msg').textContent='Not sent: '+plainNet(e);b.disabled=false;}});
- document.querySelectorAll('.rm').forEach(b=>b.onclick=async()=>{const c=b.closest('.card'),id=c.dataset.id;
-  if(!confirm('Remove this question? Its recording is deleted from the server and the person will get no answer.'))return;b.disabled=true;
-  try{const r=await fetch(API+'/review/'+encodeURIComponent(id)+'/delete?key='+encodeURIComponent(KEY),{method:'POST'});const j=await r.json();if(!r.ok||j.err)throw new Error(j.err||r.status);
-   c.remove();$('#pill').textContent=document.querySelectorAll('#list .send').length+NEW+' waiting';if(!document.querySelector('#list .card'))$('#list').innerHTML='<div class="card"><p class="intro">No questions yet.</p></div>';}
-  catch(e){c.querySelector('.msg').textContent='Not removed: '+plainNet(e);b.disabled=false;}});}
+   done(c,text,who);document.querySelectorAll('#list .by').forEach(i=>{if(!i.value)i.value=who;});offer(c);load(c);}
+  catch(e){m.textContent='Not sent: '+plainNet(e);lock(c,b,false);}});
+ root.querySelectorAll('.rm').forEach(b=>b.onclick=async()=>{const c=b.closest('.card'),id=c.dataset.id,l=c.querySelector('.line');
+  if(Date.now()-MOVED<1000)return;   /* another card has just come to stand here: on a slow line he tapped again, and that one was removed unread */
+  if(!confirm('Remove this question? Its recording is deleted from the server and the person will get no answer.'+(l?'\n\n'+l.textContent:'')))return;b.disabled=true;const t0=Date.now();
+  try{const r=await fetch(API+'/review/'+encodeURIComponent(id)+'/delete?key='+encodeURIComponent(KEY),{method:'POST'});const j=await r.json();if((!r.ok||j.err)&&r.status!==404)throw new Error(j.err||r.status);c.remove();if(Date.now()-t0>700)MOVED=Date.now();}   /* 404: it was removed already. 700: whoever clears out several on a good line is seldom held up */
+  catch(e){const m=c.querySelector('.msg'),k=m.querySelector('.lnk');m.textContent='Not removed: '+plainNet(e)+(k?'. ':'');if(k)m.append(k);b.disabled=false;return;}   /* nothing moves: with a new question in this card's place, the same tap again removed that one */
+  if(NEW.length&&!$('#list .lnk'))show();wait();if(!$('#list .card'))$('#list').innerHTML=NONE;});}
 $('#keyGo').onclick=()=>{const k=$('#keyIn').value.trim();if(!k)return;KEY=k;ls('dk.hzkey',KEY);load();};
 load();
 </script>
