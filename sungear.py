@@ -77,7 +77,7 @@ def place(lp, y, W, out=(), toll=TOLL, more=True):
         L = len(parts[p]); u = F[p][:, a] - G; v = B[p][:, b] + G
         if a: u = np.maximum(u, F[p][:, a - 1] - G)
         if b < L: v = np.maximum(v, B[p][:, b + 1] + G)
-        z = up(u) + v; t2 = int(z.argmax()); Q.append((i, u, v, float(z[t2]), t2, parts[p][a:b]))
+        z = up(u) + v; t2 = int(np.flatnonzero(z >= z.max() - 1e-6)[-1]); Q.append((i, u, v, float(z[t2]), t2, parts[p][a:b]))
     A = [q for q in Q if q[5]] if more else []; E = dict(zip([q[0] for q in A], _ends(lp, [q[5] for q in A], [G + up(q[1]) for q in A]))) if A else {}
     for i, u, v, free, t2, _ in Q:
         have = max(full, float((up(E[i] - G) + v).max())) if i in E else full; res[i] = (have - free, int(u[:t2 + 1].argmax()), t2)
@@ -116,8 +116,22 @@ def drop_scores(lp, y, W, out=(), toll=TOLL, free=False):
     for i, v in zip(left, ll[1:]): D[i] = float(ll[0] - v)
     return D, float(ll[0])
 
+NEAR = 3        # frames beside a word's place that still count as its place
+def wrote(lp, y, W, at, letters):
+    """how much of each word the ear itself WROTE where the word should be: the share of the word's letters that stand there, in their order, in
+       its free writing (its best symbol a frame, whatever the page says) -> [0..1 a word; None for a word with no letter to hear].
+       A word half of whose letters stand there is never called missing (words.py, 'swrote')"""
+    s = np.asarray(lp).argmax(1); new = np.concatenate([[True], s[1:] != s[:-1]]); out = []
+    for (a, b), (u, v) in zip(W, at):
+        w = [int(c) for c in y[a:b] if int(c) in letters]; g = [int(s[k]) for k in range(max(0, u - NEAR), min(len(s), v + NEAR)) if new[k] and int(s[k]) in letters]; L = [0] * (len(g) + 1)
+        for c in w:
+            d = 0
+            for j, h in enumerate(g, 1): t = L[j]; L[j] = d + 1 if h == c else max(L[j], L[j - 1]); d = t
+        out.append(round(L[-1] / len(w), 2) if w else None)
+    return out
+
 def facts(lp, y, W):
-    """-> {'lr': [...], 'need': [...], 'at': [[from, to] frames of each word's place], 'line': the line's score a unit}, or None when the
+    """-> {'lr': [...], 'need': [...], 'at': [[from, to] frames of each word's place, the widest there is], 'line': the line's score a unit}, or None when the
        sound is too short for the line"""
     if not W or lp.shape[0] < len(y) + 2: return None
     P, out = peel(lp, y, W); D, ll = drop_scores(lp, y, W); n = [max(1, b - a) for a, b in W]
@@ -137,7 +151,8 @@ class Ear:
         self.small = {k: tuple(v.to(device=device, dtype=kind) for v in ab) for k, ab in ck['small'].items()}
         if len(self.small) != self.n * len(MATS): raise ValueError('a matrix is missing')
         self.head = head_class(n=len(sym)); self.head.load_state_dict({k: v.float() for k, v in ck['head'].items()}); self.head.eval()
-        self.s2i = {c: i for i, c in enumerate(sym)}; self.meta = ck.get('taught') or {}; self.tag = hashlib.sha256(open(path, 'rb').read()).hexdigest()[:12]
+        self.s2i = {c: i for i, c in enumerate(sym)}; self.letters = {i for i, c in enumerate(sym) if 'ב' <= c <= 'ת'}   # (all but the alef, which has no sound of its own)
+        self.meta = ck.get('taught') or {}; self.tag = hashlib.sha256(open(path, 'rb').read()).hexdigest()[:12]
     def _mat(self, i, part, name, x):
         F = self.torch.nn.functional; a, b = self.small[f'{i}.{part}.{name}']; return getattr(getattr(self.layers[i], part), name)(x) + F.linear(F.linear(x, a), b)
     def hear(self, h0):

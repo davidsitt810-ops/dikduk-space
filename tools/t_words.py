@@ -282,7 +282,7 @@ need(own[2] < .1 and wrong[2] >= 5 * own[2] and after[2] < own[2] and all(min(v[
      'a word that is not there: against his own clip a number near 0; against another line\'s clip many times that (the checker turned lenient); with the clip set aside 0 again — and the four sung words ticked all three times', own, wrong, after)
 
 print('(v6.8) the ear that was taught on singing (sungear.py) heard the line: a logistic of its own for the tick and one for "missing", over every fact and its two:')
-MS_ = WD.MODEL; NEWF = {'sl', 'm_sl', 'sn', 'm_sn'}; OLD_M = {k: v for k, v in MS_.items() if k not in ('sungs', 'sgone', 'sungsn', 'sgonen', 'sline')}
+MS_ = WD.MODEL; NEWF = {'sl', 'm_sl', 'sn', 'm_sn'}; OLD_M = {k: v for k, v in MS_.items() if k not in ('sungs', 'sgone', 'sungsn', 'sgonen', 'sline', 'swrote')}
 need(all(MS_.get(k) and all(n in WD.FEATS for n in MS_[k]['names']) and NEWF <= set(MS_[k]['names']) for k in ('sungs', 'sgone', 'sungsn', 'sgonen')) and not any(HAZ & set(MS_[k]['names']) for k in ('sungsn', 'sgonen')),
      'the four are there: with the hazzan and without one (no fact of his in those), each with the ear\'s facts of the word and of the take')
 def se_of(lr, nd, h=True): return {'ear': 'x', 'lr': lr, 'need': nd, 'line': -1.0, **({'lrh': [0.1] * len(lr), 'needh': [.5] * len(lr), 'lineh': -1.0} if h else {})}
@@ -306,6 +306,9 @@ for haz in (True, False):
     need(all((x['said'], x['gone']) == (y['said'], y['gone']) for x, y in zip(none, se_words(None, None, hg, HL, rows=gap, haz=haz, model=OLD_M)['take']['words'])), f'{w}: an answer without this ear\'s facts (no pizmon id, no pointed copy, no file) is rated as v6.7 rated it')
     far = se_words([-5.0, -4.0, -7.0, -6.0, -5.0], [-4.0] * 5, (0.0,) * 5, (.2,) * 5, rows=gap, haz=haz)['take']['words']
     need(all(t['gone'] == 0 for t in far) and not any('lheard' in t for t in far), f'{w}: a take in which this ear does not hear the line: no word of it is called missing', [t['gone'] for t in far])
+def half(w):
+    a = answer(gap); a['take']['rival'] = {'gain': -.02}; a['like'] = [{'like': v, 'c': round(v - .05, 3), 'st': 1.0} for v in HL]; a['wh'] = wh_of(list(HG), [v + .05 for v in HL]); a['se'] = {**se_of(HOLE, HN), 'wrote': w}; return WD.rate_words(a)['take']['words'][2]
+need(half([1.0, .67, .33, .5, 1.0])['gone'] >= G0 and half([1.0, .67, .5, .5, 1.0])['gone'] == 0 and half([1.0, .67, None, .5, 1.0])['gone'] >= G0, 'a word half of whose letters this ear itself wrote where the word should be is never called missing; under half: missing as before', MS_.get('swrote'))
 need(all(t.get('lheard') == 1 for t in se_words(GOOD, GN)['take']['words']) and not any('lheard' in t for t in se_words(None, None)['take']['words']), 'a line that this ear hears is marked so on its words (lheard)')
 al = se_words(GOOD, GN, notes={}); need(all(a['said'] == b['said'] and a['gone'] == b['gone'] for a, b in zip(al['take']['words'], se_words(None, None, notes={})['take']['words'])), 'a line WITH nikud is not asked of it')
 nh = WD.no_hazzan(se_words(GOOD, GN)); need(set(nh['se']) == {'ear', 'lr', 'need', 'line'}, 'a hazzan clip set aside: nothing of his line stays in this ear\'s facts', sorted(nh['se']))

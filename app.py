@@ -1470,9 +1470,9 @@ def sung_facts(h, W, ref, t0, t1, want_emb, pid):
     if at:
         from nikud import clean_verse
         y2, u2 = SEAR.units(parse_verse(clean_verse(nik2))); G = SE.facts(lp, y2, u2) if len(u2) == len(units) else None
-        if G is not None and G['line'] * len(y2) >= F['line'] * len(y) + HASHEM_NATS and min(G['lr'][i] for i in at) >= HASHEM_LR: F = G; said = at
-    out = {'ear': SEAR.tag, 'lr': F['lr'], 'need': F['need'], 'line': F['line'], **({'name': said} if said else {})}
-    R = ref_se(ref, t0, t1, W, want_emb, nik, y, units) if ref else None
+        if G is not None and G['line'] * len(y2) >= F['line'] * len(y) + HASHEM_NATS and min(G['lr'][i] for i in at) >= HASHEM_LR: F, y, units, said = G, y2, u2, at
+    out = {'ear': SEAR.tag, 'lr': F['lr'], 'need': F['need'], 'line': F['line'], 'wrote': SE.wrote(lp, y, units, F['at'], SEAR.letters), **({'name': said} if said else {})}
+    y, units = SEAR.units(pv); R = ref_se(ref, t0, t1, W, want_emb, nik, y, units) if ref else None   # (his line: as it is written)
     if R: out.update(lrh=R['lr'], needh=R['need'], lineh=R['line'])
     return {'se': out}
 

@@ -113,7 +113,7 @@ def take_facts(TW, F=None, VN=None, LK=None, gain=None, WH=None, SE=None):
                     'lk': lk[i], 'lkc': _lk(LK, i, 'c'), 'lkst': _lk(LK, i, 'st'), 'm_lk': med([lk[j] for j in oth]), 'gain': gain,
                     'wg': wg[i], 'm_wg': med([wg[j] for j in oth]), 'wgh': _wh(WH, 'gh', i), 'wlp': _wh(WH, 'lp', i),
                     'wl': wl[i], 'm_wl': med([wl[j] for j in oth]), 'wlc': _lk((WH or {}).get('like'), i, 'c'), 'wlst': _lk((WH or {}).get('like'), i, 'st'),
-                    'sl': sl[i], 'm_sl': med([sl[j] for j in oth]), 'sn': sn[i], 'm_sn': med([sn[j] for j in oth]), 'slh': _se(SE, 'lrh', i, n), 'snh': _se(SE, 'needh', i, n),
+                    'sl': sl[i], 'm_sl': med([sl[j] for j in oth]), 'sn': sn[i], 'm_sn': med([sn[j] for j in oth]), 'slh': _se(SE, 'lrh', i, n), 'snh': _se(SE, 'needh', i, n), 'sw': _se(SE, 'wrote', i, n),
                     'nw': n, 'first': i == 0, 'last': i == n - 1})
     return out
 
@@ -190,7 +190,7 @@ MODEL = {'said': {'names': ['bias', 'best', 'm_best', 'skel', 'hskel', 'vskel', 
               'w': [5.2429, 0.3515, -1.9457, -0.2897, 1.4256, 0.5042, -0.2674, 0.4642, 0.4826, -1.1492, 0.1091, 2.3027, -0.5972, 1.0372, 3.2639, 0.2157, 1.6708, 1.5054, -0.1086]},
          'sgonen': {'names': ['bias', 'best', 'm_best', 'vskel', 'ph', 'hd', 'drop', 'drop_ph', 'n', 'xtra', 'gain', 'wg', 'm_wg', 'wlp', 'sl', 'm_sl', 'sn', 'm_sn', 'sl2'],
               'w': [6.3396, 0.4241, -1.2854, 0.3687, 1.82, 0.2958, -0.3646, 0.8661, 0.686, -1.0672, -0.3276, 1.9964, -0.4976, 1.3097, 2.5511, 0.5882, 0.8011, 0.9473, 0.2772]},
-         'hear': 0.4, 'line': 0.6, 'rival': -0.05, 'floor': 0.4, 'lkgone': 0.4, 'lkhole': [0.4, 0.15], 'whmin': 1.0, 'ghmin': 0.5, 'sline': -1.5}
+         'hear': 0.4, 'line': 0.6, 'rival': -0.05, 'floor': 0.4, 'lkgone': 0.4, 'lkhole': [0.4, 0.15], 'whmin': 1.0, 'ghmin': 0.5, 'sline': -1.5, 'swrote': 0.5}
 # <<< MODEL
 
 def logit(x, m):
@@ -249,6 +249,9 @@ def rate(x, model=None, fits=False):
         if z is not None and m.get('sungs' + z): said = max(said, logit(x, m['sungs' + z])) if m.get('keep') else logit(x, m['sungs' + z])
         # "missing" is said only in a line that this ear hears: the middle of the take's other words at 'sline' or more
         if z is not None and m.get('sgone' + z): gone = (1.0 - logit(x, m['sgone' + z])) if (x['n'] >= 2 and x.get('m_sl') is not None and x['m_sl'] >= m.get('sline', -1.5)) else 0.0
+        # ... and never of a word half of whose letters this ear itself wrote where the word should be (sungear.wrote): something of it is there (cut off, or
+        # sung another way), and that is "couldn't hear". On the older sets it costs 3 of the 147 cut words told and 5 of the 104 replaced ones (§64)
+        if gone and x.get('sw') is not None and m.get('swrote') is not None and x['sw'] >= m['swrote']: gone = 0.0
     return said, gone
 
 def line_fits(take, model=None):

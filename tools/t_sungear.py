@@ -63,6 +63,12 @@ P, out = ask(Y[:4] + Y[4:7] + [1] + Y[4:]); need(not out and all(p[0] > -1 for p
 P = SE.peel(np.concatenate([sound([16, 17, 18, 19]), sound(Y), sound([17, 16])]), Y, WS)[0]; need(all(p[0] > -1 for p in P), f'the end of another line before it and the beginning of the next one after it: no word pays for them {fell(P)}')
 P, out = ask([13, 14, 15, 1, 16, 17, 1, 18, 19, 13]); need(len(out) == 2 and all(p[0] < -5 for p in P), f'another line altogether: every word falls {fell(P)}')
 
+# ---- what the ear itself wrote at each word's place (the letters 2..12; 13 and on: sounds that are not letters)
+L = set(range(2, 13)); w = lambda units: (lambda x: SE.wrote(x, Y, WS, [p[1:] for p in SE.peel(x, Y, WS)[0]], L))(sound(units))
+need(w(Y) == [1.0] * 4, 'every word sung: all of its letters are written in its place'); q = w(Y[:4] + Y[8:]); need(q == [1.0, 0.0, 1.0, 1.0], f'the second word left out: none of its letters is {q}')
+q = w(Y[:4] + [5, 6, 13] + Y[7:]); need(q[1] == .67 and q[0] == q[2] == 1.0, f'the second word begun and cut off: two of its three letters {q}'); need(w(Y[:4] + [7, 6, 5] + Y[7:])[1] == .33, 'its letters the other way round: one in order')
+need(SE.wrote(sound(Y), [2, 3, 4, 1, 15], [(0, 3), (4, 5)], [(2, 14), (14, 20)], L)[1] is None, 'a word with no letter to hear: nothing to say')
+
 # ---- the same questions summed over every way of singing it (torch): what the line loses without each word
 try: import torch
 except ImportError: torch = None; print('(no torch here: the sums are not checked)')
