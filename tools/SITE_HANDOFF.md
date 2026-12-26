@@ -245,6 +245,15 @@ ears, each asked: do the words of THIS line fit this clip better than the words 
   after it.
 - This replaces the short list under v6.3 below (those 32 pizmonim were the first look).
 
+## v6.9 (Dec 26; not merged yet) — the vowel hint back on
+
+- **What a visitor notices** on a pizmon line with a hazzan: now and then one soft line under the result, *One vowel to listen for in ⟨word⟩: the hazzan sings “oh” there, and yours sounded more like “ah”. Hear him, then
+  you. A hint, not a mark: listen and judge for yourself.* At most one a take, only on a word that is ticked, never in the score.
+- **`embed.js` asks for it by itself** (`hint=1`, when the person has the vowel notes on) and shows it. A site that does not want it: `data-hint="0"`, or `hint: false` in `mount`. New strings: `vhint` (`{w}` the word, `{h}`
+  the hazzan's vowel, `{y}` the singer's), `vhintPlay`, `vhintSoft`; new class `dk-vhint`. A copy on the site needs copying again; `Dikduk.version` says `6.9`.
+- A server before v6.6 ignores the question; a v6.6 or v6.61 server answers it with the older, less sure ears.
+- How sure it is: no false hint in 1,274 words sung right (none in 1,244 more on imitated phones), and 65 in 100 simulated wrong vowels told. A real singer's real mistake has not been measured yet.
+
 ## v6.8 (Dec 26; not merged yet) — an ear taught on singing
 
 - **What a visitor notices** on a pizmon line: far fewer words "couldn't hear", and a word that was left out, or another word sung

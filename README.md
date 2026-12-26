@@ -516,6 +516,19 @@ Settings (environment variables) new in v6.5.2, beside `DK_KEY`, `DK_PUBLIC`, `D
   `hazzan_key` (`DK_HAZZAN_KEY` is read), `review_token_header` (`x-dk-token` is read). A page tests these, e.g.
   `SRV && Array.isArray(SRV.caps) && SRV.caps.includes('meta_header')`, never `version`.
 
+v6.9 (Dec 26; branch `v69`, on top of v6.8): **the vowel hint back on, with the sung ear in it** (LAB_NOTES §65). Vowel notes on sung lines went off in v6.5 because three of four
+were wrong; since v6.6 the lab page has shown at most ONE soft hint a take ("One vowel to listen for in ⟨word⟩: the hazzan sings “oh” there, and yours sounded more like “ah”").
+
+- **Better.** The ear that v6.8 brought hears a sung vowel as the page has it 93 times in 100 (the four ears of the hint: 85 to 87). It takes the place of the weakest of them; the
+  rule is the same (every ear must hear it so, in the take and in the hazzan's line, on a ticked word, one a take), its bar is 3 and not 4 (`DK_HINT_BAR`). Through the server, on 330 takes of second recordings
+  sung right: **no false hint in 1,274 words** (the bench's fuller table: 5 in 2,318; v6.61: 7), and **65% of simulated wrong vowels told** (v6.61: 48%). On an imitated phone in a room none in 642 words and 62%; in much noise
+  none in 602 and 54%. A real singer's real
+  mistake has still not been measured. Within a family (oh/oo, eh/ee) it says nothing, on purpose.
+- **On the site's page too.** `embed.js` asks for it (`hint=1`) on a sung line with a hazzan when the person has the vowel notes on, and shows it under the notes, as the lab page does, with a button that plays the word.
+  `data-hint="0"` (or `hint: false`): never. It is not a mark and not in the score.
+- It costs nothing more on the take; the first check of a hazzan line with the hint takes about 3 seconds longer, once.
+- Tests: `tools/t_sunghint.py`, `tools/t_hint_ui.py` (both pages in a browser).
+
 v6.8 (Dec 26; branch `v68`, on top of v6.7): **an ear taught on singing** (LAB_NOTES §64; `sungear.py`, `sung_ear.pt`). Every ear the
 word check had was taught on speech, and a sung word reached it half heard (a middle score of .5 where a read word gets
 .9). So a word that was sung was often left "couldn't hear", and a word that was NOT sung was seldom told.

@@ -4096,3 +4096,37 @@ asked for the first time 8.7 s and 14.1 s (4 s of the difference is v6.7's searc
 
 **A lesson for the bench.** The exam server sat at this box's 6 GB limit and read its models from the disk over and over (1.2 TB in three hours; 16 s a take). `torch.autocast(cache_enabled=False)` and
 `MALLOC_ARENA_MAX=1` brought it to 4.2 GB and 6.5 s a take.
+
+## 65. The vowel hint with the sung ear in it — "we will be turning them back on if this make it way better" (Dec 26)
+
+David, Dec 10, when the vowel notes on sung lines went off (three of four were wrong, §52): "turn them off but we will be turning them back on ifx this
+make it way better". Since v6.6 the lab page shows ONE hint a take at most, made by four ears, which told 47% of a simulated wrong vowel at one false hint in
+330 right words. The site's page never asked for it.
+
+**The sung ear hears vowels far better than the four.** Asked the same way (§59's table: 656 right takes of the third set, 2,318 ticked words; each vowel of the line scored five ways):
+
+| | vowel as the page's | its family | of the two singers never heard: family |
+|---|---|---|---|
+| sung head (v6.61) | 85.9% | 92.2% | 89.9% |
+| Arabic model, layer 9 | 85.2% | 92.5% | 90.2% |
+| phone model, layer 18 | 86.8% | 92.7% | 90.3% |
+| Whisper, layer 6 | 87.1% | 93.0% | 91.0% |
+| **the sung ear** | **93.3%** | **96.5%** | **94.1%** |
+
+| the hint, false ones (per 100 ticked right words) and simulated mistakes told | at 3 | at 4 | at 5 |
+|---|---|---|---|
+| the four ears of v6.61 | 20 (.86), 61% | **5 (.22), 49%** | 2 (.09), 31% |
+| the sung ear in the sung head's place | **5 (.22), 65%** | 4 (.17), 50% | 2 (.09), 30% |
+| all five | 7 (.30), 64% | 3 (.13), 54% | 2 (.09), 36% |
+| the sung ear alone | 22 (.95), 79% | 10 (.43), 73% | 4 (.17), 56% |
+
+**What is built** (branch `v69`, on v6.8). The sung ear takes the place of the sung head: same rule, same three other ears, every ear must hear it so on both sides. Its scores are flatter, so the bar moves from
+4 to 3: the lowest whole bar that lets no more false hints through than v6.61's does on that table. (So the bar was chosen on the table that measures it; one number, by a rule that looks at false hints only.) It
+costs nothing on the take (the ear has heard it already) and one more listen on the hazzan's line, once.
+
+**Through the server** (`HINT=1 planned_run.py`, `DK_HINT_ALL=2`; `hint_srv.py`): 330 of the third set's right takes, 324 with the hint asked, 1,274 ticked words: at the bar of 3 **no false hint**, 65% of 15,156 simulated
+mistakes told (at 2: 3 and 72%; at 4: 0 and 50%). On 165 of them as a phone in a room sends them:
+none in 642 words, 62%; with much noise: none in 602, 54%. Together 2,518 right words and no false hint; the bench's own table (all 656 takes, its windows cut a little otherwise) has 5 in 2,318, so one in 500 is the safer thing to say.
+
+**On the site's page.** `embed.js` asks for the hint on a sung line with a hazzan when the person has the vowel notes on, and shows it as the lab page does: one soft line under the notes, on a word that is ticked, with a button
+that plays the word (`data-hint="0"`: never). It is a hint and not a mark, and it is not in the score. Whether it goes on is David's to say: v6.8 without it, v6.9 with it.
