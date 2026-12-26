@@ -519,7 +519,7 @@ Settings (environment variables) new in v6.5.2, beside `DK_KEY`, `DK_PUBLIC`, `D
 v7.0 (Dec 26; branch `v70`, on top of v6.9): **the hazzan's line is cut where the ear found it, not where somebody tapped** (LAB_NOTES §68; `eartimes.py`, `ear_times.json`). The site's line times are taps: for one
 line in 28 ▶ played a place where the hazzan sings something else, and one line in nine that he sings had no tap at all.
 
-- The ear that v6.8 brought went over the recordings that have times (all 445 main ones and 412 others so far; `linesync.py`: the whole recording laid over the pizmon's words, nobody tapping) and wrote down one place for each line. `/lyrics` gives these
+- The ear that v6.8 brought went over every recording that has times (1,121: the 445 main ones and 676 others; `linesync.py`: the whole recording laid over the pizmon's words, nobody tapping) and wrote down one place for each line. `/lyrics` gives these
   times to the pages in the site's own format, and only while the site's own are still the ones they were held beside: whatever is mended on the site wins. Nothing of the site is changed; `DK_EAR_TIMES=off`: the taps, as before.
 - **On forty main recordings, with Whisper as the judge:** of the 248 lines whose place moved, the line was there for 92% and is there for all but one; of 117 lines that had no tap, 116 are there. 12% more lines have a hazzan to hear
   (6,782 of 9,492 in the main recordings; 6,063 before).

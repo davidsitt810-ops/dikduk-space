@@ -4233,3 +4233,10 @@ the line is as it was (`tools/t_him_ui.py`, both pages). How well it fits is §6
 
 **Held against the pages and the real server.** Both pages opened on every line of five pizmonim (248 openings; two lines of the same words among them, and lines with no hazzan): the place they ask the server for is the file's, every time. The server itself, in its full format, on eight takes with
 the places its own `/lyrics` gives: 31 of 31 words ticked; with a word cut out, 6 of 8 told and none ticked.
+
+**Every recording.** By 18:12 the ear had heard all 1,121 recordings that have times (the main ones first): 16,090 lines have a place where 14,014 had a tap, and `tools/site_times.json` holds 20,543 line times (the site: 16,649) and 81,984 words' beginnings.
+
+**On an Apple chip.** The Mac mini runs the server on its graphics chip, and v6.8's ear had never been on one. GitHub lends Macs to a public repository, so the branch `mactest` (never to be merged: `mactest/both.py`, a workflow that runs on that branch only) ran the
+real server there, torch 2.4.1 on an Apple M1 with its graphics (MPS), and then on the same machine's processor: ten lines sung by another singer than the hazzan, Whisper and the vowel hint with them. **The same marks on all ten (40 words), the same hints, and the sung ear's
+numbers the same to the third digit.** No error in the log, and `mac/ears.py` says all three ears are ready. Its seconds say nothing (a shared machine with 7 GB of memory: 26 s a check on its graphics, 7.5 on its processor; the mini's own figure is under a second). To run it again
+before a new version goes to the Mac: merge the version into `mactest` and push.

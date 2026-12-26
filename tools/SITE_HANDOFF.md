@@ -264,7 +264,7 @@ A whole recording and the pizmon's pointed words go in; the site's own `t` strin
 - **What it needs**: words with vowels (`nikud.json`, line for line with `lyrics.json`), any sound file ffmpeg reads, about a sixth to a third of the recording's length on one processor core, 1.6 GB of memory (1.25 with `--half`).
 - **What it is for**: the recordings of the typed pizmonim that have no times, the main recordings whose times are late or on another line (the scan above), word-by-word lighting where there is none.
 - **What it cannot do**: a pizmon with no typed words; words that the singer adds; a choir whose voices cross.
-- **What is ready**: `tools/site_times.json`, every main recording and most of the others that have times now (857 on Dec 26; 15,877 lines, 64,249 words with a time; the site has 12,932 lines for the same recordings): for each, its new `t` (every line each time it is sung) and `w`, the beginnings of the words of each of those lines (tenths of a second; null: not sung there), and `m`, the mark (the first 8 of the
+- **What is ready**: `tools/site_times.json`, every recording that has times now (1,121: the 445 main ones and 676 others; 20,543 lines, 81,984 words with a time; the site has 16,649 lines for the same recordings): for each, its new `t` (every line each time it is sung) and `w`, the beginnings of the words of each of those lines (tenths of a second; null: not sung there), and `m`, the mark (the first 8 of the
   SHA-1) of the site's string of Dec 25 that it was held beside.
 - Nothing on the site was changed with it. Whether and where to use it is David's to say.
 
