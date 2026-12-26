@@ -516,6 +516,50 @@ Settings (environment variables) new in v6.5.2, beside `DK_KEY`, `DK_PUBLIC`, `D
   `hazzan_key` (`DK_HAZZAN_KEY` is read), `review_token_header` (`x-dk-token` is read). A page tests these, e.g.
   `SRV && Array.isArray(SRV.caps) && SRV.caps.includes('meta_header')`, never `version`.
 
+v6.8 (Dec 26; branch `v68`, on top of v6.7): **an ear taught on singing** (LAB_NOTES §64; `sungear.py`, `sung_ear.pt`). Every ear the
+word check had was taught on speech, and a sung word reached it half heard (a middle score of .5 where a read word gets
+.9). So a word that was sung was often left "couldn't hear", and a word that was NOT sung was seldom told.
+
+- **The ear.** The Arabic model's first twelve layers again (the ones the letter head and the vowel head read), with a small
+  matrix beside each of their big ones and a head of its own, taught on 12,057 timed lines of the pizmonim archive (852
+  recordings, 388 pizmonim): each line's letters and vowels, as the site's nikud says them. Lines were also taken apart
+  while it was taught (a word left out, two halves joined), so that it writes what is SUNG and does not finish a pizmon it knows.
+  `sung_ear.pt` (19 MB) holds the small matrices and the head; the big ones are the model's own, already in memory.
+- **What it is asked.** For a line of a pizmon — a check with a pizmon id (`pid`) whose words are a line of the site's
+  `nikud.json` — two things of each word: does anything explain its place in the sound better than the word does (`lr`), and
+  does the line lose or gain when the word is left out of it (`need`); of the take, and of the hazzan's line (once, kept beside
+  his analysis). The answer carries them in `se`, or says in `se_off` why there are none.
+- **What changes on the page** (656 takes of second recordings, 2,117 words of two consonants or more; the same takes with a word cut out, or
+  another word sung in its place; and as a phone sends them; v6.7 → v6.8):
+
+  | | as recorded | on a phone in a room | ... in much noise |
+  |---|---|---|---|
+  | a word sung right: ✓ | 90.5 → **96.1%** | 80.7 → **94.4%** | 63.5 → **89.9%** |
+  | a word left out: "missing" | 26 → **61%** | 10 → **59%** | 3 → **47%** |
+  | ... ✓ all the same | 3.6 → 1.8% | 0.6 → 0% | 0 → 0.6% |
+  | another word in its place: "missing" | 23 → **42%** | | |
+  | ... ✓ all the same | 6.7 → 5.5% | | |
+  | "missing" said of a word of a right take | 9 → 13 of 2,117 | 1 → 2 of 680 | 0 → 3 of 680 |
+
+  Each of those 13 was looked for by three ears apart, one of them (Whisper) never taught on this archive: **none is in its recording** (the
+  take begins after it or ends before it, or the singer sings something else). Of v6.7's 9, two were. In much noise one of the 3 is a real mistake.
+
+- "Missing" is said only in a line that this ear hears, and never of a word half of whose letters it wrote down itself (`se.wrote`). A take
+  it hears is never called one that could not be made out (`lheard` on its words), and a word the server is sure of no longer turns red beside a
+  left-out one (the test for swapped neighbours did that). Where the ear has no say (Tehillim, words typed in, no `nikud.json`) everything is
+  as in v6.7.
+- **The Name.** Somebody who is only practicing says "Hashem". The line is asked for both ways, and the one that fits the sound
+  is the one that was sung; it is ticked like any other word, or left "couldn't hear", never "missing". Tried with the word "hashem" of
+  other singers put in the Name's place in 30 lines (27 heard, 17 ticked); nobody who really practices that way has been heard yet.
+- **What it costs**: half a second more a check on two processor cores (a 6-second take: 3.5 → 4.0 s; far less on the Mac's GPU), 40 MB of
+  memory. A hazzan line asked for the first time took 14 s there and not 9 (most of that is v6.7's), once, while the person records.
+- Settings: `DK_SUNG_EAR` — a path to another ear, or `off` (the server then answers as v6.7). `/health`: `ears.sung_ear` is the
+  file's fingerprint, or `{"why": …}`.
+- Tests: `tools/t_sungear.py` (its arithmetic against every path there is, no models), `tools/t_words.py`, `tools/t_pznikud.py`,
+  `tools/t_parity.py`, `tools/review/fuzz3.py`. The word rule in the pages changes in two places (`lheard`): a site with its own
+  copy of `embed.js` needs it copied again.
+- To have it: `bash ~/dikduk/app/mac/update.sh` on the Mac; a Factory rebuild of the Space.
+
 v6.7 (Dec 25; branch `v67`): **where the singing really begins** (LAB_NOTES §63; `edges.py`). David's standing complaint is a
 word called missing that was sung. Of the 18 the checker still called missing on 656 right takes, at least 13 had been cut
 off by the test itself, at the line's time — and the server cuts the HAZZAN's line at that same time.

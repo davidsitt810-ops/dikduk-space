@@ -4055,7 +4055,7 @@ v6.61 head on the untaught model, beside Whisper's opinion (`badwords.py`):
 So by what three ears can say, words called missing that were in the take: v6.7 two of 2,117, v6.8 one, and with the repairs below none that we know of. (No person
 has listened. The takes are named.)
 
-**After the third set was seen, two repairs** — neither moves a bar of the rule; both are shown apart from the frozen numbers above.
+**After the third set was seen, three repairs** — none moves a bar of the rule; they are shown apart from the frozen numbers above.
 
 1. *The swap test does not outvote the server.* It compares the line with two neighbours changing places. Beside a word that was left out, the neighbour seems to gain by moving
    into the hole. On the OLDER sets' sung takes it spoke six times, each time beside a word that had been cut out, never at a real swap. In a line that the sung ear hears,
@@ -4089,7 +4089,7 @@ word 61.5 → 68.0%, cut words told 49.8 → 50.2%). That second fit is what shi
 | another line's words: ticked | 3.1 → 2.6% | | | |
 
 (With no hazzan for the line, as recorded: ticked 88.9 → 95.9%, called missing 8 → 6, a cut word told 24.2 → 35.2%, a replaced one 20.0 → 17.0%.) All 13 words still called missing as recorded are among those that three ears do not find in
-the take. The older sets say the same: of the 13 words of right takes that the rule calls missing there, in either sound, none is in its take (four of 42 Archives are sung just AFTER the cut, where the wider cut finds them).
+the take. The older sets say the same: of the 13 words of right takes that the rule calls missing there, in either sound, none is in its take (the last words of 42 Archives lines 0 and 7 are sung just AFTER the cut, where the wider cut finds them).
 
 **The real server.** Everything here ran in the bench's half-size number format. 34 takes through `app.py` as it is (full format): 126 of 127 marks the same. A check of a 6-second take on this box's two cores: 3.5 s with v6.61, 4.0 s with v6.8; a hazzan line
 asked for the first time 8.7 s and 14.1 s (4 s of the difference is v6.7's search for where he begins). Memory: 40 MB more.
