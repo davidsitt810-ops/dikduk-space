@@ -285,7 +285,7 @@ print('(v6.8) the ear that was taught on singing (sungear.py) heard the line: a 
 MS_ = WD.MODEL; NEWF = {'sl', 'm_sl', 'sn', 'm_sn'}; OLD_M = {k: v for k, v in MS_.items() if k not in ('sungs', 'sgone', 'sungsn', 'sgonen', 'sline', 'swrote')}
 need(all(MS_.get(k) and all(n in WD.FEATS for n in MS_[k]['names']) and NEWF <= set(MS_[k]['names']) for k in ('sungs', 'sgone', 'sungsn', 'sgonen')) and not any(HAZ & set(MS_[k]['names']) for k in ('sungsn', 'sgonen')),
      'the four are there: with the hazzan and without one (no fact of his in those), each with the ear\'s facts of the word and of the take')
-def se_of(lr, nd, h=True): return {'ear': 'x', 'lr': lr, 'need': nd, 'line': -1.0, **({'lrh': [0.1] * len(lr), 'needh': [.5] * len(lr), 'lineh': -1.0} if h else {})}
+def se_of(lr, nd, h=True): return {'ear': 'x', 'lr': lr, 'need': nd, 'line': -1.0, 'wrote': [None if v is None else 1.0 if v > -2 else 0.0 for v in lr], **({'lrh': [0.1] * len(lr), 'needh': [.5] * len(lr), 'lineh': -1.0} if h else {})}
 def se_words(lr, nd, g=(3.0, 2.5, 2.8, 3.2, 2.6), likes=(.6, .62, .58, .65, .6), notes=None, rows=None, haz=True, model=None):
     a = answer(rows or sung, fit=haz, notes=notes, vow=[2] * 5 if notes is not None else None); a['take']['rival'] = {'gain': -.02}
     if haz: a['like'] = [{'like': v, 'c': round(v - .05, 3), 'st': 1.0} for v in likes]; a['wh'] = wh_of(list(g), [v + .05 for v in likes])
@@ -311,7 +311,7 @@ def half(w):
 need(half([1.0, .67, .33, .5, 1.0])['gone'] >= G0 and half([1.0, .67, .5, .5, 1.0])['gone'] == 0 and half([1.0, .67, None, .5, 1.0])['gone'] >= G0, 'a word half of whose letters this ear itself wrote where the word should be is never called missing; under half: missing as before', MS_.get('swrote'))
 need(all(t.get('lheard') == 1 for t in se_words(GOOD, GN)['take']['words']) and not any('lheard' in t for t in se_words(None, None)['take']['words']), 'a line that this ear hears is marked so on its words (lheard)')
 al = se_words(GOOD, GN, notes={}); need(all(a['said'] == b['said'] and a['gone'] == b['gone'] for a, b in zip(al['take']['words'], se_words(None, None, notes={})['take']['words'])), 'a line WITH nikud is not asked of it')
-nh = WD.no_hazzan(se_words(GOOD, GN)); need(set(nh['se']) == {'ear', 'lr', 'need', 'line'}, 'a hazzan clip set aside: nothing of his line stays in this ear\'s facts', sorted(nh['se']))
+nh = WD.no_hazzan(se_words(GOOD, GN)); need(set(nh['se']) == {'ear', 'lr', 'need', 'line', 'wrote'}, 'a hazzan clip set aside: nothing of his line stays in this ear\'s facts', sorted(nh['se']))
 def named(lr, name):
     a = answer(gap); a['take']['rival'] = {'gain': -.02}; a['like'] = [{'like': v, 'c': round(v - .05, 3), 'st': 1.0} for v in HL]; a['wh'] = wh_of(list(HG), [v + .05 for v in HL]); a['se'] = {**se_of(lr, GN), **({'name': name} if name else {})}; return WD.rate_words(a)['take']['words'][2]
 t1, t2, t3 = named([.2, 0.0, -.2, .1, .2], [2]), named([.2, 0.0, -5.0, .1, .2], [2]), named([.2, 0.0, -7.0, .1, .2], None)

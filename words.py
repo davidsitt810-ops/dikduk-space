@@ -93,7 +93,7 @@ def take_facts(TW, F=None, VN=None, LK=None, gain=None, WH=None, SE=None):
     lk = [_lk(LK, i) for i in range(n)]
     if WH and (WH.get('size') or WH_SIZE) != WH_SIZE: WH = None   # (a server run with another Whisper: its numbers are on another scale)
     wg = [_wh(WH, 'g', i) for i in range(n)]; wl = [_lk((WH or {}).get('like'), i) for i in range(n)]
-    sl = [_se(SE, 'lr', i, n) for i in range(n)]; sn = [_se(SE, 'need', i, n) for i in range(n)]
+    sl = [_se(SE, 'lr', i, n) for i in range(n)]; sn = [_se(SE, 'need', i, n) for i in range(n)]; sw = [_se(SE, 'wrote', i, n) for i in range(n)]
     out = []
     for i, t in enumerate(TW):
         oth = [j for j in range(n) if j != i and (TW[j].get('n') or 0) >= 2] or [j for j in range(n) if j != i]
@@ -113,7 +113,7 @@ def take_facts(TW, F=None, VN=None, LK=None, gain=None, WH=None, SE=None):
                     'lk': lk[i], 'lkc': _lk(LK, i, 'c'), 'lkst': _lk(LK, i, 'st'), 'm_lk': med([lk[j] for j in oth]), 'gain': gain,
                     'wg': wg[i], 'm_wg': med([wg[j] for j in oth]), 'wgh': _wh(WH, 'gh', i), 'wlp': _wh(WH, 'lp', i),
                     'wl': wl[i], 'm_wl': med([wl[j] for j in oth]), 'wlc': _lk((WH or {}).get('like'), i, 'c'), 'wlst': _lk((WH or {}).get('like'), i, 'st'),
-                    'sl': sl[i], 'm_sl': med([sl[j] for j in oth]), 'sn': sn[i], 'm_sn': med([sn[j] for j in oth]), 'slh': _se(SE, 'lrh', i, n), 'snh': _se(SE, 'needh', i, n), 'sw': _se(SE, 'wrote', i, n),
+                    'sl': sl[i], 'm_sl': med([sl[j] for j in oth]), 'sn': sn[i], 'm_sn': med([sn[j] for j in oth]), 'slh': _se(SE, 'lrh', i, n), 'snh': _se(SE, 'needh', i, n), 'sw': sw[i], 'm_sw': med([sw[j] for j in oth]),
                     'nw': n, 'first': i == 0, 'last': i == n - 1})
     return out
 
@@ -166,6 +166,7 @@ FEATS = {
     # (0: nothing does), what the line loses without the word; the same for the take's other words, and in the hazzan's own line
     'sl': lambda x: clip(nz(x.get('sl')), -8, 0) / 4, 'm_sl': lambda x: clip(nz(x.get('m_sl')), -8, 0) / 4, 'slh': lambda x: clip(nz(x.get('slh')), -8, 0) / 4,
     'sn': lambda x: clip(nz(x.get('sn')), -8, 4) / 4, 'm_sn': lambda x: clip(nz(x.get('m_sn')), -8, 4) / 4, 'snh': lambda x: clip(nz(x.get('snh')), -8, 4) / 4,
+    'sw': lambda x: nz(x.get('sw')), 'm_sw': lambda x: nz(x.get('m_sw')),   # ... and the share of the word's letters that it wrote there itself
     'sl2': lambda x: max(0.0, -clip(nz(x.get('sl')), -8, 0) - 2) / 4,   # (what is under -2: the far end has a slope of its own)
     'sure': lambda x: max(min(nz(x['skel']), clip(-nz(x['drop_ph']) / (3.0 * (x['n'] + 1)), 0.0, 1.0)), min(nz(x['hskel']), clip(-nz(x['drop']) / (6.0 * (x['n'] + 1)), 0.0, 1.0))),
 }
@@ -182,14 +183,14 @@ MODEL = {'said': {'names': ['bias', 'best', 'm_best', 'skel', 'hskel', 'vskel', 
               'w': [-1.9218, -2.1162, 1.2821, 0.0776, 1.6921, -0.1971, -0.6561, 0.4683, 0.5843, -1.4979, -0.2689, 2.5623, -2.4949, 2.9981, -0.903, 4.0173, 0.7452, -1.393, -0.2273, 4.052, -1.7057, 3.0715, 0.1333]},
          'sungn': {'names': ['bias', 'best', 'm_best', 'vskel', 'ph', 'hd', 'drop', 'drop_ph', 'n', 'xtra', 'gain', 'wg', 'm_wg', 'wlp'],
               'w': [2.0697, -1.8926, -3.581, 1.4371, 1.6544, -0.0477, -0.9018, 0.1121, 0.9328, -1.2952, -0.5252, 3.568, 1.1712, 0.859]},
-         'sungs': {'names': ['bias', 'best', 'vskel', 'fit', 'ph', 'hd', 'drop', 'drop_ph', 'n', 'xtra', 'gain', 'lk', 'm_lk', 'lkc', 'lkst', 'wg', 'm_wg', 'wgh', 'wlp', 'wl', 'm_wl', 'wlc', 'wlst', 'sl', 'm_sl', 'sn', 'm_sn', 'sl2'],
-              'w': [2.1375, 0.0945, 0.1171, -0.0126, 1.4402, 0.5436, -0.3309, 0.8062, 0.6756, -0.8318, 0.3029, 2.3988, -0.867, 1.6038, 0.6568, 2.8745, -1.1296, -1.7528, 0.3699, 2.2731, -0.2133, 0.6693, -0.3757, 2.933, -0.0048, 1.5352, 1.6148, -0.1526]},
-         'sgone': {'names': ['bias', 'best', 'vskel', 'fit', 'ph', 'hd', 'drop', 'drop_ph', 'n', 'xtra', 'gain', 'lk', 'm_lk', 'lkc', 'lkst', 'wg', 'm_wg', 'wgh', 'wlp', 'wl', 'm_wl', 'wlc', 'wlst', 'sl', 'm_sl', 'sn', 'm_sn', 'sl2'],
-              'w': [3.0511, 0.4444, 0.4271, -0.0285, 1.4362, 0.3196, -0.2751, 0.9108, 0.2472, -0.6821, -0.0497, 1.8818, -0.6027, 1.5946, 0.3534, 2.1637, -0.7085, -1.6257, 0.8865, 2.0799, 0.3822, 0.5447, -0.0555, 2.1859, 0.3292, 1.0524, 0.9832, 0.0378]},
-         'sungsn': {'names': ['bias', 'best', 'm_best', 'vskel', 'ph', 'hd', 'drop', 'drop_ph', 'n', 'xtra', 'gain', 'wg', 'm_wg', 'wlp', 'sl', 'm_sl', 'sn', 'm_sn', 'sl2'],
-              'w': [5.2429, 0.3515, -1.9457, -0.2897, 1.4256, 0.5042, -0.2674, 0.4642, 0.4826, -1.1492, 0.1091, 2.3027, -0.5972, 1.0372, 3.2639, 0.2157, 1.6708, 1.5054, -0.1086]},
-         'sgonen': {'names': ['bias', 'best', 'm_best', 'vskel', 'ph', 'hd', 'drop', 'drop_ph', 'n', 'xtra', 'gain', 'wg', 'm_wg', 'wlp', 'sl', 'm_sl', 'sn', 'm_sn', 'sl2'],
-              'w': [6.3396, 0.4241, -1.2854, 0.3687, 1.82, 0.2958, -0.3646, 0.8661, 0.686, -1.0672, -0.3276, 1.9964, -0.4976, 1.3097, 2.5511, 0.5882, 0.8011, 0.9473, 0.2772]},
+         'sungs': {'names': ['bias', 'best', 'vskel', 'fit', 'ph', 'hd', 'drop', 'drop_ph', 'n', 'xtra', 'gain', 'lk', 'm_lk', 'lkc', 'lkst', 'wg', 'm_wg', 'wgh', 'wlp', 'wl', 'm_wl', 'wlc', 'wlst', 'sl', 'm_sl', 'sn', 'm_sn', 'sl2', 'sw', 'm_sw'],
+              'w': [1.5873, -0.4473, -0.4443, 0.862, 1.6068, 0.3817, -0.301, 0.9667, 1.1399, -0.5868, 0.52, 3.1901, -1.3436, 2.0767, -0.1504, 3.3255, -0.8263, -1.6138, 0.1254, 3.0057, -0.3344, 1.0206, 0.1746, 3.7363, 0.0377, 1.468, 1.8226, 0.7227, 1.4614, -0.6499]},
+         'sgone': {'names': ['bias', 'best', 'vskel', 'fit', 'ph', 'hd', 'drop', 'drop_ph', 'n', 'xtra', 'gain', 'lk', 'm_lk', 'lkc', 'lkst', 'wg', 'm_wg', 'wgh', 'wlp', 'wl', 'm_wl', 'wlc', 'wlst', 'sl', 'm_sl', 'sn', 'm_sn', 'sl2', 'sw', 'm_sw'],
+              'w': [2.7564, -0.133, 0.0347, 0.2035, 1.6726, 0.2401, -0.1643, 1.0944, 0.4212, -0.4059, 0.1436, 2.5242, -1.1656, 2.051, 0.1059, 2.3995, -0.7698, -1.3917, 0.5612, 3.1586, -0.1761, 1.1333, 0.0856, 3.061, 0.1869, 1.0528, 1.3777, 0.5765, 0.9522, 0.0557]},
+         'sungsn': {'names': ['bias', 'best', 'm_best', 'vskel', 'ph', 'hd', 'drop', 'drop_ph', 'n', 'xtra', 'gain', 'wg', 'm_wg', 'wlp', 'sl', 'm_sl', 'sn', 'm_sn', 'sl2', 'sw', 'm_sw'],
+              'w': [4.9232, 0.0641, -2.5708, -0.6295, 1.9078, 0.2937, -0.3291, 0.7383, 1.2251, -0.7952, 0.0032, 2.766, 0.0137, 0.981, 3.9791, 0.0263, 1.657, 1.6611, 0.8753, 1.5045, -0.2705]},
+         'sgonen': {'names': ['bias', 'best', 'm_best', 'vskel', 'ph', 'hd', 'drop', 'drop_ph', 'n', 'xtra', 'gain', 'wg', 'm_wg', 'wlp', 'sl', 'm_sl', 'sn', 'm_sn', 'sl2', 'sw', 'm_sw'],
+              'w': [6.6005, 0.076, -1.9109, 0.2048, 2.3917, 0.3636, -0.184, 1.1336, 1.243, -0.8193, -0.4738, 2.174, -0.0426, 1.0936, 3.5659, 0.3542, 0.8636, 1.2306, 1.0051, 1.0238, -0.0201]},
          'hear': 0.4, 'line': 0.6, 'rival': -0.05, 'floor': 0.4, 'lkgone': 0.4, 'lkhole': [0.4, 0.15], 'whmin': 1.0, 'ghmin': 0.5, 'sline': -1.5, 'swrote': 0.5}
 # <<< MODEL
 
