@@ -8,7 +8,8 @@
    the chosen one, the others are asked once more), pz | th (pizmon id | Tehillim perek), line (1-based), rec (hazzan recording file),
    lyrics (the site's lyrics object or a URL — saves a fetch), archive (base URL of the archive mp3s), follow (true: words light up while recording, even on a slow server; false: never; default: on a fast server),
    notes ('words' | 'letters' | 'all': which notes show at first), strict (1/true/on/yes: start with the
-   strict check on — data-strict="1"; the person can switch it under the result, and their own last choice wins over this), hint (v6.9; false or data-hint="0": no vowel hint on sung lines; default: one, when there is one), letters (where the "practice ע ›" links
+   strict check on — data-strict="1"; the person can switch it under the result, and their own last choice wins over this), hint (v6.9; false or data-hint="0": no vowel hint on sung lines; default: one, when there is one), whole (v7.1; 1/true or data-whole="1": a pizmon opens on "sing the whole pizmon", not on its lines; the button for it is there in any case, on a server that can follow one),
+   onWhole(result, {pid, rec}) (what was sung of a whole pizmon: the server's /sing), letters (where the "practice ע ›" links
    go: a URL — default the server's /letters page — or false for no links; data-letters), onResult(result, {pid, line, rec, strict}).
    Styling: everything is under .dk; colours and fonts are CSS variables on the container (--dk-bg, --dk-panel, --dk-line,
    --dk-fg, --dk-mute, --dk-accent, --dk-good, --dk-warn, --dk-bad, --dk-ink, --dk-he, --dk-ui); the site's own fonts are
@@ -89,6 +90,14 @@ const CSS = `
 .dk .dk-q .dk-ans{white-space:pre-wrap;margin:6px 0}.dk .dk-new{color:var(--gold);font-weight:700}
 .dk [data-r=noisy],.dk [data-r=edge],.dk [data-r=vlost]{margin:2px 0 14px}
 .dk .dk-strict{display:flex;align-items:center;gap:8px;font-size:14px;color:var(--mute,inherit);margin:-4px 0 12px;cursor:pointer}.dk .dk-strict input{width:18px;height:18px;accent-color:var(--gold);margin:0}
+.dk .dk-swtext{font-family:var(--he);direction:rtl;text-align:right;font-size:24px;line-height:1.55}.dk .dk-swtext p{margin:0 0 6px}
+.dk .dk-swbar{position:sticky;bottom:0;background:var(--panel);padding:2px 0 8px;margin-top:4px}
+.dk .dk-wl{border-top:1px solid var(--line);padding:10px 0 8px}.dk .dk-wl.wait .dk-ww{opacity:.5}.dk .dk-wl.by .dk-ww{opacity:.6}
+.dk .dk-wh{display:flex;flex-wrap:wrap;gap:2px 12px;align-items:center;font-size:13px;color:var(--mute)}.dk .dk-wh .dk-link{font-size:13px;text-decoration:none;padding:6px 0}
+.dk .dk-ww{font-family:var(--he);direction:rtl;text-align:right;font-size:25px;line-height:1.7;margin:0}
+.dk .dk-wd{font:inherit;color:inherit;background:none;border:0;border-radius:6px;padding:0 3px;margin:0;cursor:pointer}.dk .dk-wd:focus-visible{outline:2px solid var(--gold)}.dk .dk-wd.sel{box-shadow:0 0 0 2px var(--gold)}
+.dk .dk-wd.off{color:var(--bad);text-decoration:underline;text-decoration-thickness:2px;text-underline-offset:7px}.dk .dk-wd.unsure{color:var(--mute);text-decoration:underline dotted;text-underline-offset:7px}
+.dk .dk-wl .dk-wn{font-size:14px;margin:2px 0 0}.dk .dk-wl .dk-wn .dk-he{font-size:17px}.dk .dk-wn.bad{color:var(--bad)}.dk .dk-key{font-size:13px;color:var(--mute);margin:-4px 0 10px}
 .dk .dk-after{display:flex;gap:8px;margin-top:14px}.dk .dk-after .dk-btn{flex:1;margin-top:0}
 `;
 const T = {   /* every piece of text, so a site can translate or reword (Dikduk.strings) */
@@ -125,6 +134,10 @@ const T = {   /* every piece of text, so a site can translate or reword (Dikduk.
  unclearVowels: 'Your vowels were not checked this time: the recording was not clear enough for that. Try again with the phone close to your mouth.',
  partVowels: 'Your vowels were only partly checked this time: the recording was not clear enough for that. Try again with the phone close to your mouth.',
  noisyPart: 'There is background noise in this recording, so your vowels were only partly checked this time. Try a quieter spot, with the phone close to your mouth.',
+ whole: 'Sing the whole pizmon', wholeNo: 'this server cannot follow a whole pizmon. Pick a line instead', swT: 'Sing it all the way through', swHint: 'Sing it from the beginning, or as much of it as you know (up to {m} minutes). I follow you line by line and check every word.', swRec: 'Sing now, from the words above. Tap Stop when you are done.',
+ swNote: 'Phone close to your mouth, no music behind you.', swSend: 'sending your recording', swFound: 'I found {n} lines. Checking them one by one…', swDone: '{ok} of {N} words came through, in the {n} lines you sang.', swDone1: '{ok} of {N} words came through, in the line you sang.', swOff: 'Missing: {n}.', swDim: 'I couldn’t hear {n} clearly.',
+ swNone: 'I could not follow any line of this pizmon in that recording. Check that it is the right pizmon, then try again, a little closer to the phone and without music.', swKey: 'Red: missing. Grey: I couldn’t hear it clearly. Tap a word to hear the hazzan sing it, then you.', swLost: 'I could not follow you here', swBegun: 'begun, then started again', swEnd: 'the end of it, once more',
+ swBad: 'I couldn’t make out the words of this line clearly.', swErr: 'This line could not be checked.', swMiss: 'Missing: {off}', swYou: '▶ you', swHim: '▶ the hazzan', swOne: 'Practice this line', swAgain: 'Sing it again', swLines: 'One line at a time', swUnheard: 'Lines I did not find between the ones you sang: {list}. If you did sing them, I lost them.', swPart: 'Lines I can’t follow yet (their words are not here with vowels): {n}.',
  vhint: 'One vowel to listen for in {w}: the hazzan sings “{h}” there, and yours sounded more like “{y}”.', vhintPlay: 'Hear him, then you', vhintSoft: 'A hint, not a mark: listen and judge for yourself.',
  cutStart: 'The recording starts in the middle of your singing, so its beginning may be cut off. Tap Record, wait for “Sing now”, then sing.',
  cutEnd: 'The recording stops in the middle of your singing, so its end may be cut off. Finish the last word, then tap Stop.',
@@ -176,6 +189,7 @@ const HTML = `
   <h3><span class="dk-n">2</span><span data-t="s2"></span></h3>
   <p class="dk-ptitle" data-r="ptitle"></p>
   <div class="dk-row" data-r="recs" style="margin-bottom:10px"></div>
+  <button class="dk-btn wide" type="button" data-r="whole" style="margin:0 0 10px" hidden></button>
   <div class="dk-lines" data-r="lines"></div>
   <p class="dk-hint" data-t="hearHint"></p>
  </div>
@@ -222,6 +236,22 @@ const HTML = `
   <div class="dk-after"><button class="dk-btn gold" type="button" data-r="againLine"></button><button class="dk-btn" type="button" data-r="otherLine"></button></div>
  </div>
 </section>
+<section class="dk-step" data-r="sw" hidden>
+ <div class="dk-body">
+  <h3><span class="dk-n">3</span><span data-t="swT"></span></h3>
+  <div data-r="swSing">
+   <p class="dk-hint" data-r="swHint" style="margin:-4px 0 12px"></p>
+   <div class="dk-swtext" data-r="swText" lang="he"></div>
+   <div class="dk-swbar"><button class="dk-btn wide rec" type="button" data-r="swRec"></button><p class="dk-hint" data-r="swNote"></p></div>
+   <p class="dk-hint"><label class="dk-link" data-r="swFileLab"></label><input type="file" data-r="swFile" accept="audio/*,video/*" hidden></p>
+  </div>
+  <p class="dk-say" data-r="swSay" hidden></p>
+  <p class="dk-busy" data-r="swBusy" style="margin:0 0 12px" hidden></p>
+  <p class="dk-key" data-r="swKey" data-t="swKey" hidden></p>
+  <div data-r="swOut"></div>
+  <div class="dk-after"><button class="dk-btn gold" type="button" data-r="swAgain" hidden></button><button class="dk-btn" type="button" data-r="swLines"></button></div>
+ </div>
+</section>
 <section class="dk-step" data-r="vc" hidden>
  <div class="dk-body">
   <h3><span data-t="vcTitle"></span></h3>
@@ -251,15 +281,17 @@ function mount(root, opts) {
  root.querySelector('.dk-lede').textContent = S.lede; $('srv').textContent = S.waking;
  root.querySelectorAll('[data-change]').forEach(b => { if (!b.textContent) b.textContent = S.change; });
  $('kindPz').textContent = S.pz; $('kindTh').textContent = S.th; $('go').textContent = S.open; $('hearLine').textContent = S.hearLine; $('recBtn').textContent = S.record;
+ $('whole').textContent = S.whole; $('swRec').textContent = S.record; $('swFileLab').textContent = S.upload; $('swAgain').textContent = S.swAgain; $('swLines').textContent = S.swLines;
  $('playTake').textContent = S.play; $('again').textContent = S.again; $('check').textContent = S.check; $('fileLab').textContent = S.upload;
  $('againLine').textContent = S.singAgain; $('otherLine').textContent = S.otherLine;
  $('bothLine').textContent = S.bothLine; $('shareYes').textContent = S.shareYes; $('shareNo').textContent = S.shareNo; $('askBtn').textContent = S.askBtn; $('askSend').textContent = S.askSend; $('askCancel').textContent = S.askCancel;
  $('askNote').placeholder = S.askNote; $('askContact').placeholder = S.askContact; $('vcOpen').textContent = S.vcLink; $('vcRec').textContent = S.record; $('vcClose').textContent = S.vcClose;
- const fid = 'dkf' + Math.random().toString(36).slice(2, 8); $('file').id = fid; $('fileLab').htmlFor = fid;
+ const fid = 'dkf' + Math.random().toString(36).slice(2, 8); $('file').id = fid; $('fileLab').htmlFor = fid; $('swFile').id = fid + 'w'; $('swFileLab').htmlFor = fid + 'w';
  const err = t => { $('err').textContent = t || ''; };
  /* the person's own last choice (dk.strict '1'/'0') wins over the site's default (strict: 1/true/on/yes) */
  let STRICT = (() => { let st = null; try { st = localStorage.getItem('dk.strict'); } catch (e) {} if (st === '1' || st === '0') return st === '1';
   return opts.strict === true || /^(1|true|on|yes)$/i.test(String(opts.strict == null ? '' : opts.strict).trim()); })();
+ let LINES = []; const WHOLE1 = opts.whole === true || /^(1|true|on|yes)$/i.test(String(opts.whole == null ? '' : opts.whole).trim()), canWhole = () => !!(SRV && Array.isArray(SRV.caps) && SRV.caps.includes('sing') && P && !isTh(P.id));   /* (v7.1) */
  let SRV = null, LY = null, P = null, REC = opts.rec || null, LINE = null, TAKE = null, RESULT = null, KIND = opts.th ? 'th' : 'pz', TAKE_URL = null;
  /* v5 — what to check (Tarteel's tashkeel switch): letter notes, vowel & shva notes; opts.notes = 'words' | 'letters' | 'all' */
  const ls = (k, v) => { try { if (v === undefined) return localStorage.getItem(k); if (v === null) localStorage.removeItem(k); else localStorage.setItem(k, v); } catch (e) { return null; } };
@@ -271,9 +303,9 @@ function mount(root, opts) {
  /* v5 — notes the person hid (Tarteel: remove a wrong flag), and whether they already sent this take */
  let HIDDEN = new Set(), SHARED = false, LAST = {ok: 0, n: 0, marks: [], notes: []};
  /* ----- steps ----- */
- const STEPS = ['s1', 's2', 's3', 's4'];
+ const STEPS = ['s1', 's2', 's3', 's4', 'sw'];
  const fold = (id, html) => { const s = $(id); s.querySelector('.dk-body').hidden = true; const sum = s.querySelector('.dk-sum'); if (sum) { sum.hidden = false; if (html != null) sum.querySelector('.dk-txt').innerHTML = html; } };
- const openStep = id => { const s = $(id); s.hidden = false; s.querySelector('.dk-body').hidden = false; const sum = s.querySelector('.dk-sum'); if (sum) sum.hidden = true; for (const k of STEPS.slice(STEPS.indexOf(id) + 1)) $(k).hidden = true; err(''); };
+ const openStep = id => { const s = $(id); s.hidden = false; s.querySelector('.dk-body').hidden = false; const sum = s.querySelector('.dk-sum'); if (sum) sum.hidden = true; for (const k of STEPS.slice(STEPS.indexOf(id) + 1)) $(k).hidden = true; wholeLeave(); err(''); };
  const scrollTo = id => { try { $(id).scrollIntoView({behavior: 'smooth', block: 'start'}); } catch (e) {} };
  root.querySelectorAll('[data-change]').forEach(b => b.onclick = () => { const id = b.dataset.change; if (id === 's3') resetTake(); openStep(id); scrollTo(id); });
  /* ----- step 1 ----- */
@@ -302,9 +334,10 @@ function mount(root, opts) {
    $('recs').querySelector('select').onchange = e => { REC = e.target.value; openP(pid); }; }
   const L = recLines(P.id, REC || recs[0] || null); if (noAudio) L.forEach(l => { l.t0 = null; l.t1 = null; });
   $('lines').innerHTML = L.map(l => `<div class="dk-lnrow"><button class="dk-hear" type="button" data-hear="${l.k}" ${l.t0 == null ? 'disabled' : ''}>▶</button><button class="dk-ln" type="button" data-k="${l.k}" lang="he">${esc(l.text)}</button></div>`).join('');
+  LINES = L; $('whole').hidden = !canWhole();
   $('lines').querySelectorAll('.dk-ln').forEach(b => b.onclick = () => pickLine(L[+b.dataset.k]));
   $('lines').querySelectorAll('[data-hear]').forEach(b => b.onclick = () => { const l = L[+b.dataset.hear]; playHim(fromOf(l), tillOf(l)); });
-  openStep('s2'); }
+  openStep('s2'); if (WHOLE1 && canWhole()) openWhole(); }
  $('go').onclick = async () => { await loadLyrics(); if (!LY) { err(S.notLoaded); return; } const v = $('pid').value.trim(); $('hits').innerHTML = ''; if (!v) return; REC = null;
   if (/^t\s*\d+$/i.test(v)) { openP('t' + v.replace(/\D/g, '')); scrollTo('s2'); return; }
   if (/^\d+$/.test(v)) { openP(KIND === 'th' ? 't' + v : v); scrollTo('s2'); return; }
@@ -369,11 +402,11 @@ function mount(root, opts) {
  $('playTake').onclick = () => playYou(0, null);
  /* ----- the check: queued on the server, polled ----- */
  const busyText = t => { $('busy').innerHTML = '<span class="dk-spin"></span><span>' + esc(t) + '…</span>'; };
- async function waitJob(id) { const t0 = Date.now(); let misses = 0;
+ async function waitJob(id, say = busyText, part = null, most = 420000) { const t0 = Date.now(); let misses = 0;
   for (;;) { await new Promise(s => setTimeout(s, 1500)); let st;
    try { const r = await fetch(url('/job/' + id), {cache: 'no-store'}); st = await r.json(); if (r.status === 404) throw new Error(st.err || S.lost); } catch (e) { if (++misses > 8) throw e; continue; }
-   misses = 0; busyText((st.stage || S.working) + ' · ' + Math.round((Date.now() - t0) / 1000) + ' s' + (st.queued ? ' · ' + st.queued + S.ahead : ''));
-   if (st.state === 'done') return st.result; if (st.state === 'error') throw new Error(st.err || 'error'); if (Date.now() - t0 > 420000) throw new Error(S.tooLong); } }
+   misses = 0; if (part && st.part) part(st.part); say((st.stage || S.working) + ' · ' + Math.round((Date.now() - t0) / 1000) + ' s' + (st.queued ? ' · ' + st.queued + S.ahead : ''));
+   if (st.state === 'done') return st.result; if (st.state === 'error') throw new Error(st.err || 'error'); if (Date.now() - t0 > most) throw new Error(S.tooLong); } }
  $('check').onclick = async () => { if (!TAKE || !LINE) return; busyText(S.sending); $('busy').hidden = false; $('check').disabled = true; err('');
   try { const q = new URLSearchParams({words: LINE.text, job: 1}); if (REC && LINE.t0 != null) { q.set('ref', REC); q.set('t0', LINE.t0); q.set('t1', LINE.t1); } if (P && P.s.ln && P.s.ln[LINE.k]) q.set('nikud', P.s.ln[LINE.k]); if (P && P.id) q.set('pid', P.id); if (HINT_ON && NOTES.v && q.has('ref') && q.has('pid') && !q.has('nikud')) q.set('hint', '1');   /* (v6.9) a sung line with a hazzan: ask for the one vowel hint (a server before v6.6 ignores it) */
    if (VC && VC.pairs && VC.pairs.length) q.set('vc', VC.pairs.join(','));
@@ -592,10 +625,59 @@ function mount(root, opts) {
   catch (e) { $('vcSay').className = 'dk-say bad'; $('vcSay').textContent = S.failed + e.message; }
   b.hidden = true; $('vcRec').disabled = false; }
  $('otherLine').onclick = () => { openStep('s2'); scrollTo('s2'); };
+ /* ----- v7.1: the whole pizmon in one recording (server: /sing, sing.py). The words to sing from and a recorder of its own; then what was sung, line by line, in the order in which it was sung. A line that was not found is
+    not spoken of: the singer may have left it out, or the ear lost it; a stretch where something was sung and no line was found is said as "I could not follow you here" ----- */
+ const WMAX = 480; let WR = null, WBUSY = false, WTK = null, WBLOB = null, WLOCK = null, WN = 0, WD = null;   /* WN: which asking is the last one; WD: how much of the answer the page shows */
+ const mmss = s => Math.floor(s / 60) + ':' + String(Math.floor(s % 60)).padStart(2, '0');
+ const swBusy = t => { $('swBusy').hidden = !t; if (t) $('swBusy').innerHTML = '<span class="dk-spin"></span><span>' + esc(t) + '…</span>'; };
+ function openWhole() { LINE = null; RESULT = null; fold('s2', esc(S.whole)); $('s3').hidden = true; $('s4').hidden = true; wholeReset(); $('sw').hidden = false; scrollTo('sw'); }
+ function wholeReset() { wholeLeave(); err(''); $('swSing').hidden = false; $('swText').innerHTML = LINES.map(l => `<p>${esc(l.text)}</p>`).join(''); $('swHint').textContent = fmt(S.swHint, {m: WMAX / 60}); $('swNote').textContent = canRec ? S.swNote : S.noMic; $('swRec').hidden = !canRec;
+  $('swSay').hidden = true; $('swKey').hidden = true; $('swOut').innerHTML = ''; $('swAgain').hidden = true; swBusy(''); }
+ /* another step was opened: a recording that is running is dropped, and an answer that is still on its way is not shown */
+ function wholeLeave() { WN++; if (WR && WR.state === 'recording') { WR.drop = true; WR.stop(); } }
+ $('whole').onclick = () => openWhole(); $('swLines').onclick = () => { openStep('s2'); scrollTo('s2'); }; $('swAgain').onclick = () => { wholeReset(); scrollTo('sw'); };
+ $('swRec').onclick = async () => { if (WR && WR.state === 'recording') { const m = WR; if (m.ending) return; m.ending = true; setTimeout(() => { if (m.state === 'recording') m.stop(); }, TAIL); return; } if (WBUSY) return; WBUSY = true; const my = WN; if (HIM) HIM.pause(); if (YOU) YOU.pause(); let st = null, T = 0;
+  $('swRec').textContent = S.wait; $('swNote').textContent = S.opening; err('');
+  try { st = await navigator.mediaDevices.getUserMedia({audio: {echoCancellation: false, noiseSuppression: false, autoGainControl: false}}); if (my !== WN) { WBUSY = false; st.getTracks().forEach(t => t.stop()); $('swRec').textContent = S.record; return; }
+   const mt = ['audio/mp4', 'audio/webm;codecs=opus', 'audio/webm', ''].find(t => !t || MediaRecorder.isTypeSupported(t)), ch = []; const mr = new MediaRecorder(st, Object.assign({audioBitsPerSecond: 64000}, mt ? {mimeType: mt} : {})); WR = mr; mr.ondataavailable = e => { if (e.data.size) ch.push(e.data); };
+   mr.onstop = () => { WBUSY = false; st.getTracks().forEach(t => t.stop()); clearInterval(WTK); if (WLOCK) { try { WLOCK.release(); } catch (e) {} WLOCK = null; } $('swRec').textContent = S.record; $('swNote').textContent = S.swNote; if (!mr.drop) wholeCheck(new Blob(ch, {type: mr.mimeType || 'audio/mp4'})); };
+   try { if (navigator.wakeLock) navigator.wakeLock.request('screen').then(l => { if (mr.state === 'recording') WLOCK = l; else l.release(); }).catch(() => {}); } catch (e) {}   /* the screen stays on while he sings from it */
+   let on = false; const go = () => { if (on || mr.state !== 'recording') return; on = true; T = Date.now(); $('swRec').textContent = S.stop + ' · 0:00'; $('swNote').textContent = S.swRec;
+    WTK = setInterval(() => { const s = (Date.now() - T) / 1000; if (!mr.ending) $('swRec').textContent = S.stop + ' · ' + mmss(s); if (s > WMAX - 1 && mr.state === 'recording') mr.stop(); }, 250); };
+   mr.onstart = () => setTimeout(go, 120); mr.start(1000); setTimeout(go, 600); }
+  catch (e) { WBUSY = false; if (st) st.getTracks().forEach(t => t.stop()); $('swRec').textContent = S.record; $('swNote').textContent = S.swNote; err(S.micErr + e.message); } };
+ $('swFile').onchange = e => { const f = e.target.files[0]; if (f) wholeCheck(f); e.target.value = ''; };
+ async function wholeCheck(blob) { const my = ++WN; WD = null; WBLOB = blob; TAKE = null; if (TAKE_URL) URL.revokeObjectURL(TAKE_URL); TAKE_URL = URL.createObjectURL(blob); err(''); swBusy(S.swSend); $('swRec').disabled = true; const pid = P.id;
+  try { const q = new URLSearchParams({pid}); if (REC) q.set('ref', REC); const post = () => fetch(url('/sing?' + q), {method: 'POST', body: blob, headers: {'content-type': blob.type || 'application/octet-stream'}});
+   let r; try { r = await post(); } catch (e) { if (APIS.length <= 1) throw e; SRV = await pickApi(); if (!canWhole()) throw new Error(S.wholeNo); r = await post(); }
+   const j = await r.json(); if (!r.ok || j.err) throw new Error(j.err || ('server said ' + r.status)); if (my !== WN) return;
+   const out = await waitJob(j.job, t => { if (my === WN) swBusy(t); }, p => { if (my === WN) wholeShow(p, false); }, 1200000); if (my !== WN) return;
+   wholeShow(out, true); if (typeof opts.onWhole === 'function') { try { opts.onWhole(out, {pid, rec: REC}); } catch (e) {} } }
+  catch (e) { if (my === WN) { err(S.failed + e.message); $('swAgain').hidden = $('swSing').hidden !== true; } }
+  finally { $('swRec').disabled = false; if (my === WN) swBusy(''); } }
+ function wholeShow(j, done) { if (!done && WD === j.done) return; WD = j.done; const c = j.count || {lines: 0, words: 0, ok: 0, unsure: 0, off: 0}, say = $('swSay'), rows = j.lines.map((l, n) => ({t: l.from, l, n})).concat((j.lost || []).map(x => ({t: x.from, x}))).sort((a, b) => a.t - b.t);
+  if (!$('swSing').hidden) { $('swSing').hidden = true; scrollTo('sw'); } say.hidden = false; $('swKey').hidden = !j.lines.length; $('swAgain').hidden = !done;
+  if (!j.lines.length) { say.className = 'dk-say warn'; say.textContent = S.swNone; }
+  else if (!done) { say.className = 'dk-say'; say.textContent = fmt(S.swFound, {n: j.todo}); }
+  else { say.className = 'dk-say' + (c.off || c.unsure || !c.words ? '' : ' ok'); say.innerHTML = esc(fmt(c.lines === 1 ? S.swDone1 : S.swDone, {ok: c.ok, N: c.words, n: c.lines})) + (c.off ? ` <span class="dk-wn bad">${esc(fmt(S.swOff, {n: c.off}))}</span>` : '') + (c.unsure ? ' ' + esc(fmt(S.swDim, {n: c.unsure})) : ''); }
+  $('swOut').innerHTML = rows.map(({l, n, x}) => { if (x) return `<div class="dk-wl by"><div class="dk-wh"><span>${mmss(x.from)}</span><span>${esc(S.swLost)}</span><button class="dk-link" type="button" data-you="${x.from},${x.to}">${esc(S.swYou)}</button></div></div>`;
+   const raw = l.words.every(w => w.m == null), wait = l.kind === 'line' && raw && !l.err && !done, him = l.words.map(w => w.him).filter(Boolean), nt = [], off = l.words.filter((w, i) => w.m === 'off' && !l.swapped.some(s => s === i || s + 1 === i));
+   if (l.kind !== 'line') nt.push(['', esc(l.kind === 'begun' ? S.swBegun : S.swEnd)]); if (l.err) nt.push(['', esc(S.swErr)]); if (l.say) nt.push(['', esc(S.swBad)]); if (off.length) nt.push(['bad', fmt(esc(S.swMiss), {off: off.map(w => he(w.w)).join(', ')})]);
+   l.swapped.forEach(s => nt.push(['bad', fmt(esc(S.swapped), {a: he(l.words[s].w), b: he(l.words[s + 1].w)})])); if (NOTES.l) l.words.forEach(w => (w.throat || []).forEach(ch => nt.push(['', he(w.w) + ': ' + esc(ch === 'ע' ? S.ayinAlef : S.hetPlain) + practice(ch)])));
+   return `<div class="dk-wl${wait ? ' wait' : l.kind !== 'line' ? ' by' : ''}"><div class="dk-wh"><span>${esc(fmt(S.lineN, {k: l.k + 1}))} · ${mmss(l.from)}</span><button class="dk-link" type="button" data-you="${l.from},${l.to}">${esc(S.swYou)}</button>`
+    + (him.length ? `<button class="dk-link" type="button" data-him="${him[0][0]},${him[him.length - 1][1]}">${esc(S.swHim)}</button>` : '') + (l.kind === 'line' ? `<button class="dk-link" type="button" data-one="${l.k}">${esc(S.swOne)}</button>` : '') + '</div>'
+    + `<p class="dk-ww" lang="he">${l.words.map((w, i) => `<button class="dk-wd ${w.m || ''}" type="button" data-w="${n},${i}"${w.m === 'off' ? ` aria-label="${esc(w.w + ': ' + S.labelGone)}"` : w.m === 'unsure' ? ` aria-label="${esc(w.w + ': ' + S.labelDim)}"` : ''}>${esc(w.w)}</button>`).join(' ')}</p>`
+    + nt.map(([k, h]) => `<p class="dk-wn ${k}">${h}</p>`).join('') + '</div>'; }).join('') + (done && (j.unheard || []).length ? `<p class="dk-hint">${esc(fmt(S.swUnheard, {list: j.unheard.map(k => k + 1).join(', ')}))}</p>` : '') + (done && j.of > j.followed ? `<p class="dk-hint">${esc(fmt(S.swPart, {n: j.of - j.followed}))}</p>` : '');
+  const two = s => s.split(',').map(Number), one = b => $('swOut').querySelectorAll('.dk-wd').forEach(x => x.classList.toggle('sel', x === b)); let WT = 0;
+  $('swOut').querySelectorAll('[data-you]').forEach(b => b.onclick = () => { const [a, z] = two(b.dataset.you); if (HIM) HIM.pause(); playYou(Math.max(0, a - .2), z + .3); });
+  $('swOut').querySelectorAll('[data-him]').forEach(b => b.onclick = () => { const [a, z] = two(b.dataset.him); if (YOU) YOU.pause(); playHim(a - .15, z + .3); });
+  $('swOut').querySelectorAll('[data-one]').forEach(b => b.onclick = () => pickLine(LINES[+b.dataset.one]));
+  $('swOut').querySelectorAll('.dk-wd').forEach(b => b.onclick = () => { const [n, i] = two(b.dataset.w), w = j.lines[n].words[i], me = () => { if (w.you) playYou(Math.max(0, w.you[0] - .15), w.you[1] + .15); }; one(b); clearTimeout(WT); if (YOU) YOU.pause();
+   if (w.him) { playHim(w.him[0] - .1, w.him[1] + .1); WT = setTimeout(me, (w.him[1] - w.him[0] + .55) * 1000); } else me(); }); }
  health();
  return {open: id => { LY ? openP(id) : null; }, get result() { return RESULT; }};
 }
-window.Dikduk = Object.assign(window.Dikduk || {}, {mount, strings: (window.Dikduk && window.Dikduk.strings) || {}, version: '7.0'});
-function auto() { document.querySelectorAll('[data-dikduk]').forEach(el => { if (el.dataset.dkMounted) return; el.dataset.dkMounted = '1'; mount(el, {api: el.dataset.api, pz: el.dataset.pz, th: el.dataset.th, line: el.dataset.line, rec: el.dataset.rec, archive: el.dataset.archive, strict: el.dataset.strict, letters: el.dataset.letters, follow: el.dataset.follow, notes: el.dataset.notes, hint: el.dataset.hint}); }); }   // data-api may hold several servers, space-separated
+window.Dikduk = Object.assign(window.Dikduk || {}, {mount, strings: (window.Dikduk && window.Dikduk.strings) || {}, version: '7.1'});
+function auto() { document.querySelectorAll('[data-dikduk]').forEach(el => { if (el.dataset.dkMounted) return; el.dataset.dkMounted = '1'; mount(el, {api: el.dataset.api, pz: el.dataset.pz, th: el.dataset.th, line: el.dataset.line, rec: el.dataset.rec, archive: el.dataset.archive, strict: el.dataset.strict, letters: el.dataset.letters, follow: el.dataset.follow, notes: el.dataset.notes, hint: el.dataset.hint, whole: el.dataset.whole}); }); }   // data-api may hold several servers, space-separated
 if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', auto); else auto();
 })();

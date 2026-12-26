@@ -36,3 +36,10 @@ def him(data, E):
         for k, *w in words:
             if k in at: out[(r, at[k])] = w
     return out
+
+def places(t):
+    """a recording's times in the site's format -> {line: (from, to)} in seconds, as the pages read them: a line's first event, to the next event"""
+    e = [tuple(map(int, x.split(','))) for x in (t or '').split(';') if x]; out = {}
+    for i, (a, k) in enumerate(e):
+        if k >= 0 and k not in out: out[k] = (a / 10, e[i + 1][0] / 10 if i + 1 < len(e) else a / 10 + 8)
+    return out

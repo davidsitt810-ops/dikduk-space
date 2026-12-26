@@ -232,6 +232,7 @@ import shva as SH
 from rule import RULE, mark_of, head_median, no_speech_in, clean_of, marks_of, strict_of, summarize, score_parts, score_of, rate_notes   # the word rule (rule.py)
 from words import rate_words, hazzan_doubt, no_hazzan   # (v6.1) was each word said: two numbers per word, 'said' and 'gone', from every ear (words.py); (v6.5) a hazzan clip that is not its line is set aside
 import like as LK   # (v6.3) the take against the hazzan's own sound, frame by frame (like.py)
+import linesync as LS, sing as SI   # (v7.1) a whole pizmon in one recording: which line is sung when (linesync.py), and what is made of it (sing.py)
 import eartimes as EART   # (v7.0) where the ear found each line of the archive's recordings (eartimes.py)
 import edges as ED  # (v6.7) where the singing really begins: the hazzan's line in his recording, and the take in its own (edges.py)
 import wh as WH     # (v6.4) Whisper as a fourth ear on sung lines (wh.py): DK_WHISPER=small | base | off
@@ -1030,7 +1031,7 @@ def health():
             # (v6.5.2) 'caps': what this server can do beyond v6.5.1, for the pages to test instead of the version (the live
             # 5.5 and 6.4 servers have none of these, and a version gate would have sent them what they cannot read)
             # (v6.6) 'vowel_hint': a check that asks (hint=1) gets `vowel_hint` (or `vowel_hint_off`: why not) on a sung line; (v7.0) 'him': /him says when the hazzan sings each word of a line
-            'caps': ['meta_header', 'review_delete', 'hazzan_key', 'review_token_header'] + (['vowel_hint'] if HINT is not None else []) + (['him'] if EAR_TIMES else []),
+            'caps': ['meta_header', 'review_delete', 'hazzan_key', 'review_token_header'] + (['vowel_hint'] if HINT is not None else []) + (['him'] if EAR_TIMES else []) + (['sing'] if SEAR is not None else []),
             'letters': sorted(LT.BY_C), 'follow': True, 'reviews': DURABLE_DISK, 'sung_vowels': SUNG_VOWELS, 'sung_hint': hint_state(), 'ear_times': {'recordings': len(EAR_TIMES), 'used': EAR_USED}, 'ears': {'whisper': WH.state(), 'letter_head': HEAD is not None, 'vowel_head': FULL is not None, 'sung_ear': SEAR.tag if SEAR is not None else {'why': SEAR_WHY}, 'student': STU is not None, 'fine_tuned': FT is not None, 'classifier_v2': bool(CLF2), 'tehillim_lyrics': len(TEHILLIM_LYR), 'tehillim_audio': os.path.isdir(TEHILLIM_DIR) and len(os.listdir(TEHILLIM_DIR)) or (TEHILLIM_BASE or 0),
                      'tehillim_perakim': sorted(int(m.group(1)) for m in (re.match(r'tehillim-(\d{3})\.mp3$', f) for f in (os.listdir(TEHILLIM_DIR) if os.path.isdir(TEHILLIM_DIR) else [])) if m)}}
 
@@ -1220,7 +1221,7 @@ def lyrics():
     return _LYR['data']
 
 # ---- what this server is: the code, the heads and the models it runs, so every verdict can be traced to them
-VERSION = 7.0   # the hazzan's line cut where the ear found it, not where somebody tapped (eartimes.py; LAB_NOTES §68); 6.9: the vowel hint of a sung line made with the sung ear, and shown on the site's page too (LAB_NOTES §65); 6.8: an ear taught on singing hears every line of a pizmon (sungear.py, sung_ear.pt; LAB_NOTES §64); 6.7: the hazzan's line cut where he begins it, a take cut at its edge has no "missing" word there (edges.py; §63)
+VERSION = 7.1   # a whole pizmon in one recording (/sing: sing.py; LAB_NOTES §69); 7.0: the hazzan's line cut where the ear found it, not where somebody tapped (eartimes.py; LAB_NOTES §68); 6.9: the vowel hint of a sung line made with the sung ear, and shown on the site's page too (LAB_NOTES §65); 6.8: an ear taught on singing hears every line of a pizmon (sungear.py, sung_ear.pt; LAB_NOTES §64); 6.7: the hazzan's line cut where he begins it, a take cut at its edge has no "missing" word there (edges.py; §63)
 HERE_DIR = os.path.dirname(os.path.abspath(__file__))
 
 def file_sha(path, n=12):
@@ -1271,7 +1272,7 @@ def build_commit():
     except Exception: pass
     return None, None
 
-_FILES = {'app.py': 'app.py', 'rule.py': 'rule.py', 'order.py': 'order.py', 'vowels.py': 'vowels.py', 'nikud.py': 'nikud.py', 'shva.py': 'shva.py', 'letters.py': 'letters.py', 'words.py': 'words.py', 'like.py': 'like.py', 'wh.py': 'wh.py', 'edges.py': 'edges.py', 'sungear.py': 'sungear.py', 'eartimes.py': 'eartimes.py', 'ear_times.json': 'ear_times.json', 'pznikud.py': 'pznikud.py', 'sunghint.py': 'sunghint.py',
+_FILES = {'app.py': 'app.py', 'rule.py': 'rule.py', 'order.py': 'order.py', 'vowels.py': 'vowels.py', 'nikud.py': 'nikud.py', 'shva.py': 'shva.py', 'letters.py': 'letters.py', 'words.py': 'words.py', 'like.py': 'like.py', 'wh.py': 'wh.py', 'edges.py': 'edges.py', 'sungear.py': 'sungear.py', 'eartimes.py': 'eartimes.py', 'linesync.py': 'linesync.py', 'sing.py': 'sing.py', 'ear_times.json': 'ear_times.json', 'pznikud.py': 'pznikud.py', 'sunghint.py': 'sunghint.py',
           'letter_head': os.environ.get('DK_LETTER_HEAD') or 'letter_head.pt', 'full_head': os.environ.get('DK_FULL_HEAD') or 'full_head.pt', 'throat_models.json': 'throat_models.json', 'throat_models_v2.json': 'throat_models_v2.json',
           'sung_head': os.environ.get('DK_SUNG_HEAD') or 'sung_head.pt', 'sung_ears': os.environ.get('DK_SUNG_EARS') or 'sung_ears.npz', 'sung_ear': os.environ.get('DK_SUNG_EAR') or 'sung_ear.pt'}
 if FT is not None: _FILES['ft_heads'] = os.path.join(FT_PATH, 'heads.pt')
@@ -1718,6 +1719,10 @@ def new_job(fn, bg=False, who=None):
     JOB_Q.put((int(bool(bg)), time.time(), jid, fn))
     return jid
 
+class More:
+    """(v7.1) what a long job gives back when a piece of it is done: what can be shown so far, and the rest of it (a function like the job's own)"""
+    def __init__(self, part, rest): self.part = part; self.rest = rest
+
 def job_worker():
     WORKER[0] = threading.get_ident()
     while True:
@@ -1726,7 +1731,9 @@ def job_worker():
         if J is None: continue
         J['state'] = 'running'; J['stage'] = 'starting'
         try:
-            J['result'] = fn(lambda s: J.__setitem__('stage', s)); J['state'] = 'done'
+            r = fn(lambda s: J.__setitem__('stage', s))
+            if isinstance(r, More): J['part'] = r.part; JOB_Q.put((int(bool(J.get('bg'))), time.time(), jid, r.rest)); continue   # (v7.1) its next piece waits behind the checks that came meanwhile; it is 'running' until its last
+            J['result'] = r; J['state'] = 'done'; J.pop('part', None)
         except Exception as e:
             J['err'] = str(e)[:300]; J['state'] = 'error'
         J['t'] = time.time()
@@ -1741,6 +1748,7 @@ def job_status(jid: str):
         return JSONResponse({'err': 'no such job (the server may have restarted); check again', 'state': 'gone'}, status_code=404)
     out = {'state': J['state'], 'stage': J.get('stage'), 'queued': queued() + queued(True)}
     if J['state'] == 'done': out['result'] = J['result']
+    elif J.get('part') is not None: out['part'] = J['part']   # (v7.1) a long job, as far as it is
     if J['state'] == 'error': out['err'] = J.get('err')
     return out
 
@@ -1789,6 +1797,68 @@ async def check(request: Request, words: str = Query(...), ref: str = None, t0: 
         return JSONResponse({'job': new_job(work, who=who)}, status_code=202)
     # the plain path (scripts, older pages): the same work in a thread, so /health and the polls keep answering
     return await plain_run(work, lambda s: None, request=request) or gone()
+
+# ---- (v7.1) the whole pizmon in one recording (sing.py; LAB_NOTES §69)
+SING_MAX = int(os.environ.get('DK_SING_MAX', '480')); SING_JOBS = 3   # seconds of singing at most; whole pizmonim in work or waiting at most (each takes the server for a minute or more, in pieces)
+def sing_text(pid):
+    """the pizmon's lines as they are checked -> [(its words, its units for the sung ear, each word's place in them)]; no units for a line with no pointed copy: it cannot be followed"""
+    s = (lyrics().get('s') or {}).get(str(pid)); out = []
+    for t in (s or {}).get('l') or []:
+        W = he_words(t); p, _ = pointed(pid, W) if W else (None, None); out.append((W, *(SEAR.units(p[1]) if p else ([], []))))
+    return out
+
+def sing_work(x, pid, ref):
+    """the job: the whole recording is heard and laid over the pizmon's words, and then each line that was found is checked, one a piece of work"""
+    def follow_it(progress):
+        progress('listening to the whole recording'); L = sing_text(pid)
+        if not any(u for _, u, _ in L): raise ValueError('the words of this pizmon are not here with their vowels, so a whole recording of it cannot be followed. Check it line by line')
+        def ear(c):
+            h = arabic_in(c)
+            with LOCK: return SEAR.hear(h)
+        lp = LS.hear(ear, x, SR); progress('finding the lines'); P = SI.pieces(LS.track(lp, [u for _, u, _ in L], [w for _, _, w in L]), x.shape[0] / SR)
+        s = lyrics()['s'][str(pid)]; at = {k: v for k, v in EART.places((s.get('t') or {}).get(ref) or '').items()} if ref else {}
+        out = {'pid': str(pid), 'ref': ref, 'dur': round(x.shape[0] / SR, 1), 'lines': [SI.bare(p, L[p['k']][0]) for p in P], 'lost': SI.lost(lp, P), 'unheard': SI.unheard(P, [u for _, u, _ in L]), 'followed': sum(1 for _, u, _ in L if u), 'of': len(L), 'server': STAMP}
+        todo = [i for i, p in enumerate(P) if p['kind'] == 'line']; out['todo'] = len(todo); out['done'] = 0
+        def one(progress):
+            if not todo: out['count'] = SI.count(out['lines']); return out
+            i = todo.pop(0); p = P[i]; W = L[p['k']][0]; h = at.get(p['k']); progress(f"checking line {out['done'] + 1} of {out['todo']}")
+            try:
+                q = x[int(p['a'] * SR):int(p['b'] * SR)]; j = run_check(q, W, ref if h else None, h[0] if h else 0, h[1] if h else 0, False, None, None, pid=pid)
+                out['lines'][i] = SI.line(j, summarize(j), p, h[0] if h and not j.get('ref_err') else None)
+            except Exception as e: out['lines'][i]['err'] = f'{type(e).__name__}: {str(e)[:200]}'
+            out['done'] += 1; return More(dict(out), one)
+        return More(dict(out), one)
+    return follow_it
+
+@app.post('/sing')
+async def sing(request: Request, pid: str = Query(...), ref: str = None):
+    """(v7.1) a recording of a whole pizmon, or of as much of it as was sung -> a job: /job/<id> gives its 'part' while it goes on (the lines that were found, and those that are checked already), and at the end the same with
+       'count' (sing.line, sing.lost). ref: the hazzan's recording the lines are held against and played from (none: the pizmon's main one)"""
+    if SEAR is None: return JSONResponse({'err': 'this server cannot follow a whole pizmon: check it line by line'}, status_code=501)
+    d = await run_in_threadpool(lyrics); s = (d.get('s') or {}).get(str(pid)) if isinstance(d, dict) else None
+    if not isinstance(s, dict) or not s.get('l') or str(pid).startswith('t'): return JSONResponse({'err': 'no such pizmon'}, status_code=404)
+    if ref not in (s.get('t') or {}): ref = s.get('b') if s.get('b') in (s.get('t') or {}) else None
+    who = client_of(request); now = [v for v in list(JOBS.values()) if v.get('sing') and v['state'] in ('queued', 'running')]
+    if any(v.get('who') == who for v in now): return JSONResponse({'err': 'a whole pizmon of yours is being checked already: wait for it, then try again'}, status_code=429)
+    if len(now) >= SING_JOBS or too_busy(): return busy()
+    data = await read_body(request, MAX_BODY['submit'])
+    if data is None: return too_big(MAX_BODY['submit'])
+    if len(data) < 1000: return JSONResponse({'err': 'no audio'}, status_code=400)
+    try: x = await decode_async(data, SING_MAX + 1)
+    except Exception as e: return JSONResponse({'err': 'decode: ' + str(e)[:200]}, status_code=400)
+    if x.shape[0] < SR * 2: return JSONResponse({'err': 'too short'}, status_code=400)
+    if x.shape[0] > SR * SING_MAX: x = x[:SR * SING_MAX].copy()
+    if len([v for v in list(JOBS.values()) if v.get('sing') and v['state'] in ('queued', 'running')]) >= SING_JOBS or too_busy(): return busy()   # (as /check: others were let in meanwhile)
+    j = new_job(sing_work(x, str(pid), ref), who=who); JOBS[j]['sing'] = True
+    return JSONResponse({'job': j}, status_code=202)
+
+@app.get('/sing', response_class=HTMLResponse)
+def sing_page():
+    """(v7.1) the whole pizmon in one recording, on a page of its own: the site's checker (embed.js) opened that way. /sing?pz=313 opens a pizmon"""
+    return ('<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>Sing the whole pizmon</title>'
+            '<style>:root{padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);color-scheme:dark}body{margin:0;background:#2A1317;color:#F3E6CF;font:16px/1.45 system-ui,-apple-system,"Segoe UI",sans-serif}main{max-width:560px;margin:0 auto;'
+            'padding:16px max(16px,env(safe-area-inset-right,0px)) 40px max(16px,env(safe-area-inset-left,0px))}h1{font-size:24px;line-height:1.2;margin:4px 0 14px}</style></head><body><main><h1>Sing the whole pizmon</h1>'
+            '<div data-dikduk data-api="" data-whole="1" id="dk"></div></main><script>document.getElementById("dk").dataset.pz=new URLSearchParams(location.search).get("pz")||""</script><script src="/embed.js"></script></body></html>')
 
 # The voice card (v5, after Kriah Listener's "voice card"): a person reads Tehillim 23:1-2 once, carefully; the vowel
 # notes that reading gets against the nikud are the vowel ear mishearing THAT voice, and later checks leave those

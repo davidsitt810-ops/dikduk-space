@@ -96,7 +96,7 @@ textarea{width:100%;min-height:80px;font:12px/1.4 ui-monospace,Menlo,monospace;c
 </style>
 <div class="wrap">
  <header class="top">
-  <div><h1 id="h1">Dikduk check</h1><p class="lede">Pick a line, hear the hazzan, sing it, and see word by word how it went.</p></div>
+  <div><h1 id="h1">Dikduk check</h1><p class="lede">Pick a line, hear the hazzan, sing it, and see word by word how it went.</p><p class="lede" id="wholeP" hidden><a href="/sing" style="color:inherit">Or sing a whole pizmon in one go ›</a></p></div>
   <span class="pill wait" id="srv">Waking the server…</span>
  </header>
  <p class="err" id="err"></p>
@@ -212,7 +212,7 @@ const err=t=>{$('#err').textContent=t||'';if(t)$('#err').scrollIntoView({behavio
 let SRV=null;
 async function health(){const el=$('#srv');if(!API){el.className='pill bad';el.textContent='No server address';return;}
  el.className='pill wait';el.textContent='Waking the server…';
- try{const r=await fetch(url('/health'),{cache:'no-store'});const j=await r.json();SRV=j;el.className='pill ok';el.textContent='Ready';await loadLyrics();kindHint();fromUrl();}
+ try{const r=await fetch(url('/health'),{cache:'no-store'});const j=await r.json();SRV=j;el.className='pill ok';el.textContent='Ready';$('wholeP').hidden=!(Array.isArray(j.caps)&&j.caps.includes('sing'));await loadLyrics();kindHint();fromUrl();}
  catch(e){el.className='pill bad';el.textContent='Server not reachable';err('The server did not answer. It may be waking up — try again in a minute.');}}
 /* a link can open the page on a text, and on a line: /try?pz=200&line=3 (pizmon 200, line 3), /try?th=23&line=1
    (Tehillim 23:1), &rec=<file> picks the hazzan recording — this is how the site sends a visitor to one line */
