@@ -6,7 +6,7 @@ It lays the recording over the song's words (linesync.py), and asks of every wor
 Marks: "ok" (sung), "missing" (sure that it was not), "unsure" (could not hear: that is the ear's trouble, not the singer's). A word of one consonant is never missing.
 
 Measured (LAB_NOTES §67) on 656 lines sung right by singers it had not heard in those recordings, 2,117 words: ok 94%, called missing 3; a word cut out of a line: told 39%, ok all the same 1.8%;
-another word in its place: ok 3.9%, seldom told (2%). As a phone in a room sends it: ok 92%, called missing 1 of 680; in much noise 85% and 1. The server with its three ears: ok 96%, told 61%.
+another word in its place: ok 3.9%, seldom told (2%). As a phone in a room sends it: ok 92%, called missing 1 of 680; in much noise 85% and 1; through a telephone line 93% and 1 of 674. The server with its three ears: ok 96%, told 61%.
 Grown singers all: no child's voice was in it."""
 import argparse, json, os, sys, time
 HERE = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, os.path.dirname(HERE)); sys.path.insert(0, HERE)

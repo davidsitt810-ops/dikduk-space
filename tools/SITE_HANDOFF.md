@@ -245,6 +245,17 @@ ears, each asked: do the words of THIS line fit this clip better than the words 
   after it.
 - This replaces the short list under v6.3 below (those 32 pizmonim were the first look).
 
+## Line times without tapping (Dec 26; `tools/autosync.py`, on the branch of v6.9)
+
+A whole recording and the pizmon's pointed words go in; the site's own `t` string comes out (`"28,0;64,1;112,2;…;849,-1"`: tenths of a second, line, `-1` nobody sings a line), and the time of every word. No server, no tapping.
+- **How right** (99 recordings it had never heard; Whisper, which had no part in it, as the judge of 24 of them): the line is there for 97 in 100 of the lines it stands behind; for the site's own taps, 89 in 100. It leaves out 4 in 100 of
+  the lines that are sung. In 55 of the 99 it found lines that the site has no time for. A line's time is its first letter; the taps come .1 s after it in the middle, more than half a second late one time in six and early one time in eight.
+  Words: the time is good enough to light a word up; no person has checked them.
+- **What it needs**: words with vowels (`nikud.json`, line for line with `lyrics.json`), any sound file ffmpeg reads, about a sixth of the recording's length on one processor core, 0.7 GB of memory.
+- **What it is for**: the recordings of the typed pizmonim that have no times, the main recordings whose times are late or on another line (the scan above), word-by-word lighting where there is none.
+- **What it cannot do**: a pizmon with no typed words; words that the singer adds; a choir whose voices cross.
+- Nothing on the site was changed with it. Whether and where to use it is David's to say.
+
 ## v6.9 (Dec 26; not merged yet) — the vowel hint back on
 
 - **What a visitor notices** on a pizmon line with a hazzan: now and then one soft line under the result, *One vowel to listen for in ⟨word⟩: the hazzan sings “oh” there, and yours sounded more like “ah”. Hear him, then

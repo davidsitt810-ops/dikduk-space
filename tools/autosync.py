@@ -8,7 +8,9 @@ The recording: any sound file ffmpeg reads. The answer:
   {"t": "38,0;141,1;...": the site's own format — tenths of a second, line; -1: nobody sings a line,
    "lines": [{"k": line, "from": seconds, "to": seconds, "cost": nats a unit over the ear's own writing, "sure": true | false, "words": [[from, to], ...]}, ...],
    "left": [lines of the words that were not found]}
-A line whose cost is over linesync.SURE is in "lines" with "sure": false and not in "t". About a tenth of the recording's length on two processor cores, far less on a Mac's GPU."""
+A line whose cost is over linesync.SURE is in "lines" with "sure": false and not in "t". About a sixth of the recording's length on one processor core.
+
+Measured (LAB_NOTES §66) on 99 whole recordings the ear had never heard, with Whisper as the judge: 97 in 100 of the lines it stands behind are where it says (the site's own taps: 89), and it leaves out 4 in 100 of the lines that are sung."""
 import argparse, json, os, subprocess, sys, time, urllib.request
 HERE = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, os.path.dirname(HERE))
 import numpy as np, linesync as LS, sungear as SE, pznikud as PZ

@@ -4130,3 +4130,66 @@ none in 642 words, 62%; with much noise: none in 602, 54%. Together 2,518 right 
 
 **On the site's page.** `embed.js` asks for the hint on a sung line with a hazzan when the person has the vowel notes on, and shows it as the lab page does: one soft line under the notes, on a word that is ticked, with a button
 that plays the word (`data-hint="0"`: never). It is a hint and not a mark, and it is not in the score. Whether it goes on is David's to say: v6.8 without it, v6.9 with it.
+
+## 66. A whole recording laid over its words, with nobody tapping (Dec 26, afternoon)
+
+**Where it came from.** §63 found that the site's line times are taps and come late, and that some are plain wrong. The question was which lines to repair. The sung ear answers a larger one: given a whole recording and
+the pizmon's words, it can say by itself which line is being sung, from when to when, and when each word is.
+
+**How** (`linesync.py`, numpy; `sungear.Alone`, the ear with no server around it). The ear writes the recording in windows of 24 s (3 s of each end thrown away). One walk over that writing then takes every line of the pizmon, in any order: a line costs
+what its letters and vowels are worse than what the ear itself wrote; sound that is nobody's costs .02 nats a frame and, for each letter the ear wrote in it, what any letter at all costs (3.3: ln 27); going back to a line costs 12, singing one again 4.
+A minute of sound takes about ten seconds of one core.
+
+Two things had to be learned on the way (30 older recordings, their words never read by the ear):
+- *Nobody's sound is priced by the letter.* Priced by the second, lines that were heard poorly were skipped: 34 of 100 tapped lines found. By the letter: 56.
+- *Somebody who sings a pizmon sings its lines.* Where the ear hears badly it writes little, and nobody's sound was still the cheaper reading: whole lines were left out that Whisper hears. A premium of 1.5 nats for each unit of any line, and .5 more for the line
+  after the last one: 97 lines more on 388, and of the 134 that are new or moved, Whisper hears 99%. (The whole premium on the next line alone finds as many and drops the refrains: a made-up song with a refrain, in `tools/t_linesync.py`, showed it.)
+  Around these numbers nothing moves: the others tried (some fifty) are within a few lines.
+
+**On whole recordings it had never heard** (99 of the third set, four and a half hours, with everything above settled). 1,745 lines are tapped in them; it finds 2,082 lines it can stand behind, and 1,379 of the tapped ones (79%) where they are tapped (from 2.5 s before the
+tap to 1 s after it: the first letter is .1 s before the tap in the middle, within half a second of it 73% of the time, within a second 92%). In 55 of the 99 it finds lines that have no tap at all (183 of them). Who is right about the rest? Whisper was asked, which had no part in the
+ear and knows nothing of taps, on 24 of the recordings drawn by chance: does the sound of this window add to the words of this line (2.6 nats a word when it does, −.1 for another line; under .5 the line is not there)?
+
+| lines of 24 recordings | the line is there |
+|---|---|
+| the site's taps, each to the next (368) | 89% |
+| the lines the ear found, those to be trusted (440: a cost of 3 or less) | **97%** |
+| both have the line (290): from the tap / as found | 96% / 98% |
+| only tapped (78) | 62% |
+| only found (150): lines the site has no time for, or has elsewhere | **95%** |
+| found, at a cost over 4 (22): marked as not sure | 5% |
+
+And the other way round: of the 327 lines that Whisper hears at their tap, the ear has 315 there (96%; the first version, without the premium: 85%). So a recording that nobody has tapped can be timed by itself, better than the taps we have: lines there 97 times in 100, 4 in 100 left out.
+What it cannot do: tell a line from another with the same words (it goes by the order), times inside a choir singing over each other, words that are not in the text.
+
+The site's earlier automatic timer was held against the taps by two numbers (its notes, Nov 6: 60 recordings; lines found within one second .42, F1 within half a second .354; the archive's own word timings, on 28 of them, .53 and .370). By the same two, on these 99: **.725 and .523**.
+Not the same recordings, and the taps are no truth (above); but the bar that timer missed is behind us.
+
+**The words' times** inside a line: the phone model, aligning the hazzan's lines for the checker, puts a word's beginning within .1 s of the sung ear's 56% of the time, within .5 s 82%, neither early nor late in the middle. Two ears that disagree by that much on held notes: good enough to light a word, not to cut one out.
+
+**The tool.** `python tools/autosync.py <recording> --pid 313` (or `--text lines.txt`, any song with pointed lines) → the site's own `t` string, and for every line its words' times, what it cost, and whether to trust it.
+Nothing of the site is changed by it.
+
+## 67. One ear alone: a whole song checked word by word in 0.7 GB (Dec 26, afternoon)
+
+The word check needs three models and 3.5 GB. How much of it is the sung ear? A rule of its own facts alone (nine numbers a word: `lr`, `need`, what it wrote, the same of the line's other words, how many consonants), fitted on the older sets as recorded
+and as phones send them, on the third set:
+
+| words of two consonants or more | v6.7, three models | **the sung ear alone** | v6.8, all of them |
+|---|---|---|---|
+| sung right, as recorded (2,117): ticked | 90.5% | **94.2%** | 96.1% |
+| ... called missing | 9 | **3** | 13 (none of them in the take) |
+| a word cut out: told / ticked | 26 / 3.6% | **39 / 1.8%** | 61 / 1.8% |
+| another word in its place: told / ticked | 23 / 6.7% | 2 / **3.9%** | 42 / 5.5% |
+| another line's words: ticked | 3.1% | 1.7% | 2.6% |
+| on a phone in a room: ticked, called missing | 80.7%, 1 of 680 | **91.8%, 1** | 94.4%, 2 |
+| ... in much noise | 63.5%, 0 | **84.7%, 1** | 89.9%, 3 |
+| ... a higher voice | 63.5%, 0 | **84.0%, 1** | 87.9%, 3 |
+
+One model, no hazzan, no line times: better than everything the checker had until yesterday, but for a word sung in another's place, which it leaves "couldn't hear" (the hazzan and Whisper tell that one). With §66 it takes a WHOLE song: `tools/one_ear.py`
+finds the lines and marks every word of each.
+
+**On a telephone** (the band of a phone line, its codec, §60's degrade): sung right 92.9% ticked, 1 of 674 missing, a word cut out 38% told and 1.8% ticked (the checker of §60 with its three models ticked 83% of the same takes' words). The same with a voice raised by five semitones, a room and noise, as near to a child on a phone as can
+be imitated: 71.8% ticked, **none** missing, the rest "could not hear"; a word cut out 18% told, never ticked.
+
+Grown singers all; no child's voice was in it.

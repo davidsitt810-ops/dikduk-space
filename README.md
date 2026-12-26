@@ -528,6 +528,11 @@ were wrong; since v6.6 the lab page has shown at most ONE soft hint a take ("One
   `data-hint="0"` (or `hint: false`): never. It is not a mark and not in the score.
 - It costs nothing more on the take; the first check of a hazzan line with the hint takes about 3 seconds longer, once.
 - Tests: `tools/t_sunghint.py`, `tools/t_hint_ui.py` (both pages in a browser).
+- **Two tools beside the server**, made of the sung ear alone (`sungear.Alone`, 0.7 GB of memory, no Whisper, no phone model):
+  - `python tools/autosync.py <recording> --pid 313` times a WHOLE recording with nobody tapping (`linesync.py`; LAB_NOTES §66): the site's own `t` string, and when each word is. On 99 recordings it had never heard, with Whisper as
+    the judge: of the lines it stands behind **97 in 100** are where it says (the site's taps: 89), and 4 in 100 of the lines that are sung are left out. `--text song.txt`: any song whose words are written with vowels, a line a row.
+  - `python tools/one_ear.py <recording> --text song.txt` checks a whole song word by word, with no hazzan and no line times (§67): words sung right ticked 94%, 3 of 2,117 called missing, a word left out told 39% (the server: 96%, 61%); through a telephone line 93%.
+    For a machine that cannot hold the server. Grown singers all: no child's voice was in the test.
 
 v6.8 (Dec 26; branch `v68`, on top of v6.7): **an ear taught on singing** (LAB_NOTES §64; `sungear.py`, `sung_ear.pt`). Every ear the
 word check had was taught on speech, and a sung word reached it half heard (a middle score of .5 where a read word gets

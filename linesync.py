@@ -4,12 +4,14 @@ nobody tapping. The sung ear (sungear.py) writes what it hears of the whole reco
   a line      costs what its letters and vowels are worse than what the ear itself wrote there;
   nobody's    sound (an introduction, instruments, a line that is not in the words) costs a little a frame, and for each letter the ear wrote in it
               what any letter at all costs (ln 27 nats): so a line is taken where its words explain what is heard better than that;
-  the order   after a line the next one comes for nothing; the same line again costs a little (REPEAT), any other more (JUMP: a refrain, a line left out).
+  a premium   for every unit of a line (LINE): somebody who sings a pizmon sings its lines, so a line that is heard badly still beats nobody's sound;
+  the order   the line after the last one sung is the likeliest: a little more premium (NEXT) and no price; the same line again costs a little (REPEAT),
+              any other more (JUMP: a refrain, a line left out).
 
 numpy only. tools/autosync.py runs it on a file; tools/t_linesync.py checks it."""
 import numpy as np
 
-TOLL, LETTER, JUMP, REPEAT = 0.02, 3.3, 12.0, 4.0   # chosen on 11 whole recordings of pizmonim whose words the ear has never read (§66)
+TOLL, LETTER, JUMP, REPEAT, LINE, NEXT = 0.02, 3.3, 12.0, 4.0, 1.5, 0.5   # chosen on 32 whole recordings (§66)
 SPF = 0.02      # seconds a frame
 SURE = 3.0      # nats a unit over the ear's own writing: a line found at more is not to be trusted
 WIN, SIDE = 24.0, 3.0   # the ear hears a long recording in windows of so many seconds, and this much of each end is thrown away
@@ -26,7 +28,7 @@ def hear(ear, x, sr=16000):
     """x: a whole recording (16 kHz, mono, -1..1); ear(clip) -> its log-probs (frames, units), the clip not yet normalized -> the recording's"""
     return np.concatenate([np.asarray(ear(x[i:j]))[u:v] for i, j, u, v in windows(len(x), sr)])
 
-def track(lp, L, toll=TOLL, letter=LETTER, jump=JUMP, repeat=REPEAT):
+def track(lp, L, toll=TOLL, letter=LETTER, jump=JUMP, repeat=REPEAT, line=LINE, nxt=NEXT):
     """lp (T, C) log-probs, symbol 0 the blank; L: each line's units, [] for a line that has none
        -> [{'k': line, 'at': (first, last frame), 'u': [(first, last frame) a unit], 'cost': nats a unit over the ear's own writing}], in the order they are sung"""
     lp = np.asarray(lp, dtype=np.float32); T = lp.shape[0]; K = [k for k, y in enumerate(L) if len(y)]; n = len(K)
@@ -34,7 +36,7 @@ def track(lp, L, toll=TOLL, letter=LETTER, jump=JUMP, repeat=REPEAT):
     rel = lp - lp.max(1, keepdims=True); g = lp.argmax(1); fc = (toll + letter * ((g != 0) & np.concatenate([[True], g[1:] != g[:-1]]))).astype(np.float32); ext = []; first = []; skip = []
     for k in K: first.append(len(ext)); e = [0] * (2 * len(L[k]) + 1); e[1::2] = [int(u) for u in L[k]]; ext += e; skip += [False] * 3 + [i % 2 == 1 and e[i] != e[i - 2] for i in range(3, len(e))]
     ext = np.array(ext); skip = np.array(skip); first = np.array(first); last = np.append(first[1:], len(ext)) - 1; S = len(ext); NEG = np.float32(-1e9); I = np.arange(S); J = np.arange(n)
-    C = np.full((n + 1, n), jump, np.float32); C[J, J] = repeat; C[J[:-1], J[:-1] + 1] = 0.0; C[n, 0] = 0.0   # (what it costs to go from line to line; the last row: from the beginning of the recording)
+    U_ = np.array([len(L[k]) for k in K], np.float32); C = np.full((n + 1, n), jump, np.float32); C[J, J] = repeat; C[J[:-1], J[:-1] + 1] = -nxt * U_[1:]; C[n, 0] = -nxt * U_[0]; C -= line * U_   # (what it costs to go from line to line; the last row: from the beginning of the recording)
     v = np.full(S, NEG, np.float32); A = np.full(n + 1, NEG, np.float32); A[n] = 0.0   # v: the best way to be in each state of each line; A[j]: the best way to have line j behind us, in its last letter or after it
     Af = np.zeros((T + 1, n + 1), bool); Af[0, n] = True; Es = np.zeros((T + 1, n), bool); bp = np.zeros((T, S), np.int8); src = np.zeros((T, n), np.int16)
     a = np.empty(S, np.float32); b = np.full(S, NEG, np.float32); w = np.full(S, NEG, np.float32); q = np.empty((4, S), np.float32)
