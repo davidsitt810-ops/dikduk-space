@@ -11,7 +11,7 @@ The recording: any sound file ffmpeg reads. The answer:
 ("whole": false: only a part of the line is sung there, its beginning or its end — half a line sung again, a refrain left out; the words that are not sung have null.)
 A line that the ear is not sure of (linesync.sure) is in "lines" with "sure": false and not in "t". About a sixth to a third of the recording's length on one processor core, and 1.6 GB of memory (--half: 1.25, the same answers).
 
-Measured (LAB_NOTES §66) on 99 whole recordings the ear had never heard, with Whisper as the judge: 97 in 100 of the lines it stands behind are where it says (the site's own taps: 89), and it leaves out 5 in 100 of the lines that are sung."""
+Measured (LAB_NOTES §66) on 99 whole recordings the ear had never heard, with Whisper as the judge: 96 in 100 of the lines it stands behind are where it says (the site's own taps: 89), and it leaves out 4 in 100 of the lines that are sung."""
 import argparse, json, os, subprocess, sys, time, urllib.request
 HERE = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, os.path.dirname(HERE))
 import numpy as np, linesync as LS, sungear as SE, pznikud as PZ

@@ -4149,34 +4149,32 @@ Two things had to be learned on the way (30 older recordings, their words never 
   after the last one: 97 lines more on 388, and of the 134 that are new or moved, Whisper hears 99%. (The whole premium on the next line alone finds as many and drops the refrains: a made-up song with a refrain, in `tools/t_linesync.py`, showed it.)
   Around these numbers nothing moves: the others tried (some fifty) are within a few lines.
 
-**On whole recordings it had never heard** (99 of the third set, four and a half hours, with everything above settled). 1,745 lines are tapped in them; it finds 2,082 lines it can stand behind, and 1,379 of the tapped ones (79%) where they are tapped (from 2.5 s before the
-tap to 1 s after it: the first letter is .1 s before the tap in the middle, within half a second of it 73% of the time, within a second 92%). In 55 of the 99 it finds lines that have no tap at all (183 of them). Who is right about the rest? Whisper was asked, which had no part in the
+**Parts of a line** (v7.0). Two things that singers do, and the walk at first could not: the second half of a line sung again, and a refrain that is written in every line and not sung each time (74, "ISM": twenty lines that end in the same four words, sung in the first; every line was stretched over three). So each
+line is in the walk twice, once to be left after two of its words or more, once to be come into before its last two or more; a part costs 18 nats, and is trusted to 1.5 nats a unit (Whisper hears the words of all 28 such parts in the 30 older recordings; of those that cost more, of five in eight. At a lower price, 12, lines
+that are heard badly in one place were cut in two). A line's beginning and then its end, with a word between them that was not heard, is the line, sung once. A middle alone is not a thing that is sung.
+
+**On whole recordings it had never heard** (99 of the third set, four and a half hours, with everything above settled on others; three of these had been opened on the way, to see what goes wrong). 1,745 lines are tapped in them; it finds 2,123 lines it can stand behind, and 1,387 of the tapped ones (79%) where they are tapped (from 2.5 s before the
+tap to 1 s after it: the first letter is .1 s before the tap in the middle, within half a second of it 72% of the time, within a second 92%; one tap in six is more than half a second late). In 55 of the 99 it finds lines that have no tap at all (185 of them). Who is right about the rest? Whisper was asked, which had no part in the
 ear and knows nothing of taps, on 24 of the recordings drawn by chance: does the sound of this window add to the words of this line (2.6 nats a word when it does, −.1 for another line; under .5 the line is not there)?
 
 | lines of 24 recordings | the line is there |
 |---|---|
 | the site's taps, each to the next (368) | 89% |
-| the lines the ear found, those to be trusted (440: a cost of 3 or less) | **97%** |
-| both have the line (290): from the tap / as found | 96% / 98% |
-| only tapped (78) | 62% |
-| only found (150): lines the site has no time for, or has elsewhere | **95%** |
-| found, at a cost over 4 (22): marked as not sure | 5% |
+| the lines the ear stands behind (441) | **96%** |
+| ... of them sung in part (21) | 95% |
+| ... of them where the site has no such line (98) | 92% |
+| the lines it is not sure of (39) | 13% |
 
-And the other way round: of the 327 lines that Whisper hears at their tap, the ear has 315 there (96%; the first version, without the premium: 85%). So a recording that nobody has tapped can be timed by itself, better than the taps we have: lines there 97 times in 100, 4 in 100 left out.
-What it cannot do: tell a line from another with the same words (it goes by the order), times inside a choir singing over each other, words that are not in the text.
+And the other way round: of the 327 lines that Whisper hears at their tap, the ear has 313 there (96%). So a recording that nobody has tapped can be timed by itself, better than the taps we have. What it cannot do: tell a line from another with the same words (it goes by the order), times inside a choir singing over each
+other, words that are not in the text. (The first walk, with no premium: 98% and 85%; with it and no parts: 97% and 96%.)
 
-The site's earlier automatic timer was held against the taps by two numbers (its notes, Nov 6: 60 recordings; lines found within one second .42, F1 within half a second .354; the archive's own word timings, on 28 of them, .53 and .370). By the same two, on these 99: **.725 and .523**.
+The site's earlier automatic timer was held against the taps by two numbers (its notes, Nov 6: 60 recordings; lines found within one second .42, F1 within half a second .354; the archive's own word timings, on 28 of them, .53 and .370). By the same two, on these 99: **.73 and .52**.
 Not the same recordings, and the taps are no truth (above); but the bar that timer missed is behind us.
-
-**Parts of a line** (v7.0). Two things that singers do, and the walk could not: the second half of a line sung again, and a refrain that is written in every line and not sung each time (74, "ISM": twenty lines that end in the same four words, sung in the first; every line was
-stretched over three). Now each line is in the walk twice, once to be left after two of its words or more, once to be come into before its last two or more; a part costs 12 nats, and is trusted to 1.5 nats a unit (on 30 older recordings Whisper hears the words of 98% of such parts, and of
-half of those that cost more). A middle alone is not a thing that is sung. On the same 24 unheard recordings: 409 whole lines, there 97%, and 32 parts, there 94%; of the 327 lines that Whisper hears at their tap the ear has 312 (95%). The numbers of the table hold; what is new is that the half lines
-light up where they are sung, and that a line ends where he leaves it.
 
 **The words' times** inside a line: the phone model, aligning the hazzan's lines for the checker, puts a word's beginning within .1 s of the sung ear's 56% of the time, within .5 s 82%, neither early nor late in the middle. Two ears that disagree by that much on held notes: good enough to light a word, not to cut one out.
 
 **A page to look at it** (`tools/bench/sing_page/`, private to David): six of those recordings, drawn by lot among the old texts, 75 seconds of each, the words lighting up as they are sung, a switch to the site's own times, and yes / mostly / no under each.
-In two of the six the taps are plainly off (448: 7 taps for 13 lines sung; 74: 6 for 10, two of them 6 and 11 seconds early, where the found lines come every 7.2 to 8.2 seconds, as the tune does). His answers are the first of a person's.
+In two of the six the taps are plainly off (448: 7 taps for 11 lines sung; 74: 6 for 10, two of them 6 and 11 seconds early, where the found lines come every 7.2 to 8.2 seconds, as the tune does). His answers are the first of a person's.
 
 **The tool.** `python tools/autosync.py <recording> --pid 313` (or `--text lines.txt`, any song with pointed lines) → the site's own `t` string, and for every line its words' times, what it cost, and whether to trust it.
 Nothing of the site is changed by it.
@@ -4214,14 +4212,14 @@ Grown singers all; no child's voice was in it.
 the student get a better hazzan from it?
 
 **How.** `tools/ear_times.py` (the walk over every recording the site has times for) → `ear_times.json`: one place a line in each recording (`linesync.places`) — where it is sung whole, the time the ear is surest of, from .15 s before its first letter to the beginning of
-the next line, or 2.5 s after its last letter. Over 1.5 nats a unit the ear's place does not take a tap's: found on one recording (74, "ISM"), where the refrain that is written in every line is sung once, and the first walk stretched each line over three. A tapped line
+the next line, or 2.5 s after its last letter. Over 1.5 nats a unit the ear's place does not take a tap's: found on one recording (74, "ISM"), where the refrain that is written in every line is sung once: a walk that did not know parts of a line stretched each over three (§66). A tapped line
 with no such place keeps its tap, unless the ear is sure of another line there: then it has no hazzan. Two lines of the same words share a place. `eartimes.py` puts the strings into what `/lyrics` gives the pages, in the site's own format, and only while the site's own
 string is still the one they were held beside (its mark): times that somebody mends on the site are the site's. No page changes; `DK_EAR_TIMES=off` brings the taps back; `/health` says how many recordings have them.
 
 **Is the line there?** Whisper, on forty main recordings drawn by lot (963 lines of words, 589 of them with a tap). 335 lines have the place they had (within .7 s where they begin, 1.5 s where they end). 248 moved: at the site's place the line is there for 92% of them (21 are not), at the ear's **for all but one**, and what the sound adds to
-its words goes from 2.6 to 3.2 nats a word. 116 lines have a place that had no tap: 115 are there. Six lost their hazzan (four of the six were there). So of the 589 lines a student could hear, 21 were played from a place where the hazzan sings something else: one in 28.
+its words goes from 2.6 to 3.2 nats a word. 117 lines have a place that had no tap: 116 are there. Six lost their hazzan (four of the six were there). So of the 589 lines a student could hear, 21 were played from a place where the hazzan sings something else: one in 28.
 
-**What a student gets.** In the 445 main recordings 6,780 of the 9,492 lines have a hazzan to hear; 6,063 had one. 785 are new and 68 have lost theirs; 175 pizmonim have one for every line (109). (What is left is mostly not sung: many recordings have a few of a pizmon's stanzas.)
+**What a student gets.** In the 445 main recordings 6,789 of the 9,492 lines have a hazzan to hear; 6,063 had one. 790 are new and 64 have lost theirs; 177 pizmonim have one for every line (109). (What is left is mostly not sung: many recordings have a few of a pizmon's stanzas.)
 
 **The marks do not move.** Sixty takes of the third set whose hazzan's line is now cut elsewhere (twenty of them at another place altogether), through the server with the site's cut and with the ear's: 188 and 187 of 197 words ticked, 0 and 1 "missing" (206 line 11, whose word is not in the
 take: §64); with a word cut out, 41 and 40 of 60 told, 2 and 2 ticked. Since v6.8 the marks lean on the ear, not on the hazzan. What changes is what he HEARS when he taps ▶, and that more lines have somebody to hear.

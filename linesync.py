@@ -15,7 +15,7 @@ numpy only. tools/autosync.py runs it on a file; tools/t_linesync.py checks it."
 import numpy as np
 
 TOLL, LETTER, JUMP, REPEAT, LINE, NEXT = 0.02, 3.3, 12.0, 4.0, 1.5, 0.5   # chosen on 32 whole recordings (§66)
-PART, LEAST = 12.0, 6   # (§66) nats for a part of a line, and the fewest units that are one
+PART, LEAST = 18.0, 6   # (§66) nats for a part of a line, and the fewest units that are one
 SPF = 0.02      # seconds a frame
 SURE, SURE_PART = 3.0, 1.5   # nats a unit over the ear's own writing: a line found at more is not to be trusted, nor a part of a line at more than the second
 def sure(r): return r['cost'] <= (SURE if r['whole'] else SURE_PART)
@@ -35,7 +35,7 @@ def hear(ear, x, sr=16000):
 
 def track(lp, L, W=None, toll=TOLL, letter=LETTER, jump=JUMP, repeat=REPEAT, line=LINE, nxt=NEXT, part=PART):
     """lp (T, C) log-probs, symbol 0 the blank; L: each line's units, [] for a line that has none; W: each line's words, their places in its units ([(first, last + 1)]); without them no line is sung in part
-       -> [{'k': line, 'at': (first, last frame), 'u': [(first, last frame) a unit, or None for one that is not sung], 'whole': all of it, 'cost': nats a unit over the ear's own writing}], in the order they are sung"""
+       -> [{'k': line, 'at': (first, last frame), 'u': [(first, last frame) a unit, or None for one that is not sung, or not heard], 'whole': from its beginning to its end, 'cost': nats a unit over the ear's own writing}], in the order they are sung"""
     lp = np.asarray(lp, dtype=np.float32); T = lp.shape[0]; Y = [k for k, y in enumerate(L) if len(y)]
     if not Y or not T: return []
     rel = lp - lp.max(1, keepdims=True); g = lp.argmax(1); fc = (toll + letter * ((g != 0) & np.concatenate([[True], g[1:] != g[:-1]]))).astype(np.float32)
@@ -70,7 +70,13 @@ def track(lp, L, W=None, toll=TOLL, letter=LETTER, jump=JUMP, repeat=REPEAT, lin
             if m == 3: break
             s -= m
         u = [tuple(D[i]) if i in D else None for i in range(len(L[K[j]]))]; out.append({'k': K[j], 'at': (D[min(D)][0], D[max(D)][1]), 'u': u, 'whole': None not in u, 'cost': round(cost / len(D), 2)}); j = int(src[t, j]); free = bool(Af[t, j])
-    return out[::-1]
+    one = []
+    for r in out[::-1]:   # a line's beginning, and then its end, with a word between them that was not heard: that is the line, sung once
+        q = one[-1] if one else None
+        if q and q['k'] == r['k'] and q['u'][-1] is None and r['u'][0] is None and r['at'][0] - q['at'][1] < 3.0 / SPF and max(i for i, x in enumerate(q['u']) if x) < min(i for i, x in enumerate(r['u']) if x):
+            n1, n2 = (sum(x is not None for x in z['u']) for z in (q, r)); one[-1] = {'k': r['k'], 'at': (q['at'][0], r['at'][1]), 'u': [x or y for x, y in zip(q['u'], r['u'])], 'whole': True, 'cost': round((q['cost'] * n1 + r['cost'] * n2 + 2 * part + repeat) / len(r['u']), 2)}
+        else: one.append(r)
+    return one
 
 def words(r, W, spf=SPF):
     """one found line and its words' places in its units ([(first, last + 1)]) -> [[from, to] a word, in seconds; None for a word that is not sung]"""

@@ -42,6 +42,7 @@ main{max-width:760px;margin:0 auto;padding:22px max(16px,env(safe-area-inset-rig
 .ln span{padding:0 .12em;border-radius:.18em;box-decoration-break:clone;-webkit-box-decoration-break:clone}
 .ln span.sung{color:var(--lit)}
 .ln span.on{background:var(--lit);color:var(--on)}
+.ln span[data-no]{opacity:.4}
 @media (min-width:640px){.stage{margin-inline:0;border-radius:14px}}
 </style>
 <div class="stage" id="stage" lang="he"></div>
@@ -100,7 +101,7 @@ main{max-width:760px;margin:0 auto;padding:22px max(16px,env(safe-area-inset-rig
     const d = D[cur], S = $('stage'); S.textContent = ''; at = wat = -2; rows = [];
     const L = mode === 'auto' ? d.auto.map(e => ({a: e.w.find(w => w[1] != null)[1], b: e.e, w: e.w})) : d.taps.filter(t => t[1] >= 0).map(t => ({a: t[0], w: t[2].split(' ').map(w => [w, null])}));
     if (mode === 'taps') L.forEach((r, i) => { const next = d.taps.filter(t => t[0] > r.a).map(t => t[0]); r.b = next.length ? Math.min(...next) : d.len; });
-    L.forEach(r => { const b = document.createElement('button'); b.type = 'button'; b.className = 'ln'; b.s = r.w.map(([w]) => { const s = document.createElement('span'); s.textContent = w; b.append(s, ' '); return s; }); b.onclick = () => { au.currentTime = Math.max(0, r.a - .15); play(); }; S.append(b); r.el = b; rows.push(r); });
+    L.forEach(r => { const b = document.createElement('button'); b.type = 'button'; b.className = 'ln'; b.s = r.w.map(([w, t]) => { const s = document.createElement('span'); s.textContent = w; if (mode === 'auto' && t == null) s.dataset.no = 1; b.append(s, ' '); return s; });   /* (a word that is not sung this time stays faint) */ b.onclick = () => { au.currentTime = Math.max(0, r.a - .15); play(); }; S.append(b); r.el = b; rows.push(r); });
     S.scrollTop = 0; paint();
   }
   function paint() {

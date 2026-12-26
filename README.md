@@ -519,10 +519,10 @@ Settings (environment variables) new in v6.5.2, beside `DK_KEY`, `DK_PUBLIC`, `D
 v7.0 (Dec 26; branch `v70`, on top of v6.9): **the hazzan's line is cut where the ear found it, not where somebody tapped** (LAB_NOTES §68; `eartimes.py`, `ear_times.json`). The site's line times are taps: for one
 line in 28 ▶ played a place where the hazzan sings something else, and one line in nine that he sings had no tap at all.
 
-- The ear that v6.8 brought went over every recording the site has times for (`linesync.py`: the whole recording laid over the pizmon's words, nobody tapping) and wrote down one place for each line. `/lyrics` gives these
+- The ear that v6.8 brought went over the recordings that have times (all 445 main ones and 273 others so far; `linesync.py`: the whole recording laid over the pizmon's words, nobody tapping) and wrote down one place for each line. `/lyrics` gives these
   times to the pages in the site's own format, and only while the site's own are still the ones they were held beside: whatever is mended on the site wins. Nothing of the site is changed; `DK_EAR_TIMES=off`: the taps, as before.
-- **On forty main recordings, with Whisper as the judge:** of the 248 lines whose place moved, the line was there for 92% and is there for all but one; of 116 lines that had no tap, 115 are there. 12% more lines have a hazzan to hear
-  (6,780 of 9,492 in the main recordings; 6,063 before).
+- **On forty main recordings, with Whisper as the judge:** of the 248 lines whose place moved, the line was there for 92% and is there for all but one; of 117 lines that had no tap, 116 are there. 12% more lines have a hazzan to hear
+  (6,789 of 9,492 in the main recordings; 6,063 before).
 - The marks do not move (60 takes whose hazzan's line moved: 188 and 187 of 197 words ticked). The first check of each line analyses him anew, once.
 - The walk itself follows half a line sung again, and a refrain that is written in every line and sung once (`tools/autosync.py`, `tools/one_ear.py`).
 - Tests: `tools/t_eartimes.py` (the file that is shipped, and how it is put in), `tools/t_linesync.py`.
@@ -541,7 +541,7 @@ were wrong; since v6.6 the lab page has shown at most ONE soft hint a take ("One
 - Tests: `tools/t_sunghint.py`, `tools/t_hint_ui.py` (both pages in a browser).
 - **Two tools beside the server**, made of the sung ear alone (`sungear.Alone`: no Whisper, no phone model; a run peaks at 1.6 GB of memory, 1.25 with `--half`, where the server takes 4 to 5):
   - `python tools/autosync.py <recording> --pid 313` times a WHOLE recording with nobody tapping (`linesync.py`; LAB_NOTES §66): the site's own `t` string, and when each word is. On 99 recordings it had never heard, with Whisper as
-    the judge: of the lines it stands behind **97 in 100** are where it says (the site's taps: 89), and 5 in 100 of the lines that are sung are left out. `--text song.txt`: any song whose words are written with vowels, a line a row.
+    the judge: of the lines it stands behind **96 in 100** are where it says (the site's taps: 89), and 4 in 100 of the lines that are sung are left out. `--text song.txt`: any song whose words are written with vowels, a line a row.
   - `python tools/one_ear.py <recording> --text song.txt` checks a whole song word by word, with no hazzan and no line times (§67): words sung right ticked 94%, 3 of 2,117 called missing, a word left out told 39% (the server: 96%, 61%); through a telephone line 93%.
     For a machine that cannot hold the server. Grown singers all: no child's voice was in the test.
 
