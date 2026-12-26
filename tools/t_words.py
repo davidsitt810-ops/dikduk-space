@@ -309,6 +309,12 @@ for haz in (True, False):
 need(all(t.get('lheard') == 1 for t in se_words(GOOD, GN)['take']['words']) and not any('lheard' in t for t in se_words(None, None)['take']['words']), 'a line that this ear hears is marked so on its words (lheard)')
 al = se_words(GOOD, GN, notes={}); need(all(a['said'] == b['said'] and a['gone'] == b['gone'] for a, b in zip(al['take']['words'], se_words(None, None, notes={})['take']['words'])), 'a line WITH nikud is not asked of it')
 nh = WD.no_hazzan(se_words(GOOD, GN)); need(set(nh['se']) == {'ear', 'lr', 'need', 'line'}, 'a hazzan clip set aside: nothing of his line stays in this ear\'s facts', sorted(nh['se']))
+def named(lr, name):
+    a = answer(gap); a['take']['rival'] = {'gain': -.02}; a['like'] = [{'like': v, 'c': round(v - .05, 3), 'st': 1.0} for v in HL]; a['wh'] = wh_of(list(HG), [v + .05 for v in HL]); a['se'] = {**se_of(lr, GN), **({'name': name} if name else {})}; return WD.rate_words(a)['take']['words'][2]
+t1, t2, t3 = named([.2, 0.0, -.2, .1, .2], [2]), named([.2, 0.0, -5.0, .1, .2], [2]), named([.2, 0.0, -7.0, .1, .2], None)
+need(t1['said'] >= S0 and t1['gone'] == 0 and t2['said'] < S0 and t2['gone'] == 0 and t3['gone'] >= 0, 'the Name sung "Hashem" (this ear finds it so; the others were asked for "Adonai" and heard nothing): ticked; where even so it does not stand there, not ticked and never missing', (t1['said'], t1['gone']), (t2['said'], t2['gone']))
+pair = [{'n': 3, 'skel': .8, 'hskel': .8, 'kept': .8, 'pw': .5, 'swap': None, 'drop': -10.0, 'said': 1.0, 'gone': 0.0}, {'n': 2, 'skel': .7, 'hskel': .67, 'kept': .67, 'pw': .7, 'swap': 29.9, 'drop': 26.3, 'said': 1.0, 'gone': 0.0}, {'n': 2, 'skel': 0.0, 'hskel': 0.0, 'kept': 0.0, 'pw': 1.0, 'swap': None, 'drop': 77.3, 'said': .07, 'gone': .97}]
+need(rule.marks_of(pair, None, .3, False)[0] == ['ok', 'off', 'off'] and rule.marks_of([{**t, 'lheard': 1} for t in pair], None, .3, False)[:2] == (['ok', 'ok', 'off'], [None, None, None]), 'the last word left out (200, line 12): the swap test turned the word before it red too; in a line that this ear heard, a word the server is sure of stays ticked')
 low = [{'n': 3, 'skel': .3, 'hskel': .1, 'kept': .3, 'pw': .9, 'swap': None, 'drop': 1.0, 'said': .1, 'gone': g} for g in (.2, .95, .3)]
 need(rule.marks_of(low, None, .3, False)[3] is True and rule.marks_of([{**t, 'lheard': 1} for t in low], None, .3, False)[::3] == (['unsure', 'off', 'unsure'], False), 'a take the letter head cannot make out: "could not hear it" — unless this ear heard the line: then its words are told one by one')
 

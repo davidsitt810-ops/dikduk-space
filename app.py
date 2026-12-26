@@ -1452,6 +1452,10 @@ def ref_se(f, t0, t1, words, want_emb, nik, y, units):
         try: write_json(p, F)
         except Exception as e: print("the hazzan's line for the sung ear not kept:", str(e)[:120], flush=True)
     return F
+# somebody who is only practicing says "Hashem" for the Name. Tried on 30 lines that hold it (§64): sung "Adonai", the line fits worse the other way, by 10 nats
+# or more on 27 of 30; with the word "hashem" of another singer in its place it fits better by 6 to 29, and the word stands at -3 a unit or better on 27 of 30; with
+# the Name cut out the shorter word fits better too, but it does not stand there (-3.6 to -11): then the line is asked as it is written, and the word is missing
+HASHEM_NATS = 3.0; HASHEM_LR = -3.2
 def sung_facts(h, W, ref, t0, t1, want_emb, pid):
     """-> {'se': the sung ear's facts of each word of the take ('lr', 'need'; 'line': the whole line's score a unit), and with a hazzan the
        same of his own line ('lrh', 'needh', 'lineh')}, or {'se_off': why there are none}"""
@@ -1461,7 +1465,13 @@ def sung_facts(h, W, ref, t0, t1, want_emb, pid):
     with LOCK: lp = SEAR.hear(h)
     F = SE.facts(lp, y, units)
     if F is None: return {'se_off': 'the take is too short for the line'}
-    out = {'ear': SEAR.tag, 'lr': F['lr'], 'need': F['need'], 'line': F['line']}
+    # the Name: was it sung "Hashem"? Then those words are named in 'name', and words.rate_words goes by this ear alone for them
+    said = []; nik2, at = PZ.hashem(nik)
+    if at:
+        from nikud import clean_verse
+        y2, u2 = SEAR.units(parse_verse(clean_verse(nik2))); G = SE.facts(lp, y2, u2) if len(u2) == len(units) else None
+        if G is not None and G['line'] * len(y2) >= F['line'] * len(y) + HASHEM_NATS and min(G['lr'][i] for i in at) >= HASHEM_LR: F = G; said = at
+    out = {'ear': SEAR.tag, 'lr': F['lr'], 'need': F['need'], 'line': F['line'], **({'name': said} if said else {})}
     R = ref_se(ref, t0, t1, W, want_emb, nik, y, units) if ref else None
     if R: out.update(lrh=R['lr'], needh=R['need'], lineh=R['line'])
     return {'se': out}

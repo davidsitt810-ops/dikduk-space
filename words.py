@@ -285,6 +285,7 @@ def no_hazzan(out, doubt=None):
     if doubt: out['ref_doubt'] = doubt
     return out
 
+NAME_SAID = 0.9
 def rate_words(out, model=None):
     """the server's last step on a take's words (app.run_check; the bench replays answers through the same lines):
        'said' and 'gone' on every word that has letters to hear"""
@@ -295,6 +296,13 @@ def rate_words(out, model=None):
     for t, x in zip(TW, take_facts(TW, out.get('fit') or None, out.get('vowels_nikud'), out.get('like') or None, gain, out.get('wh') or None, out.get('se') or None)):
         if (t.get('n') or 0) >= 1 and t.get('skel') is not None:
             sd, gn = rate(x, m, fits); t['said'] = round(sd, 4); t['gone'] = round(gn, 4)
+    # (v6.8) the Name, sung "Hashem" by somebody who is only practicing (app.sung_facts found that this way the line fits the sound better): the
+    # other ears were asked for "Adonai", so the sung ear alone speaks for it, and where the word stands well in its place it was said
+    sl = (out.get('se') or {}).get('lr') or []
+    for i in (out.get('se') or {}).get('name') or []:
+        if i < len(TW) and i < len(sl) and sl[i] is not None and TW[i].get('said') is not None:
+            if sl[i] >= m.get('sline', -1.5): TW[i]['said'] = max(TW[i]['said'], NAME_SAID)
+            TW[i]['gone'] = 0.0
     # (v6.8) does the sung ear hear this LINE in the take (the middle of its words' lr)? Then the page does not call the take one it could not hear
     for t in TW: t.pop('lheard', None)
     lr = [v for v, t in zip((out.get('se') or {}).get('lr') or [], TW) if v is not None and (t.get('n') or 0) >= 2]
