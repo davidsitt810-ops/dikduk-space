@@ -4009,7 +4009,8 @@ two consonants or more:
 | ... ticked | 4.6% | 4.6% | 7.5% | 4.6% |
 | another line's words (200 takes): ticked | 2.8% | 2.2% | 2.2% | 2.6% |
 
-The ten right words called missing were gone through one by one, with what the ear itself wrote there: in 153's first line it hears "har
-Siyon" where the page has "mebasser eten Siyon", in its third line "ushme'i" where the page has "ebyon"; 58's and 389's lines begin with their
-second word; three lines of the archive's recording of 42 end before the page's do. As far as reading what the ears wrote can say, these words are not
-in the takes. (I cannot listen; the takes are named, and a person can.)
+The ten right words called missing were gone through one by one, with what the ear itself wrote there. Six are the last words of five lines of one
+recording (42 Archives, lines 0, 4, 6, 7, 8): what it writes stops before them; the takes end too soon. In 153's third line it writes
+"ushme'i" where the page has "ebyon". The other three are first words (58 line 0, 389 line 0, 4 line 47) of lines it hears from the second
+word on. As far as reading what the ears wrote can say, none of the ten is in its take. (I cannot listen; the takes are named, and a
+person can.)
