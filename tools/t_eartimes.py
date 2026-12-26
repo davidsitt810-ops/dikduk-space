@@ -21,6 +21,8 @@ P = LS.places([R(0, 1, 4, .9), R(1, 5, 7, .5), R(0, 8, 11, .8), R(1, 11.4, 13, .
 need(set(P) == {0, 1, 3}, 'a line the ear is not sure of has no place; one that is not sung has none; the same words written twice have one', sorted(P))
 need(near(P[0][0], .85) and near(P[0][1], 4.85), 'the first of the places that are as good', P[0]); need(near(P[1][0], 11.25) and near(P[1][1], 15.5) and P[3] == P[1], 'the surest place; it ends 2.5 seconds after its last letter when nothing follows', P[1])
 P = LS.places([R(0, .05, 4, 0), R(1, 4.02, 6, 0)], 6.1, L); need(P[0][0] == 0.0 and P[0][1] >= 4.1 - .021 and near(P[1][1], 6.1), 'never before the beginning, after the end, or shorter than its own letters', P)
+long = {**R(0, 1, 14, .1), 'u': [(50, 60), (70, 80), (600, 699)]}; again = {**R(0, 20, 24, .9), 'u': [(1000, 1010), (1050, 1060), (1190, 1199)]}
+need(near(LS.places([long, again], 40.0, L)[0][0], 19.85) and LS.places([long], 40.0, L) == {}, 'a line that he breaks off for ten seconds is not the one to hear, however sure the ear is')
 # 3. what the taps are worth where the ear found no such line
 O, kept, lost, _ = T.join([R(0, 1, 4, 0), R(2, 10, 14, 0)], 40.0, {0: (3.0, 5.0), 1: (5.0, 8.0), 4: (10.5, 14.0)}, L); need(kept == [1] and lost == [4] and O[1] == (5.0, 8.0) and near(O[0][0], .85), 'a tap in a place where the ear heard nothing it knows stays; one where he sings another line goes', O, kept, lost)
 half = {'k': 1, 'at': (250, 340), 'cost': .4, 'whole': False}; O, kept, lost, _ = T.join([half], 40.0, {1: (5.0, 7.0), 2: (5.2, 6.8)}, L); need(kept == [1] and lost == [2], 'the ear hears only a part of the line at its tap: the tap stays; another line\'s tap there goes', kept, lost)

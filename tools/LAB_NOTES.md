@@ -4213,13 +4213,15 @@ the student get a better hazzan from it?
 
 **How.** `tools/ear_times.py` (the walk over every recording the site has times for) → `ear_times.json`: one place a line in each recording (`linesync.places`) — where it is sung whole, the time the ear is surest of, from .15 s before its first letter to the beginning of
 the next line, or 2.5 s after its last letter. Over 1.5 nats a unit the ear's place does not take a tap's: found on one recording (74, "ISM"), where the refrain that is written in every line is sung once: a walk that did not know parts of a line stretched each over three (§66). A tapped line
-with no such place keeps its tap, unless the ear is sure of another line there: then it has no hazzan. Two lines of the same words share a place. `eartimes.py` puts the strings into what `/lyrics` gives the pages, in the site's own format, and only while the site's own
+with no such place keeps its tap, unless the ear is sure of another line there: then it has no hazzan. Two lines of the same words share a place. And a line that he breaks off for more than eight seconds in the
+middle (an instrument plays, or he sings something else there) is not the one to hear: the longest lines, listed at the end, were such (one of twelve words was 97 s long); the next surest time he sings it is taken, or the tap: 61 lines moved by that and 17 lost
+their place. `eartimes.py` puts the strings into what `/lyrics` gives the pages, in the site's own format, and only while the site's own
 string is still the one they were held beside (its mark): times that somebody mends on the site are the site's. No page changes; `DK_EAR_TIMES=off` brings the taps back; `/health` says how many recordings have them.
 
 **Is the line there?** Whisper, on forty main recordings drawn by lot (963 lines of words, 589 of them with a tap). 335 lines have the place they had (within .7 s where they begin, 1.5 s where they end). 248 moved: at the site's place the line is there for 92% of them (21 are not), at the ear's **for all but one**, and what the sound adds to
 its words goes from 2.6 to 3.2 nats a word. 117 lines have a place that had no tap: 116 are there. Six lost their hazzan (four of the six were there). So of the 589 lines a student could hear, 21 were played from a place where the hazzan sings something else: one in 28.
 
-**What a student gets.** In the 445 main recordings 6,789 of the 9,492 lines have a hazzan to hear; 6,063 had one. 790 are new and 64 have lost theirs; 177 pizmonim have one for every line (109). (What is left is mostly not sung: many recordings have a few of a pizmon's stanzas.)
+**What a student gets.** In the 445 main recordings 6,782 of the 9,492 lines have a hazzan to hear; 6,063 had one. 785 are new and 66 have lost theirs; 175 pizmonim have one for every line (109). (What is left is mostly not sung: many recordings have a few of a pizmon's stanzas.)
 
 **The marks do not move.** Sixty takes of the third set whose hazzan's line is now cut elsewhere (twenty of them at another place altogether), through the server with the site's cut and with the ear's: 188 and 187 of 197 words ticked, 0 and 1 "missing" (206 line 11, whose word is not in the
 take: §64); with a word cut out, 41 and 40 of 60 told, 2 and 2 ticked. Since v6.8 the marks lean on the ear, not on the hazzan. What changes is what he HEARS when he taps ▶, and that more lines have somebody to hear.

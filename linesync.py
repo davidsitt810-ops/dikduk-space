@@ -82,11 +82,14 @@ def words(r, W, spf=SPF):
     """one found line and its words' places in its units ([(first, last + 1)]) -> [[from, to] a word, in seconds; None for a word that is not sung]"""
     return [[round(r['u'][a][0] * spf, 2), round((r['u'][b - 1][1] + 1) * spf, 2)] if b > a and r['u'][a] and r['u'][b - 1] else None for a, b in W]
 
-def places(R, dur, L=None, lead=.15, tail=2.5, tie=.15, sure=SURE, spf=SPF):
+def places(R, dur, L=None, lead=.15, tail=2.5, tie=.15, sure=SURE, rest=8.0, spf=SPF):
     """track()'s lines -> {line: (from, to, cost, which of R)}, in seconds: ONE place for each line that is sung whole and can be trusted, for whoever wants to hear it: the one the ear is surest of (the lowest cost; within `tie` of it, the first),
-       from just before its first letter to just before the next line, or `tail` after its last letter (a last word is held long after it is written). L, the lines' units: a line with the very words of another (a refrain written
-       out twice), if it was not found by its own number, has the other's place"""
-    at = [(r['at'][0] * spf, (r['at'][1] + 1) * spf) for r in R]; good = [i for i, r in enumerate(R) if r['cost'] <= sure and r.get('whole', True)]; out = {}
+       from just before its first letter to just before the next line, or `tail` after its last letter (a last word is held long after it is written). Not a time when he rests
+       for more than `rest` seconds in the middle of it (an instrument plays, or he sings something else there). L, the lines' units: a line with the very words of another (a refrain written out twice), if it was not found by its own
+       number, has the other's place"""
+    at = [(r['at'][0] * spf, (r['at'][1] + 1) * spf) for r in R]; out = {}
+    def rests(r): u = [x for x in r.get('u') or [] if x]; return max([y[0] - x[1] for x, y in zip(u, u[1:])] or [0]) * spf
+    good = [i for i, r in enumerate(R) if r['cost'] <= sure and r.get('whole', True) and rests(r) <= rest]
     def place(i): a, b = at[i]; nx = at[i + 1][0] - lead if i + 1 < len(R) else dur; return (max(0.0, a - lead), max(b + .1, min(nx, b + tail, dur)), R[i]['cost'], i)
     def best(C): lo = min(R[i]['cost'] for i in C); return place(next(i for i in C if R[i]['cost'] <= lo + tie))
     for k in {R[i]['k'] for i in good}: out[k] = best([i for i in good if R[i]['k'] == k])
