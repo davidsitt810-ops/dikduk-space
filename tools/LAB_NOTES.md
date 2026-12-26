@@ -4014,3 +4014,51 @@ recording (42 Archives, lines 0, 4, 6, 7, 8): what it writes stops before them; 
 "ushme'i" where the page has "ebyon". The other three are first words (58 line 0, 389 line 0, 4 line 47) of lines it hears from the second
 word on. As far as reading what the ears wrote can say, none of the ten is in its take. (I cannot listen; the takes are named, and a
 person can.)
+
+**The third set, once (Dec 26, 07:42), with the rule as it was frozen.** 656 takes of second recordings; the same answers rated by v6.7's rule and by the
+new one, words of two consonants or more; the spread is that of 2,000 draws of the pizmonim.
+
+| the third set | v6.7 | v6.8 as frozen | change (95%) | no hazzan: v6.7 → v6.8 |
+|---|---|---|---|---|
+| words sung right (2,117): ticked | 90.5% | **95.8%** | +5.3 (3.5 to 7.4) | 88.9 → 95.6% |
+| ... "couldn't hear" | 7.2% | 2.7% | | 8.3 → 3.1% |
+| ... in a take called unusable | 1.9% | 0.8% | | 2.5 → 0.9% |
+| ... called missing | 9 | 16 | +.3 (−.0 to .8) | 8 → 9 |
+| a word cut out (330): told | 26.1% | **64.2%** | +38 (31 to 46) | 24.2 → 42.1% |
+| ... ticked | 3.6% | 2.1% | −1.5 (−4.0 to .6) | 2.1 → 2.4% |
+| its neighbours, sung (349): ticked | 62.5% | 75.9% | | 57.0 → 77.9% |
+| ... called missing | 7 | 7 | | 7 → 7 |
+| another word in its place (330): told | 22.7% | **46.4%** | +24 (18 to 29) | 20.0 → 20.6% |
+| ... ticked | 6.7% | 5.2% | −1.5 (−3.6 to .6) | 6.1 → 5.5% |
+| its neighbours, sung (359): ticked | 77.2% | 91.4% | | 73.8 → 92.8% |
+| another line's words (200 takes, 606): ticked | 3.1% | 2.1% | −1.0 (−2.0 to .0) | 2.1 → 2.5% |
+
+The two singers the ear never heard (Menaged and Sayegh, 607 words): ticked 83.7 → 92.1%, a cut word told 16.3 → 46.7%, a replaced one 9.8 → 32.6%. Everyone
+else: 93.2 → 97.3%, 29.8 → 71.0%, 27.7 → 51.7%.
+
+**The plan's condition, held to its letter, is not met**: words of right takes are called missing 16 times and not 9. So each of the 22 words that either rule calls
+missing, with the hazzan or without, was looked for in the take and in a wider cut of the recording (2.5 s before, 2 s after), by the new ear and by the
+v6.61 head on the untaught model, beside Whisper's opinion (`badwords.py`):
+
+- **Fifteen of the 16 are not in the take.** What the ears write there, both of them, is the line without the word: 200 line 11 "el habib gale" and then
+  nothing (ידידי); 300 line 15 begins at "el nora" (בך אשמח יחיד); 302 line 6 "retzeni, retzeni habibi ... habibi" (יסד זבולי); 302 line 8 "garesh ben ... garesh ben
+  hagar" (ועמך רחם); 515 line 11 "hamtzi lehaye besarim" (למזון); 205:12, 274:8, 360:0, 522:8 and 602:9 end before their last word or begin after their first; in 314 line 9 he
+  sings other words. In the wider cut the words are not there either. Whisper adds .8 nats or less to every one of them (2.5 to a sung word).
+- **One was sung: גלה of 200 line 11**, which the server itself was sure of (.998) and the page turned red all the same: the old test for two swapped neighbours
+  spoke, because the word AFTER it is missing.
+- v6.7's nine hold the same fault, and one more word that was sung: נטה of 70 line 1 ("nete aleinu", Whisper +1.9), ticked now.
+
+So by what three ears can say, words called missing that were in the take: v6.7 two of 2,117, v6.8 one, and with the repair below none that we know of. (No person
+has listened. The takes are named.)
+
+**After the third set was seen, two repairs** — neither moves a bar of the rule; both are shown apart from the frozen numbers above.
+
+1. *The swap test does not outvote the server.* It compares the line with two neighbours changing places. Beside a word that was left out, the neighbour seems to gain by moving
+   into the hole. On the OLDER sets' sung takes it spoke six times, each time beside a word that had been cut out, never at a real swap. In a line that the sung ear hears,
+   a word the server is sure of now stays as it is (`rule.marks_of`, both pages). Neighbours of a cut word called missing: older sets 7 → 4 of 246; third set 7 → 2 of 349; right
+   words 16 → 15. Pointed lines (Tehillim), where the test was measured on real swaps, keep it as it was.
+2. *The Name, sung "Hashem".* Somebody who is only practicing says "Hashem", and every ear was asked for "Adonai". The line is now asked both ways (`pznikud.hashem`,
+   `app.sung_facts`). On the 30 lines of the older and the third set that hold the Name and are heard: sung "Adonai", the other way is never taken; with "hashem" as
+   other singers sing it in the archive (7 of them) in its place, it is taken 27 times of 30, and the word is ticked 17 times and left "couldn't hear" 10 (as "Adonai" it stood under
+   −3 a unit in all 30: "missing", or near it); with the Name cut out it is never taken, and the word is missing as before. The joins in these made takes are rough; nobody who really
+   practices that way has been heard yet.

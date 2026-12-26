@@ -1209,7 +1209,7 @@ def lyrics():
     return _LYR['data']
 
 # ---- what this server is: the code, the heads and the models it runs, so every verdict can be traced to them
-VERSION = 6.7   # the hazzan's line is cut where he begins it, not at the site's tap; a take cut at its edge has no "missing" word there (edges.py; LAB_NOTES §63)
+VERSION = 6.8   # an ear taught on singing hears every line of a pizmon (sungear.py, sung_ear.pt; LAB_NOTES §64); 6.7: the hazzan's line cut where he begins it, a take cut at its edge has no "missing" word there (edges.py; §63)
 HERE_DIR = os.path.dirname(os.path.abspath(__file__))
 
 def file_sha(path, n=12):
@@ -1453,7 +1453,7 @@ def ref_se(f, t0, t1, words, want_emb, nik, y, units):
         except Exception as e: print("the hazzan's line for the sung ear not kept:", str(e)[:120], flush=True)
     return F
 # somebody who is only practicing says "Hashem" for the Name. Tried on 30 lines that hold it (§64): sung "Adonai", the line fits worse the other way, by 10 nats
-# or more on 27 of 30; with the word "hashem" of another singer in its place it fits better by 6 to 29, and the word stands at -3 a unit or better on 27 of 30; with
+# or more on 28 of 30; with the word "hashem" of another singer in its place it fits better by 6 to 29, and the word stands at -3 a unit or better on 27 of 30; with
 # the Name cut out the shorter word fits better too, but it does not stand there (-3.6 to -11): then the line is asked as it is written, and the word is missing
 HASHEM_NATS = 3.0; HASHEM_LR = -3.2
 def sung_facts(h, W, ref, t0, t1, want_emb, pid):

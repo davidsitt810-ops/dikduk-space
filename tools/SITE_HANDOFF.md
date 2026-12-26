@@ -245,6 +245,21 @@ ears, each asked: do the words of THIS line fit this clip better than the words 
   after it.
 - This replaces the short list under v6.3 below (those 32 pizmonim were the first look).
 
+## v6.8 (Dec 26; not merged yet) — an ear taught on singing
+
+- **What a visitor notices** on a pizmon line: far fewer words "couldn't hear", and a word that was left out, or another word sung
+  in its place, is told two to two and a half times as often. Somebody who is only practicing and says "Hashem" for the Name is heard as he
+  sang. The words and the look of the page do not change.
+- **`embed.js` changes by one rule** (which takes it calls "couldn't make out", and that a word the server is sure of never turns red
+  beside a left-out one): a copy on the site needs copying again; loaded from jsDelivr `@main` it updates by itself once merged. No
+  new string; `Dikduk.version` says `6.8`. The rest is in the server.
+- **It leans on two things the site already does.** A check must carry the pizmon's id (`pid`: `embed.js` sends it), and `nikud.json` must
+  stay beside `lyrics.json`, line for line: the new ear is asked for the line's letters and vowels, and reads them there (once an hour).
+  A line that has no pointed copy, or one whose letters differ, is checked as before — nothing breaks, and nothing is gained.
+- For a page of your own: `result.se` = `{ear, lr, need, line, lrh, needh, lineh, name}`, or `result.se_off` with the reason. `lr` a word: near 0,
+  nothing explains its place in the sound better than the word does; under −2 or so, something else does, or nothing was sung there.
+  `result.take.words[].lheard` = 1: this ear hears the line in the take. Go by `said` and `gone`, as before: they already hold all of this.
+
 ## v6.7 (Dec 25; not merged yet) — where the singing really begins
 
 - **`embed.js` changes** (a copy on the site needs copying again; loaded from jsDelivr `@main` it updates by itself once
