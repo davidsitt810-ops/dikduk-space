@@ -209,11 +209,13 @@ const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;',
 const he=w=>`<span class="he" lang="he">${esc(w)}</span>`;
 const err=t=>{$('#err').textContent=t||'';if(t)$('#err').scrollIntoView({behavior:'smooth',block:'nearest'});};
 let SRV=null,HT=null;const DOWN='The server did not answer. It may be waking up: this page keeps trying.';
-async function health(){const el=$('#srv');clearTimeout(HT);if(!API){el.className='pill bad';el.textContent='No server address';return;}
- el.className='pill wait';el.textContent='Waking the server…';
- try{const r=await fetch(url('/health'),{cache:'no-store'});const j=await r.json();SRV=j;await loadLyrics();if(!LY)throw new Error('no words yet');el.className='pill ok';el.textContent='Ready';if($('#err').textContent===DOWN)err('');kindHint();if(!P&&!WANT)fromUrl();
-  if(!P&&LY._fallback&&/[?&]pz=/.test(location.search)){const was=$('#pid').value;HT=setTimeout(()=>{if(!P&&$('#pid').value===was)health();},30000);}}   /* a link to a pizmon's line, and the server has only its own Tehillim so far: it asks the site every 30 s, so ask it again then (not once the visitor types something else) */
- catch(e){el.className='pill bad';el.textContent='Server not reachable';if($('#err').textContent!==DOWN)err(DOWN);HT=setTimeout(health,8000);}}
+/* a link opens its text by itself only while nobody has begun something else: the tab as it was, and the box empty or with the link's own number in it */
+const LINK=(()=>{const q=new URLSearchParams(location.search),t=q.get('th'),z=q.get('pz');return t?'th'+t.replace(/\D/g,''):'pz'+(z||'').replace(/[^\dA-Za-z.]|\.(?!\d)/g,'');})();
+async function health(quiet){const el=$('#srv');clearTimeout(HT);if(!API){el.className='pill bad';el.textContent='No server address';return;}
+ if(quiet!==true){el.className='pill wait';el.textContent='Waking the server…';}   /* quiet: the question every 30 s (below); the server is there, only not all of its words */
+ try{const r=await fetch(url('/health'),{cache:'no-store'});const j=await r.json();SRV=j;await loadLyrics();if(!LY)throw new Error('no words yet');el.className='pill ok';el.textContent='Ready';if($('#err').textContent===DOWN)err('');kindHint();if(!P&&!WANT&&['pz',LINK].includes(KIND+$('#pid').value.trim()))fromUrl();
+  if(!P&&LY._fallback&&/[?&]pz=/.test(location.search)){const was=$('#pid').value;HT=setTimeout(()=>{if(!P&&$('#pid').value===was)health(true);},30000);}}   /* a link to a pizmon's line, and the server has only its own Tehillim so far: it asks the site every 30 s, so ask it again then (not once the visitor types something else) */
+ catch(e){el.className='pill bad';el.textContent='Server not reachable';if(!P&&$('#err').textContent!==DOWN)err(DOWN);HT=setTimeout(health,8000);}}   /* !P: with a text open the pill says it; the message pulled the page up, away from Stop */
 /* a link can open the page on a text, and on a line: /try?pz=200&line=3 (pizmon 200, line 3), /try?th=23&line=1
    (Tehillim 23:1), &rec=<file> picks the hazzan recording — this is how the site sends a visitor to one line */
 function fromUrl(){const q=new URLSearchParams(location.search);const pz=q.get('pz'),th=q.get('th'),any=q.get('q');
@@ -250,8 +252,8 @@ const NIK=/[֑-ׇ]/g,FIN={'ך':'כ','ם':'מ','ן':'נ','ף':'פ','ץ':'צ'};
 const heL=w=>String(w||'').replace(NIK,'').replace(/[ךםןףץ]/g,c=>FIN[c]).replace(/[^א-ת]/g,'');
 const heWords=t=>String(t||'').replace(/[־\-]/g,' ').split(/[\s,.;:!?"'״׳()\[\]{}|/\\]+/).filter(w=>heL(w));
 /* one download for all who wait for it: on a slow line every tap on Open began another one, and when the last of them ended the text was opened anew, over the
-   recording that was running. One that is silent for 10 s is doubled; whichever ends first counts */
-const once=get=>{let p=null,done,t=0;return()=>{p=p||new Promise(r=>{done=r;});const q=p;if(Date.now()-t>10000){t=Date.now();get().catch(()=>{}).then(()=>{if(p===q){p=null;t=0;done();}});}return q;};};
+   recording that was running. One that is silent for 10 s is doubled, and another server is asked at once; whichever ends first counts, but not a server given up that fails */
+const once=get=>{let p=null,done,t=0,a;return()=>{p=p||new Promise(r=>{done=r;});const q=p;if(API!==a||Date.now()-t>10000){const b=a=API;t=Date.now();get().then(()=>true,()=>false).then(ok=>{if(p===q&&(ok||b===a)){p=null;t=0;done();}});}return q;};};
 const getLyrics=once(async()=>{const r=await fetch(url('/lyrics')),j=await r.json();if(!r.ok||!j.s)throw new Error('no words');if(!LY||LY._fallback)LY=j;});
 async function loadLyrics(){if(!LY||LY._fallback)await getLyrics();}   /* _fallback: the server has only its own Tehillim so far, so ask again */
 /* phrase times for 319's hazzan (md cd08 15.mp3), hand-checked on the site; other recordings use the sync events */
@@ -288,13 +290,14 @@ function openP(pid){WANT=null;P=null;const s=LY&&LY.s[String(pid)];if(!s){err(!L
  $('#lines').querySelectorAll('.ln').forEach(b=>b.onclick=()=>pickLine(L[+b.dataset.k]));
  $('#lines').querySelectorAll('[data-hear]').forEach(b=>b.onclick=()=>{const l=L[+b.dataset.hear];playHim(l.t0,l.t1);});
  openStep('s2');$('#s2').scrollIntoView({behavior:'smooth',block:'start'});}
-$('#go').onclick=async()=>{const v=$('#pid').value.trim(),kind=KIND;$('#hits').innerHTML='';if(!v)return;REC=null;const w=WANT=kind+v;
+$('#go').onclick=async()=>{const v=$('#pid').value.trim(),kind=KIND;$('#hits').innerHTML='';if(!v)return;err('');REC=null;const w=WANT=kind+v;
  if(kind==='any'){openAny(v);return;}
- await loadLyrics();if(WANT!==w)return;if(!LY){err('The words have not loaded yet — wait a moment and tap Open again.');return;}
+ if(!LY||LY._fallback)$('#hits').innerHTML='<span class="spin"></span>';   /* the words are still on their way (1.1 MB): Open looked dead */
+ await loadLyrics();if(WANT&&WANT!==w)return;$('#hits').innerHTML='';if(WANT!==w)return;if(!LY){WANT=null;err('The words have not loaded yet — wait a moment and tap Open again.');return;}
  if(/^t\s*\d+$/i.test(v)){openP('t'+v.replace(/\D/g,''));return;}
  if(/^\d+$/.test(v)||(kind==='pz'&&/^\d+\.\d+$/.test(v))){openP(kind==='th'?'t'+v:v);return;}   /* five pizmonim have a dot in their number (34.9) */
  const pas=kind==='th'&&/^(\d+)\s*[:.]\s*(\d+)$/.exec(v);if(pas){openP('t'+pas[1]);if(!P)return;const b=$('#lines').querySelector(`.ln[data-k="${pas[2]-1}"]`);if(b)b.click();else err('Perek '+pas[1]+' has '+P.s.l.length+' pesukim.');return;}
- if(kind==='pz'&&LY._fallback){err('The words have not loaded yet — wait a moment and tap Open again.');return;}   /* only the server's own Tehillim so far */
+ if(kind==='pz'&&LY._fallback){WANT=null;err('The words have not loaded yet — wait a moment and tap Open again.');return;}   /* only the server's own Tehillim so far */
  const Q=heWords(v.replace(/ה['’׳](?![א-ת])/g,'יי')).map(w=>heL(w).replace('יהוה','יי'));if(!Q.length){err(kind==='th'?'Type a perek, e.g. 23, a pasuk, e.g. 23:4, or a few Hebrew words.':'Type a number, or a few Hebrew words.');return;}
  const hits=[];for(const id in LY.s){if(isTh(id)!==(kind==='th'))continue;const T=heWords(LY.s[id].l.join(' ')).map(heL);let h=0;for(const w of Q)if(T.some(t=>t===w||(w.length>=3&&t.includes(w))))h++;if(h===Q.length)hits.push(id);if(hits.length>12)break;}
  $('#hits').innerHTML=hits.map(id=>`<button class="btn" data-id="${id}" type="button">${isTh(id)?'Tehillim '+id.slice(1):id} · ${he(LY.s[id].l[0].split(' ').slice(0,4).join(' '))}</button>`).join('')||'<span class="hint" style="margin:0">No '+(kind==='th'?'perek':'pizmon')+' with those words.</span>';
@@ -325,11 +328,12 @@ const kq=h=>{try{const d=new DOMParser().parseFromString('<body>'+String(h==null
  return d.body.innerHTML;}catch(e){return String(h==null?'':h);}};
 async function openAny(v){const w=WANT='any'+v;err('');P=null;REC=null;let title=null,verses=null,whole=null,down=false;
  let pasted=hasNik(v)||heWords(v).filter(w=>!/^(פרק|פסוק)/.test(w)).length>4||/[\n׃]/.test(v);
- if(!pasted){try{const r=await fetch('https://www.sefaria.org/api/texts/'+encodeURIComponent(v)+'?vhe=Miqra_according_to_the_Masorah&context=0&commentary=0');const d=await r.json();
+ if(!pasted){$('#hits').innerHTML='<span class="hint" style="margin:0">Asking Sefaria for the pasuk…</span>';const ab=new AbortController(),late=setTimeout(()=>ab.abort(),20000);   /* while Sefaria was silent, so was the page */
+  try{const r=await fetch('https://www.sefaria.org/api/texts/'+encodeURIComponent(v)+'?vhe=Miqra_according_to_the_Masorah&context=0&commentary=0',{signal:ab.signal});const d=await r.json();
    /* Hebrew words that only begin with a book's name (יונה מצאה בו מנוח) are a line, not a name: after the name only numbers may come */
    const nm=(d.heTitleVariants||[]).map(plainOf).filter(t=>t&&plainOf(v).startsWith(t)).sort((a,b)=>b.length-a.length)[0],own=nm&&heWords(plainOf(v).slice(nm.length)).some(w=>w.length>3&&!/^(פרק|פסוק)/.test(w));
    if(!d.error&&!own){const flat=a=>Array.isArray(a)?a.flatMap(flat):[a];verses=flat(d.he).map(kq).map(clean).filter(x=>plainOf(x));title=v+(d.heRef?' · '+d.heRef:'');const a=d.sections,z=d.toSections;whole=Array.isArray(a)&&Array.isArray(z)&&a.length===z.length&&a.length<=2&&a[0]===z[0]&&d.textDepth===2&&typeof d.sectionRef==='string'?{ref:d.sectionRef,a:a.length===2?+a[1]||1:1}:null;}}catch(e){down=true;}
-  if(WANT!==w)return;
+  clearTimeout(late);if(WANT!==w)return;$('#hits').innerHTML='';
   if(!verses||!verses.length){if(!heWords(v).length){err(down?'Sefaria, where the pasuk comes from, did not answer. Try again in a minute, or paste the line itself.':'Could not find that pasuk. Try it like this: Bereshit 1:1, or Tehillim 23.');return;}}}
  if(!verses||!verses.length){verses=v.split(/\n+|׃/).map(clean).filter(x=>plainOf(x));title='Your line'+(verses.length>1?'s':'');whole=null;pasted=true;}
  if(!verses.length){err('There are no Hebrew words in that. Type a pasuk by name, or paste a line.');return;}
@@ -388,7 +392,7 @@ $('#recBtn').onclick=async()=>{if(MR&&MR.state==='recording'){MR.stop();return;}
   const mr=new MediaRecorder(st,mt?{mimeType:mt}:undefined),ch=[];MR=mr;mr.ondataavailable=e=>{if(e.data.size)ch.push(e.data);};
   mr.onstop=()=>{BUSY=false;st.getTracks().forEach(t=>t.stop());clearInterval(TK);$('#recBtn').textContent='● Record';$('#hearLine').disabled=!LINE||LINE.t0==null;if(k===RK)setTake(new Blob(ch,{type:mr.mimeType||'audio/mp4'}),'rec',(Date.now()-T0)/1000);};
   hush();mr.start(250);T0=Date.now();$('#hearLine').disabled=true;$('#takeRow').hidden=true;$('#recBtn').textContent='■ Stop · 0.0 s';$('#recNote').textContent='Recording… tap Stop when you are done.';
-  TK=setInterval(()=>{$('#recBtn').textContent='■ Stop · '+((Date.now()-T0)/1000).toFixed(1)+' s';if(Date.now()-T0>39500&&mr.state==='recording')mr.stop();},200);}
+  TK=setInterval(()=>{relabel($('#recBtn'),'■ Stop · '+((Date.now()-T0)/1000).toFixed(1)+' s');if(Date.now()-T0>39500&&mr.state==='recording')mr.stop();},200);}
  catch(e){BUSY=false;if(st)st.getTracks().forEach(t=>t.stop());err(e.name==='NotAllowedError'?'The microphone is blocked for this page. Allow it in the browser’s settings, or record with Voice Memos and upload the file here.':'The microphone could not be used: '+e.message);}};
 $('#file').onchange=e=>{const f=e.target.files[0];if(f){stopRec();setTake(f,f.name,null);}e.target.value='';};
 function resetTake(){TAKE=null;$('#takeRow').hidden=true;$('#recNote').textContent=NOTE;if(canRec)$('#recBtn').hidden=false;}
@@ -403,6 +407,9 @@ function playYou(t0,t1){if(!TAKE_URL)return;hush();part(you(),t0||0,t1);}
 function playBoth(t0,t1,y0,y1){if(!TAKE_URL){playHim(t0,t1);return;}hush();const y=you();y.play().catch(()=>{});y.pause();part(him(),Math.max(0,t0),t1,()=>part(y,y0,y1));}
 $('#playTake').onclick=()=>playYou(0,null);
 /* ---------- the check: queued on the server and polled, so a long first check cannot time out ---------- */
+/* a label that changes under a finger or a pointer: in place, because Safari sends no click when the piece of text under it is a new one (with a mouse, Stop often did
+   nothing). Chrome's page translation wraps it in <font>: then as usual */
+const relabel=(el,t)=>{const n=el.firstChild;if(n&&n.nodeType===3)n.data=t;else el.textContent=t;};
 function busyText(t){$('#busy').innerHTML='<span class="spin"></span><span>'+esc(t)+'…</span>';}
 /* what went wrong, in the singer's words; the raw text goes to the console */
 function plainErr(e){const m=String(e&&e.message||e);console.warn('check:',m);
@@ -431,7 +438,7 @@ $('#check').onclick=async()=>{if(!TAKE||!LINE)return;const take=TAKE,mine=()=>TA
   let j=await r.json();if(!r.ok||j.err)throw new Error(j.err||('server said '+r.status));
   if(j.job)j=await waitJob(j.job,mine);   /* an older server answers with the result itself */
   if(!mine())return;   /* not this take any more (Change, another line or file, Record again): its answer is not shown */
-  if(!j.take.words.some(t=>t.n))throw new Error('too short');   /* a slip of a recording, shorter than the line has letters: no word was judged, and it was praised */
+  if(!j.take.words.some(t=>t.n)&&(j.take.dur||0)*50<=j.words.join('').length)throw new Error('too short');   /* a slip of a recording, shorter than the line has letters (the server steps 20 ms at a time): no word was judged, and it was praised. A typed line can be all words without a letter it counts (יה הוא): that take is long enough, and is shown */
   RESULT=j;render(j);meShow(j.student||null);}
  catch(e){if(!mine())return;err('The check did not go through: '+plainErr(e));}
  $('#busy').hidden=true;$('#check').disabled=false;};
@@ -530,7 +537,8 @@ function render(j){const W=j.words,TW=j.take.words,RW=j.ref?j.ref.words:null,F=(
  if(!CLEAN)TW.forEach(t=>(t.throat||[]).forEach(th=>{if(th.v==='plain'){th.raw='plain';th.v='unsure';}}));
  /* (v6.1) "missing" is the word of a server that rates its words (a hole in a line that is otherwise heard). A server before v6.1 sends no numbers: its red keeps the wording of its own evidence, "not heard" */
  const RATED=TW.some(t=>t.said!=null);
- const LABEL={ok:'✓',unsure:'couldn’t hear',off:RATED?'missing':'not heard','':'too short to check'};const lab=i=>why[i]==='unclear'?'not clear':why[i]==='swapped'?'out of order':LABEL[marks[i]];   /* (v6.1) two swapped words were said: not "missing" */
+ const VOW=NIK&&(VCLEAN||!!j.vowels_trust)&&!noSpeech&&!cantHear&&!lineWrong,vowOnly=i=>VOW&&!marks[i]&&(TW[i].vow||[]).length>0;   /* the vowels of this take were checked, or some of them: also in הוא, which has no letter to hold on to. Not where no vowel was heard in it: that word may have been left out */
+ const LABEL={ok:'✓',unsure:'couldn’t hear',off:RATED?'missing':'not heard','':'too short to check'};const lab=i=>vowOnly(i)?'only its vowels checked':why[i]==='unclear'?'not clear':why[i]==='swapped'?'out of order':LABEL[marks[i]];   /* (v6.1) two swapped words were said: not "missing" */
  /* the words: colour = was the word there; the ע/ח inside each word coloured by its own verdict */
  $('#res').innerHTML=W.map((w,i)=>{const t=TW[i];let n=0;const ths=(t.throat||[]);
   const cls=c=>{const th=ths[n++];if(!th||M0[i]==='off'||cantHear||noSpeech||lineWrong)return '';if(th.v==='plain'){const r=RW&&RW[i]&&(RW[i].throat||[]).find(x=>x.k===th.k);if(r&&r.v==='plain')return '';}if(thF(th,hzOf(i,th)))return 'bad';return VCLS[th.v]||'';};
@@ -564,15 +572,17 @@ function render(j){const W=j.words,TW=j.take.words,RW=j.ref?j.ref.words:null,F=(
  /* another line of the same text: it fits the sound better than this one and as well as any text could, and is itself heard. It names the line and changes no mark
     (on 776 right takes it never spoke; whoever sang the wrong line was told to come closer to the phone, and whoever sang a line's twin was praised) */
  const RV=j.take.rival,other=!noSpeech&&RV&&RV.line&&j.take.gap!=null&&RV.gain>=.03&&j.take.gap-RV.gain<=.05&&RV.head>=.3?RV.line.split(' ').slice(0,7).join(' ')+(RV.line.split(' ').length>7?' …':''):'';
- const came=marks.filter(m=>m==='ok').length+' of '+W.length+' words came through',sh=W.filter((w,i)=>!marks[i]),short=sh.length?' Too short for me to check: '+sh.map(he).join(', ')+'.':'';
+ const okN=marks.filter(m=>m==='ok').length,came=okN+' of '+W.length+' words came through',tooSh=(f,t)=>{const l=W.filter((w,i)=>!marks[i]&&f(i));return l.length?' Too short for me to check'+t+': '+l.map(he).join(', ')+'.':'';},short=tooSh(i=>!vowOnly(i),'')+tooSh(vowOnly,', except the vowels');
+ /* a throat letter it is not sure of where the hazzan's is clearly from the throat: the rows below say so, so the headline does not say "as the hazzan sings it" */
+ const thOpen=TW.some((t,i)=>(t.throat||[]).some(th=>th.v==='unsure'&&(hzOf(i,th)||{}).v==='throat'));
  if(noSpeech){say.className='say warn';say.textContent='I did not hear any singing in this recording. Check that the microphone picked you up (hold the phone closer), then record again.';}
  else if(lineWrong){say.className='say bad';say.textContent='This does not sound like this line.'+(other?'':' Check that you picked the right line, then try again.');}
  else if(cantHear){say.className='say warn';say.textContent='I could not make out the words of this line in the recording.'+(other?'':' Check that it is the right line, then try again a little closer to the phone, without music in the background.');}
  else if(strictUnclear){say.className='say warn';say.textContent='This take is not clear enough for a strict check. Record again in a quiet room, phone close to your mouth — or turn the strict check off.';}
- else if(!lines.length&&!uns){say.className=other?'say warn':'say ok';say.innerHTML=(F&&VCLEAN&&!other&&!j.vowels_off&&!(j.vowel_hint&&j.vowel_hint.hint)?'Every word came through as the hazzan sings it.':'Every word came through.')+short;}   /* not "as the hazzan sings it" where his vowels were not compared, or only partly, above a hint that says otherwise, or when it sounds like another line */
+ else if(!lines.length&&!uns){say.className=other?'say warn':okN?'say ok':'say dim';say.innerHTML=(!okN?'':F&&VCLEAN&&!thOpen&&!other&&!j.vowels_off&&!(j.vowel_hint&&j.vowel_hint.hint)?'Every word came through as the hazzan sings it.':'Every word came through.')+short;}   /* not "as the hazzan sings it" where his vowels were not compared, or only partly, above a hint that says otherwise, or when it sounds like another line */
  else if(off){const ow=W.filter((w,i)=>marks[i]==='off'),mw=W.filter((w,i)=>marks[i]==='off'&&why[i]!=='swapped'),sw=W.filter((w,i)=>why[i]==='swapped'),uw=W.filter((w,i)=>marks[i]==='unsure');say.className='say bad';
   say.innerHTML=came+(SON?' clearly. Not clearly right: '+ow.map(he).join(', '):(mw.length?(RATED?'. Missing: ':'. Not heard: ')+mw.map(he).join(', '):'')+(sw.length?'. Out of order: '+sw.map(he).join(', '):''))+(uw.length?'. I couldn’t hear clearly: '+uw.map(he).join(', '):'')+'.'+short;}
- else if(lines.length){const uw=W.filter((w,i)=>marks[i]==='unsure');say.className='say warn';say.innerHTML=(uw.length?came+', with a few things to hear. I couldn’t hear '+uw.map(he).join(', ')+' clearly.':'The words are there, with a few things to hear.')+short;}   /* "the words are there" only when no word is grey */
+ else if(lines.length){const uw=W.filter((w,i)=>marks[i]==='unsure');say.className='say warn';say.innerHTML=(uw.length?came+', with a few things to hear. I couldn’t hear '+uw.map(he).join(', ')+' clearly.':okN?'The words are there, with a few things to hear.':'')+short;}   /* "the words are there" only when no word is grey */
  else{const uw=W.filter((w,i)=>marks[i]==='unsure');say.className='say dim';say.innerHTML=came+'. I couldn’t hear '+uw.map(he).join(', ')+' clearly'+(2*uns>W.length?': try again with the phone closer to your mouth.':'.')+short;}   /* (v6.1) nothing to fix that the checker knows of: the words it could not hear are its own trouble, said plainly and not as a fault */
  if(!F&&j.ref_err&&!/Tehillim/.test(j.ref_err)&&!noSpeech&&!cantHear&&!lineWrong&&!strictUnclear)say.append(' (The hazzan’s recording could not be used, so you were not compared with him.)');
  if(j.ref_doubt&&!noSpeech&&!cantHear&&!lineWrong&&!strictUnclear)say.append(' (I could not hear this line in the hazzan’s recording, so you were not compared with him.)');   /* the server set his clip aside */
@@ -612,7 +622,7 @@ function render(j){const W=j.words,TW=j.take.words,RW=j.ref?j.ref.words:null,F=(
  const trust=d=>d.p!=null&&NIK?` <span class="ears hint" style="margin:0">· trust ${Math.round(100*d.p)}%</span>`:'';
  const vrow=(x,held)=>`<div class="tr"${held?' style="opacity:.6"':''}><div class="hd"><span class="lt">${esc(heL(x.w)[x.d.k]||'')}</span><span>in ${he(x.w)}</span>${trust(x.d)}</div><div><span class="k">you</span><span class="v ${held?'':'warn'}">${esc(VN[x.d.you]||x.d.you)}</span></div><div><span class="k">${esc(x.label)}</span><span class="v">${esc(VN[x.d.ref]||x.d.ref)}</span></div></div>`;
  if(j.vowel_names){$('#vw').innerHTML=(vrows.length?vrows.map(x=>vrow(x,false)).join('')
-   :'<p class="hint" style="margin:0">'+(j.vowels==null&&j.vowels_nikud==null?(j.vowels_off?'The vowels are not checked on a sung line (they cannot be trusted yet).':'The vowels were not checked: there was no hazzan and no nikud to hold them against.'):(VCLEAN&&!cantHear&&!noSpeech&&!lineWrong)?'No clear vowel differences from the hazzan'+(j.vowels_nikud?' or the nikud':'')+'.':VPART?'This take was not clear enough for a full vowel check; no vowel difference stood out.':'The vowels were not checked on this take: it was not clear enough for them.')+'</p>')
+   :'<p class="hint" style="margin:0">'+(j.vowels==null&&j.vowels_nikud==null?(j.vowels_off?'The vowels are not checked on a sung line (they cannot be trusted yet).':'The vowels were not checked: there was no hazzan and no nikud to hold them against.'):(VCLEAN&&!cantHear&&!noSpeech&&!lineWrong)?'No clear vowel differences from '+[j.vowels&&'the hazzan',j.vowels_nikud&&'the nikud'].filter(Boolean).join(' or ')+'.':VPART?'This take was not clear enough for a full vowel check; no vowel difference stood out.':'The vowels were not checked on this take: it was not clear enough for them.')+'</p>')
    +(vheld.length?`<p class="hint" id="vheld" style="margin:10px 0 4px">Heard, but not sure enough to show (${vheld.length}):</p>`+vheld.map(x=>vrow(x,true)).join(''):'');$('#vwP').hidden=false;}else $('#vwP').hidden=true;
  /* shva na / nah (v4.9 servers): every sheva of a pointed line — the rule, what was heard in you and in the hazzan */
  const SVH=j.shva_heard||null,SVR=(j.ref&&j.ref.shva)||{};

@@ -84,6 +84,9 @@ h1{font:700 24px/1.15 var(--ui);margin:0}
 </div>
 <script>
 const $=s=>document.querySelector(s);
+/* a label that changes under a finger or a pointer: in place, because Safari sends no click when the piece of text under it is a new one. Chrome's page translation
+   wraps it in <font>: then as usual */
+const relabel=(el,t)=>{const n=el.firstChild;if(n&&n.nodeType===3)n.data=t;else el.textContent=t;};
 const API=location.origin;const url=p=>API+p;
 const RAW='https://raw.githubusercontent.com/davidsitt810-ops/dikduk-space/main/static/';
 const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
@@ -112,8 +115,10 @@ function showEx(){const ex=examples();$('#tip').textContent=tipFor();if(!ex.leng
  EX=EX%ex.length;const e=ex[EX];const k=e.k||0;$('#exw').innerHTML=marked(e.pointed||e.w,k)+`<small>Rabbi Alouf, Tehillim ${e.per}:${e.ps+1}</small>`;$('#hear').disabled=false;$('#next').hidden=ex.length<2;
  $('#you').textContent=k>0?`He says the ${CUR.c} inside this word. You: say just the letter with its vowel (${CUR.c}ֶ), not the whole word — the machine judges the first sound it hears.`:'You: say his word, or just the letter with its vowel. The machine judges the first sound it hears.';
  if(HIS)HIS.pause();const a=HIS=new Audio(url('/letters/audio/'+e.audio));a.onerror=()=>{if(HIS===a)HIS=new Audio(RAW+'letters/'+e.audio);};}   /* a: one that fails late must not put its word under the next letter */
-$('#next').onclick=()=>{EX++;showEx();};
-$('#hear').onclick=()=>{if(HIS&&!(MR&&MR.state==='recording')){hush();HIS.currentTime=0;HIS.play().catch(()=>{});}};
+$('#next').onclick=()=>{EX++;showEx();if($('#err').textContent===NOHIM)$('#err').textContent='';};
+/* one that failed to load never plays again, so a new one, and a word about it: "Hear him" stayed silent for good, also when the line was back */
+const NOHIM='His recording did not load. Check the connection, then tap again.';
+$('#hear').onclick=()=>{if(HIS&&!(MR&&MR.state==='recording')){if(HIS.error)showEx();hush();if($('#err').textContent===NOHIM)$('#err').textContent='';HIS.currentTime=0;HIS.play().catch(e=>{if(e.name==='NotSupportedError'){$('#err').textContent=NOHIM;$('#err').scrollIntoView({behavior:'smooth',block:'nearest'});}});}};
 $('#his').onclick=()=>$('#hear').onclick();
 /* another letter (or another vowel of it): a take still being recorded or judged was for the one before, so it is dropped */
 function reset(){stopRec();$('#busy').hidden=true;$('#rec').disabled=false;$('#out').hidden=true;$('#err').textContent='';$('#rec').hidden=false;$('#note').textContent='Tap, then say it right away. The recording stops by itself.';}
@@ -130,7 +135,7 @@ $('#rec').onclick=async()=>{if(MR&&MR.state==='recording'){MR.stop();return;}if(
   const mr=new MediaRecorder(st,mt?{mimeType:mt}:undefined),ch=[];MR=mr;mr.ondataavailable=e=>{if(e.data.size)ch.push(e.data);};
   mr.onstop=()=>{BUSY=false;st.getTracks().forEach(t=>t.stop());clearInterval(TK);$('#rec').textContent='● Say it';if(k===RK)send(new Blob(ch,{type:mr.mimeType||'audio/mp4'}),k);};
   hush();mr.start(100);T0=Date.now();$('#out').hidden=true;$('#err').textContent='';$('#rec').textContent='● 2.5';$('#note').textContent='Say it now…';
-  TK=setInterval(()=>{const left=Math.max(0,2.5-(Date.now()-T0)/1000);$('#rec').textContent='● '+left.toFixed(1);if(left<=0&&mr.state==='recording')mr.stop();},100);}
+  TK=setInterval(()=>{const left=Math.max(0,2.5-(Date.now()-T0)/1000);relabel($('#rec'),'● '+left.toFixed(1));if(left<=0&&mr.state==='recording')mr.stop();},100);}
  catch(e){BUSY=false;if(st)st.getTracks().forEach(t=>t.stop());$('#err').textContent='The microphone could not be used: '+e.message;}};
 /* what went wrong, in plain words: a cut line, or a tunnel's page instead of an answer */
 const plainNet=e=>e.name==='SyntaxError'||/failed to fetch|load failed|networkerror|network connection|appears to be offline/i.test(e.message)?'the server did not answer':e.message;
