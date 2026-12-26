@@ -4131,6 +4131,9 @@ none in 642 words, 62%; with much noise: none in 602, 54%. Together 2,518 right 
 **On the site's page.** `embed.js` asks for the hint on a sung line with a hazzan when the person has the vowel notes on, and shows it as the lab page does: one soft line under the notes, on a word that is ticked, with a button
 that plays the word (`data-hint="0"`: never). It is a hint and not a mark, and it is not in the score. Whether it goes on is David's to say: v6.8 without it, v6.9 with it.
 
+**The new pages before the server that runs today** (6.52, on the Mac and the Space, until they are updated): a merge changes the Space's pages at once and its server only at a rebuild, so 50 real answers of 6.52 (as recorded and through the
+telephone) were put before both pages in a browser, beside the pages of its own time: the same marks and the same sentence in 50 of 50, on the lab page and in the embed, no error; it is asked for the hint and does not mind.
+
 ## 66. A whole recording laid over its words, with nobody tapping (Dec 26, afternoon)
 
 **Where it came from.** §63 found that the site's line times are taps and come late, and that some are plain wrong. The question was which lines to repair. The sung ear answers a larger one: given a whole recording and
@@ -4166,6 +4169,9 @@ The site's earlier automatic timer was held against the taps by two numbers (its
 Not the same recordings, and the taps are no truth (above); but the bar that timer missed is behind us.
 
 **The words' times** inside a line: the phone model, aligning the hazzan's lines for the checker, puts a word's beginning within .1 s of the sung ear's 56% of the time, within .5 s 82%, neither early nor late in the middle. Two ears that disagree by that much on held notes: good enough to light a word, not to cut one out.
+
+**A page to look at it** (`tools/bench/sing_page/`, private to David): six of those recordings, drawn by lot among the old texts, 75 seconds of each, the words lighting up as they are sung, a switch to the site's own times, and yes / mostly / no under each.
+In two of the six the taps are plainly off (448: 7 taps for 13 lines sung; 74: 6 for 10, on the wrong lines, where the found lines come every 7.4 to 8.2 seconds, as the tune does). His answers are the first of a person's.
 
 **The tool.** `python tools/autosync.py <recording> --pid 313` (or `--text lines.txt`, any song with pointed lines) → the site's own `t` string, and for every line its words' times, what it cost, and whether to trust it.
 Nothing of the site is changed by it.
