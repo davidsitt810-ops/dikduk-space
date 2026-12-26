@@ -19,8 +19,8 @@ nothing; what is kept, and where (updated Dec 11, v6.5.2):
   is). The lab page's "Learn my voice" keeps a student's takes when he turns it on; the booth keeps its recordings.
 
 It runs on David's Mac mini at home (`https://dikduk.thepizmonim.com`, behind a Cloudflare Tunnel; the server to
-list first). The Hugging Face Space David owns (`davidsitt/pizmonim-dikduk`, PRO account, CPU) is a backup: as of
-Dec 11 it still runs v5.5 (with temporary storage) until David rebuilds it (`tools/SPACE_SETUP.md`). The site needs
+list first). The Hugging Face Space David owns (`davidsitt/pizmonim-dikduk`, PRO account, CPU) is a backup (with
+temporary storage). On Dec 26 both run v6.5.2; the Mac changes when its `update.sh` is run, the Space's server at a Factory rebuild (`tools/SPACE_SETUP.md`), its pages with GitHub's `main`. The site needs
 no server work and no keys.
 
 ## Addresses
@@ -28,7 +28,7 @@ no server work and no keys.
 | | |
 |---|---|
 | Public page (use this one) | `https://dikduk.thepizmonim.com/try` (the Mac) |
-| The backup (the Space: v5.5 until rebuilt) | `https://davidsitt-pizmonim-dikduk.hf.space/try` |
+| The backup (the Space) | `https://davidsitt-pizmonim-dikduk.hf.space/try` |
 | Open on a pizmon | `…/try?pz=200` |
 | Open on a pizmon **and a line** | `…/try?pz=200&line=3` (1-based line of the site's lyrics for that pizmon) |
 | Open on a Tehillim pasuk | `…/try?th=23&line=1` |
@@ -122,7 +122,7 @@ button goes and how it looks: yours.
 ## Appendix — the brain's API (for a site-written page; `embed.js` is the reference)
 
 Base: `https://dikduk.thepizmonim.com` (the Mac; the Space, `https://davidsitt-pizmonim-dikduk.hf.space`, is the
-backup and runs v5.5 until rebuilt). All JSON, CORS `*`. No keys.
+backup). All JSON, CORS `*`. No keys.
 
 - `GET /health` → `{ok, version, ears:{letter_head, vowel_head, whisper, tehillim_audio, tehillim_perakim:[…]}, storage,
   reviews, caps, …}`. `caps` (v6.5.2) lists what a server can do beyond v6.5.1 — test it, never `version`. On the
