@@ -25,11 +25,11 @@ def sound(path, sr=16000):
 def fetch(where):
     if os.path.exists(where): return open(where, 'rb').read()
     return urllib.request.urlopen(urllib.request.Request(where, headers={'User-Agent': 'dikduk autosync'}), timeout=60).read()
-def site_lines(pid):
-    """a pizmon's lines as the ear is asked for them: the site's pointed copy, mended (pznikud.py)"""
+def site_lines(pid, raw=False):
+    """a pizmon's lines as the ear is asked for them: the site's pointed copy, mended (pznikud.py); raw: as the site writes them"""
     P = PZ.Lines(fetch(os.environ.get('DK_NIKUD') or SITE + 'nikud.json')); n = len(P.s.get(str(pid)) or [])
     if not n: raise SystemExit(f'no pizmon {pid} in nikud.json')
-    return [P.line(pid, k) for k in range(n)]
+    return [(P.s[str(pid)][k] or '') if raw else P.line(pid, k) for k in range(n)]
 def times(ear, x, lines, lead=.1):
     """x: the recording; lines: pointed lines ('' or None: none) -> the answer above"""
     pv = [parse_verse(clean_verse(s)) if s else [] for s in lines]; U = [ear.units(p) if p else ([], []) for p in pv]; lp = LS.hear(ear, x); R = LS.track(lp, [y for y, _ in U], [w for _, w in U]); L = []; ev = []
