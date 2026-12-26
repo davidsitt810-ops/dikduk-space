@@ -4048,7 +4048,11 @@ v6.61 head on the untaught model, beside Whisper's opinion (`badwords.py`):
   spoke, because the word AFTER it is missing.
 - v6.7's nine hold the same fault, and one more word that was sung: נטה of 70 line 1 ("nete aleinu", Whisper +1.9), ticked now.
 
-So by what three ears can say, words called missing that were in the take: v6.7 two of 2,117, v6.8 one, and with the repair below none that we know of. (No person
+**Whisper, left to write what it hears** (`whisper_free.py`; it had no part in cutting the takes and was never taught on this archive), writes the same lines without the same words: "אל חביב
+גלה" (200:11); "איבן ונורא, נזרבן ובורה" (300:15, which begins at "el nora ne'ezar"); "רסל, רסל, חביב, איוחבי" (302:6); "יגרס מן, יגרס מן אגה" (302:8, garesh ben hagar, sung twice); "עמסי לי
+חייבשרים" (515:11); "איש אל עני" (602:9, esh'al aneni); "פדמה בורש המייק" (360:0, [a]dama bore shamayim); "שיר אושבחה הלב זמרה" (314:9: he sings "shir ushvaha hallel vezimra"). Only 522:8 it cannot make out at all.
+
+So by what three ears can say, words called missing that were in the take: v6.7 two of 2,117, v6.8 one, and with the repairs below none that we know of. (No person
 has listened. The takes are named.)
 
 **After the third set was seen, two repairs** — neither moves a bar of the rule; both are shown apart from the frozen numbers above.
@@ -4062,3 +4066,33 @@ has listened. The takes are named.)
    other singers sing it in the archive (7 of them) in its place, it is taken 27 times of 30, and the word is ticked 17 times and left "couldn't hear" 10 (as "Adonai" it stood under
    −3 a unit in all 30: "missing", or near it); with the Name cut out it is never taken, and the word is missing as before. The joins in these made takes are rough; nobody who really
    practices that way has been heard yet.
+3. *Half of its letters.* "Missing" is not said of a word half of whose letters the sung ear itself WROTE where the word should be (`sungear.wrote`): it was begun and cut off, or sung another
+   way, and that is "couldn't hear". On the older sets the guard costs 1 of the 147 cut words told and 5 of the 104 replaced ones; a word that is not there has on average 4 letters in 100
+   written in its place, a sung one 61. It came from a phone take of 356 line 12, whose "dukhano" ends in the middle ("dukhu").
+
+**As phones send it.** All of the above is archive sound. 200 of the third set's right takes and 165 with a word cut out were asked again as a phone in a room sends them
+(`degrade.py`: early echoes, noise 20 dB under the singing, Opus 24k), with the noise at 10 dB, and with the voice four semitones higher. There the gain is larger still, but the rule, fitted on clean sound,
+called a word or two in each set missing that was there (171 line 3 "ye'erav" in the noise). So the older sets were asked the same way (each take in one of the three), and **the rule was fitted a second
+time on both**, with the same settings and with what the ear wrote among its facts (`refit.py`, `freeze2.py`; chosen on the older sets by rules fitted without the pizmon judged: ticks on phones 80.5 → 82.7%, neighbours of a cut
+word 61.5 → 68.0%, cut words told 49.8 → 50.2%). That second fit is what ships. The third set had been seen when it was made, though nothing in it was chosen by the third set.
+
+| the third set, v6.7 → v6.8 as it ships | as recorded | a phone in a room | ... much noise | ... a higher voice |
+|---|---|---|---|---|
+| words sung right: ticked | 90.5 → **96.1%** | 80.7 → **94.4%** | 63.5 → **89.9%** | 63.5 → **87.9%** |
+| ... in a take called unusable | 1.9 → 0.8% | 6.8 → 0.4% | 22.2 → 3.1% | 21.0 → 3.5% |
+| ... called missing | 9 → 13 of 2,117 | 1 → 2 of 680 | 0 → 3 of 680 | 0 → 3 of 680 |
+| ... of those, in the take | 2 → **0** | 0 → 1 unclear (555:1) | 0 → 1 (171:3) | 0 → 2 (171:3; 356:12, half) |
+| a word cut out: told | 26.1 → **60.6%** | 9.7 → **58.8%** | 3.0 → **46.7%** | 3.6 → **49.7%** |
+| ... ticked | 3.6 → 1.8% | 0.6 → 0.0% | 0.0 → 0.6% | 0.0 → 0.6% |
+| its neighbours: ticked | 62.5 → 81.4% | 50.3 → 72.8% | 32.9 → 62.4% | 33.5 → 55.5% |
+| another word in its place: told / ticked | 22.7 → 41.8% / 6.7 → 5.5% | | | |
+| another line's words: ticked | 3.1 → 2.6% | | | |
+
+(With no hazzan for the line, as recorded: ticked 88.9 → 95.9%, called missing 8 → 6, a cut word told 24.2 → 35.2%, a replaced one 20.0 → 17.0%.) All 13 words still called missing as recorded are among those that three ears do not find in
+the take. The older sets say the same: of the 13 words of right takes that the rule calls missing there, in either sound, none is in its take (four of 42 Archives are sung just AFTER the cut, where the wider cut finds them).
+
+**The real server.** Everything here ran in the bench's half-size number format. 34 takes through `app.py` as it is (full format): 126 of 127 marks the same. A check of a 6-second take on this box's two cores: 3.5 s with v6.61, 4.0 s with v6.8; a hazzan line
+asked for the first time 8.7 s and 14.1 s (4 s of the difference is v6.7's search for where he begins). Memory: 40 MB more.
+
+**A lesson for the bench.** The exam server sat at this box's 6 GB limit and read its models from the disk over and over (1.2 TB in three hours; 16 s a take). `torch.autocast(cache_enabled=False)` and
+`MALLOC_ARENA_MAX=1` brought it to 4.2 GB and 6.5 s a take.
