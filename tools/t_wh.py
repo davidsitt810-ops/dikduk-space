@@ -122,6 +122,9 @@ check('ears: watch stops after its time when the server does not answer', st[0] 
 check('ears: the vowel hint of sung lines (v6.6) — ready, not loaded, and a server before it', EARS.hint({'sung_hint': {'on': True, 'for': 'ask', 'ears': 'abc123'}}) == 'Vowel hint (sung lines): ready, for the checks that ask for it (ears abc123)'
       and EARS.hint({'sung_hint': {'on': False, 'why': 'FileNotFoundError: sung_head.pt'}}) == 'Vowel hint (sung lines): not loaded (FileNotFoundError: sung_head.pt)' and EARS.hint({'ok': True}) is None and EARS.hint(None) is None)
 up = open(os.path.join(HERE, '..', 'mac', 'update.sh'), encoding='utf-8').read()
+check('ears: the ear taught on singing (v6.8) and the line times it made (v7.0) — ready, not loaded, off, and a server before it', EARS.singing({'ears': {'sung_ear': '0b3cc0067b6d'}, 'ear_times': {'recordings': 718, 'used': 0}}) == "Ear for singing: ready; the hazzan's line times: 718 recordings"
+      and EARS.singing({'ears': {'sung_ear': {'why': 'FileNotFoundError: sung_ear.pt'}}, 'ear_times': {'recordings': 0}}) == "Ear for singing: NOT loaded (FileNotFoundError: sung_ear.pt); the hazzan's line times: the site's own (ear_times.json was not read)"
+      and EARS.singing({'ears': {'sung_ear': {'why': 'off'}}}) == 'Ear for singing: switched off (DK_SUNG_EAR=off)' and EARS.singing({'ears': {'whisper': {}}}) is None and EARS.singing({}) is None)
 check('update.sh ends by saying whether the ear is there, and cannot fail on it', 'mac/ears.py" 90 || true' in up)
 
 print('\nALL GOOD' if not bad else f'\nFAILED: {bad}'); sys.exit(1 if bad else 0)
