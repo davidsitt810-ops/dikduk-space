@@ -4171,7 +4171,7 @@ Not the same recordings, and the taps are no truth (above); but the bar that tim
 **The words' times** inside a line: the phone model, aligning the hazzan's lines for the checker, puts a word's beginning within .1 s of the sung ear's 56% of the time, within .5 s 82%, neither early nor late in the middle. Two ears that disagree by that much on held notes: good enough to light a word, not to cut one out.
 
 **A page to look at it** (`tools/bench/sing_page/`, private to David): six of those recordings, drawn by lot among the old texts, 75 seconds of each, the words lighting up as they are sung, a switch to the site's own times, and yes / mostly / no under each.
-In two of the six the taps are plainly off (448: 7 taps for 13 lines sung; 74: 6 for 10, on the wrong lines, where the found lines come every 7.4 to 8.2 seconds, as the tune does). His answers are the first of a person's.
+In two of the six the taps are plainly off (448: 7 taps for 13 lines sung; 74: 6 for 10, two of them 6 and 11 seconds early, where the found lines come every 7.2 to 8.2 seconds, as the tune does). His answers are the first of a person's.
 
 **The tool.** `python tools/autosync.py <recording> --pid 313` (or `--text lines.txt`, any song with pointed lines) → the site's own `t` string, and for every line its words' times, what it cost, and whether to trust it.
 Nothing of the site is changed by it.
