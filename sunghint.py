@@ -35,6 +35,8 @@ VOW = 'AEIOU'; FAM = {'A': 0, 'E': 1, 'I': 1, 'O': 2, 'U': 2}; FAM_NAME = ('ah',
 EARS = ('head', 'a9', 'h18', 'w6'); LAYERS = {'a9': 9, 'h18': 18, 'w6': 6}   # the ear -> its model's layer
 DUR = 0.06      # a vowel placed for less is not judged (seconds)
 BAR = float(os.environ.get('DK_HINT_BAR') or 4.0)   # the margin a hint needs (nats); fixed before the test of §59
+BAR_SUNG = float(os.environ.get('DK_HINT_BAR') or 3.0)   # (v6.9) ... with the sung ear in the head's place, whose scores are flatter: the lowest whole bar that lets no more false hints through than v6.61's (§65)
+TOLL = 0.03     # nats a frame for a sound beside the line (sungear.TOLL)
 SPAN_MAX = 150  # a vowel's frames, at most (a held note is its first three seconds)
 W_SPF = 0.02    # Whisper's frames
 
@@ -88,10 +90,11 @@ def spans_of(lp, y, V):
         out.append((a, max(a, min((nxt[0] - 1) if nxt else T - 1, a + SPAN_MAX))))
     return out
 
-def gop(lp, y, V, vi):
+def gop(lp, y, V, vi, toll=None):
     """lp (T, C) log-probs of a vowel head (torch or numpy); y the target; V its vowels; vi the five vowels' ids
        -> (len(V), 5) log-posteriors: the line scored with each vowel in each vowel's place (CTC's sum over every
-       alignment), or None when the clip is too short for the line"""
+       alignment), or None when the clip is too short for the line. toll (the sung ear, v6.9): any sound may stand before the
+       line and after it, at so many nats a frame"""
     import torch, torch.nn.functional as F
     lp = torch.as_tensor(np.asarray(lp), dtype=torch.float32) if not hasattr(lp, 'shape') or isinstance(lp, np.ndarray) else lp.float()
     T = lp.shape[0]; L = len(y)
@@ -100,6 +103,8 @@ def gop(lp, y, V, vi):
     for pos, _, _, c in V:
         for v in VOW:
             if v != c: z = list(y); z[pos] = vi[VOW.index(v)]; Y.append(z)
+    if toll is not None:   # one symbol more, that is any sound: before the line, after it, and on a frame of its own at either end
+        C = lp.shape[1]; pad = lp.new_full((1, C + 1), -30.0); pad[0, C] = 0.0; lp = torch.cat([pad, torch.cat([lp, lp.new_full((T, 1), -toll)], 1), pad]); T += 2; L += 2; Y = [[C] + z + [C] for z in Y]
     B = len(Y)
     with torch.inference_mode():
         ll = -F.ctc_loss(lp[:, None, :].expand(T, B, lp.shape[1]), torch.tensor(Y), torch.full((B,), T), torch.full((B,), L), blank=0, reduction='none', zero_infinity=False)
@@ -129,10 +134,11 @@ class Ears:
     def head_lp(self, a12):
         import torch
         with torch.inference_mode(): return torch.log_softmax(self.head(torch.from_numpy(np.asarray(a12, dtype=np.float32))[None]), -1)[0]
-    def side(self, pv, lp_ship, a9, a12, h18, w6, spf):
+    def side(self, pv, lp_ship, a9, a12, h18, w6, spf, sung=None):
         """one audio's side of the check. pv: the pointed line, parsed; lp_ship: the SHIPPED vowel head's log-probs over
            the audio (it places the vowels); a9, a12: the Arabic model's layers 9 and 12 (T, 1024); h18: the phone
            model's layer 18; w6: Whisper's layer 6 (its own 20 ms frames); spf: seconds per frame of the Arabic model
+           sung (v6.9): the sung ear's log-probs over the audio (sungear.Ear.hear): it takes the place of the sung head on a12
            -> {'P': (4 ears, V, 5) log-posteriors, 'dur': (V,) seconds each vowel is placed for, 'V': [(word, letter, class)]},
            or None when the line cannot be laid over the audio"""
         y, V = seq_of(pv, self.s2i)
@@ -141,7 +147,7 @@ class Ears:
         if T < len(y) or np.asarray(a12).shape[0] != T: return None
         sp = spans_of(lp_ship, y, V)
         if sp is None: return None
-        g = gop(self.head_lp(a12), y, V, self.vi)
+        g = gop(self.head_lp(a12), y, V, self.vi) if sung is None else gop(np.asarray(sung), y, V, self.vi, toll=TOLL)
         if g is None: return None
         a9 = np.asarray(a9); h18 = np.asarray(h18); w6 = np.asarray(w6); X = {'a9': [], 'h18': [], 'w6': []}
         for a, b in sp:

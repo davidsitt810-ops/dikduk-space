@@ -1069,7 +1069,7 @@ def hint_state():
     """for /health: the sung-vowel hint's ears, or why there are none; and the site's pointed lines as last read"""
     if HINT is None: return {'on': False, 'why': HINT_WHY}
     L = _NIK['lines']
-    return {'on': True, 'for': 'all' if HINT_MODE == 'all' else 'ask', 'ears': HINT.tag, 'bar': SG.BAR, 'taught': {k: HINT.meta.get(k) for k in ('made', 'clips', 'vowels', 'pizmonim', 'recordings')},
+    return {'on': True, 'for': 'all' if HINT_MODE == 'all' else 'ask', 'ears': HINT.tag if SEAR is None else f'{HINT.tag}+{SEAR.tag}', 'bar': SG.BAR if SEAR is None else SG.BAR_SUNG, 'taught': {k: HINT.meta.get(k) for k in ('made', 'clips', 'vowels', 'pizmonim', 'recordings')},
             'nikud': {'url': NIKUD_URL, 'lines': len(L) if L is not None else None, 'read': int(_NIK['ok']) or None, 'err': _NIK['err']}}
 
 def warm_up():
@@ -1209,7 +1209,7 @@ def lyrics():
     return _LYR['data']
 
 # ---- what this server is: the code, the heads and the models it runs, so every verdict can be traced to them
-VERSION = 6.8   # an ear taught on singing hears every line of a pizmon (sungear.py, sung_ear.pt; LAB_NOTES §64); 6.7: the hazzan's line cut where he begins it, a take cut at its edge has no "missing" word there (edges.py; §63)
+VERSION = 6.9   # the vowel hint of a sung line made with the sung ear, and shown on the site's page too (LAB_NOTES §65); 6.8: an ear taught on singing hears every line of a pizmon (sungear.py, sung_ear.pt; LAB_NOTES §64); 6.7: the hazzan's line cut where he begins it, a take cut at its edge has no "missing" word there (edges.py; §63)
 HERE_DIR = os.path.dirname(os.path.abspath(__file__))
 
 def file_sha(path, n=12):
@@ -1456,13 +1456,14 @@ def ref_se(f, t0, t1, words, want_emb, nik, y, units):
 # or more on 28 of 30; with the word "hashem" of another singer in its place it fits better by 6 to 29, and the word stands at -3 a unit or better on 27 of 30; with
 # the Name cut out the shorter word fits better too, but it does not stand there (-3.6 to -11): then the line is asked as it is written, and the word is missing
 HASHEM_NATS = 3.0; HASHEM_LR = -3.2
-def sung_facts(h, W, ref, t0, t1, want_emb, pid):
+def sung_facts(h, W, ref, t0, t1, want_emb, pid, keep=None):
     """-> {'se': the sung ear's facts of each word of the take ('lr', 'need'; 'line': the whole line's score a unit), and with a hazzan the
        same of his own line ('lrh', 'needh', 'lineh')}, or {'se_off': why there are none}"""
     p, why = pointed(pid, W)
     if p is None: return {'se_off': why}
     nik, pv = p; y, units = SEAR.units(pv)
     with LOCK: lp = SEAR.hear(h)
+    if keep is not None: keep['sung'] = lp   # (v6.9) for the vowel hint
     F = SE.facts(lp, y, units)
     if F is None: return {'se_off': 'the take is too short for the line'}
     # the Name: was it sung "Hashem"? Then those words are named in 'name', and words.rate_words goes by this ear alone for them
@@ -1488,6 +1489,8 @@ def hint_inputs(x, E, pre=None, w6=None):
     if pre is None:
         _, _, H = run_model(x); _, ar_spf, AH = arabic_lp(x)
         pre = {'flp': full_lp(AH), 'a9': AH.get(SG.LAYERS['a9']), 'a12': AH.get(FULL_LAYER), 'h18': H.get(SG.LAYERS['h18']), 'spf': ar_spf}
+        if SEAR is not None:
+            with LOCK: pre['sung'] = SEAR.hear(AH['in'])
     if w6 is None:
         k = {}; E.encode(x, keep=k); w6 = k.get(SG.LAYERS['w6'])
     return pre, w6
@@ -1501,7 +1504,7 @@ def ref_hint(E, f, t0, t1, words, want_emb, nik, pv):
     """the hazzan's side of the hint for his line under its pointed text (sunghint.Ears.side: four ears' scores for each
        vowel, and how long each is placed) — kept beside his analysis (ref_<hash>.hint_<tag>.npz, a few KB; the tag is
        the ears, the code and the pointed line). None when the pointed line cannot be laid over his clip"""
-    key = ref_key(f, t0, t1, words, want_emb, None); tag = hashlib.sha1(f"{HINT.tag}|{FILES.get('sunghint.py')}|{HINT_PAD}|{nik}".encode()).hexdigest()[:10]; p = f'{key[:-5]}.hint_{tag}.npz'
+    key = ref_key(f, t0, t1, words, want_emb, None); tag = hashlib.sha1(f"{HINT.tag}|{SEAR.tag if SEAR is not None else None}|{FILES.get('sunghint.py')}|{HINT_PAD}|{nik}".encode()).hexdigest()[:10]; p = f'{key[:-5]}.hint_{tag}.npz'
     if os.path.exists(p):
         try:
             with np.load(p) as z: return {'P': z['P'], 'dur': z['dur'], 'V': [tuple(v) for v in json.loads(str(z['V']))]} if int(z['ok']) else None
@@ -1509,7 +1512,7 @@ def ref_hint(E, f, t0, t1, words, want_emb, nik, pv):
     x = hint_seg(f, t0, t1)
     if x.shape[0] < SR * HINT_LINE_S[0]: return None
     pre, w6 = hint_inputs(x, E)
-    side = HINT.side(pv, pre['flp'], pre['a9'], pre['a12'], pre['h18'], w6, pre['spf'])
+    side = HINT.side(pv, pre['flp'], pre['a9'], pre['a12'], pre['h18'], w6, pre['spf'], pre.get('sung'))
     if os.path.exists(key) and room_ok(REF_DIR):   # as ref_like: only beside its analysis, with room to spare
         try:
             tmp = f'{p}.{os.getpid()}.part.npz'
@@ -1534,11 +1537,13 @@ def sung_hint(out, x, W, ref, t0, t1, want_emb, pid, aux, w6, sm):
     if E is None or E.size != HINT.whisper or w6 is None or not aux.get('hint') or parse_verse is None: return off('an ear is missing (Whisper ' + HINT.whisper + ')')
     p, why = pointed(pid, W)
     if p is None: return off(why)
-    nik, pv = p; h = aux['hint']; take = HINT.side(pv, h['flp'], h['a9'], h['a12'], h['h18'], w6, h['spf'])
+    nik, pv = p; h = aux['hint']; own = aux.get('sung')
+    if SEAR is not None and own is None: return off('the sung ear did not hear the take')
+    take = HINT.side(pv, h['flp'], h['a9'], h['a12'], h['h18'], w6, h['spf'], own); bar = SG.BAR if own is None else SG.BAR_SUNG
     haz = ref_hint(E, ref, t0, t1, W, want_emb, nik, pv) if take is not None else None
     if take is None or haz is None: return off('the pointed line could not be laid over the sound')
-    one, found = SG.decide(take, haz, sm['marks'])
-    vh = {'bar': SG.BAR, 'vowels': len(take['V']), 'ears': HINT.tag, 'hint': one}
+    one, found = SG.decide(take, haz, sm['marks'], bar)
+    vh = {'bar': bar, 'vowels': len(take['V']), 'ears': HINT.tag if own is None else f'{HINT.tag}+{SEAR.tag}', 'hint': one}
     if one is not None:
         # the word as the page has it and the pointed word the ears were asked for (never shown as text to read: a machine pointed it)
         vh['hint'] = {**{k: v for k, v in one.items() if k != 'over'}, 'word': str(W[one['i']]), 'pointed': pv[one['i']][0]}
@@ -1865,7 +1870,7 @@ def run_check(x, W, ref, t0, t1, emb, drill, nikud, progress=lambda s: None, alt
             out['wh_err'] = str(e)[:200]
     if SEAR is not None and not nikud and aux.get('in') is not None:
         # (v6.8) a line of a pizmon, heard by the ear that was taught on singing (sungear.py): two facts a word, for words.py
-        try: out.update(sung_facts(aux['in'], W, ref if 'ref' in out else None, t0, t1, bool(emb), pid))
+        try: out.update(sung_facts(aux['in'], W, ref if 'ref' in out else None, t0, t1, bool(emb), pid, keep=aux))
         except Exception as e: out['se_err'] = f'{type(e).__name__}: {str(e)[:200]}'
     if nikud and (FULL is not None or FT is not None):
         # a pointed line (Tehillim): the vowels expected from the nikud, word by word, each with the letter it follows.

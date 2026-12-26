@@ -8,7 +8,7 @@
    the chosen one, the others are asked once more), pz | th (pizmon id | Tehillim perek), line (1-based), rec (hazzan recording file),
    lyrics (the site's lyrics object or a URL — saves a fetch), archive (base URL of the archive mp3s), follow (true: words light up while recording, even on a slow server; false: never; default: on a fast server),
    notes ('words' | 'letters' | 'all': which notes show at first), strict (1/true/on/yes: start with the
-   strict check on — data-strict="1"; the person can switch it under the result, and their own last choice wins over this), letters (where the "practice ע ›" links
+   strict check on — data-strict="1"; the person can switch it under the result, and their own last choice wins over this), hint (v6.9; false or data-hint="0": no vowel hint on sung lines; default: one, when there is one), letters (where the "practice ע ›" links
    go: a URL — default the server's /letters page — or false for no links; data-letters), onResult(result, {pid, line, rec, strict}).
    Styling: everything is under .dk; colours and fonts are CSS variables on the container (--dk-bg, --dk-panel, --dk-line,
    --dk-fg, --dk-mute, --dk-accent, --dk-good, --dk-warn, --dk-bad, --dk-ink, --dk-he, --dk-ui); the site's own fonts are
@@ -72,6 +72,7 @@ const CSS = `
 .dk .dk-w b{font-weight:500}
 .dk .dk-w.ok{border-color:var(--good)}.dk .dk-w.unsure{border-color:var(--mute);border-style:dashed}.dk .dk-w.off{border-color:var(--bad)}.dk .dk-w.sel{box-shadow:0 0 0 3px var(--gold)}
 .dk .dk-w small{font-family:var(--ui);font-size:12px;color:var(--mute);direction:ltr;min-height:1em}
+.dk .dk-vhint{margin:12px 0 0;padding:10px 12px;border-left:3px solid var(--warn);background:rgba(127,127,127,.08);border-radius:0 8px 8px 0;font-size:15px;line-height:1.5}.dk .dk-vhint button{font:inherit;color:inherit;background:none;border:0;padding:0;text-decoration:underline;cursor:pointer}.dk .dk-vhint small{display:block;opacity:.75;margin-top:2px}
 .dk .dk-w.off small{color:var(--bad)}.dk .dk-w.unsure small{color:var(--mute)}.dk .dk-w.ok small{color:var(--good)}
 .dk .dk-notes{margin:12px 0 0;padding:0 0 0 18px;font-size:15px;line-height:1.5}.dk .dk-notes:empty{display:none}.dk .dk-notes li{margin:4px 0}.dk .dk-notes .dk-he{font-size:18px}
 .dk .dk-tr{border-top:1px solid var(--line);padding:8px 0;display:flex;flex-direction:column;gap:2px;font-size:14px}
@@ -124,6 +125,7 @@ const T = {   /* every piece of text, so a site can translate or reword (Dikduk.
  unclearVowels: 'Your vowels were not checked this time: the recording was not clear enough for that. Try again with the phone close to your mouth.',
  partVowels: 'Your vowels were only partly checked this time: the recording was not clear enough for that. Try again with the phone close to your mouth.',
  noisyPart: 'There is background noise in this recording, so your vowels were only partly checked this time. Try a quieter spot, with the phone close to your mouth.',
+ vhint: 'One vowel to listen for in {w}: the hazzan sings “{h}” there, and yours sounded more like “{y}”.', vhintPlay: 'Hear him, then you', vhintSoft: 'A hint, not a mark: listen and judge for yourself.',
  cutStart: 'The recording starts in the middle of your singing, so its beginning may be cut off. Tap Record, wait for “Sing now”, then sing.',
  cutEnd: 'The recording stops in the middle of your singing, so its end may be cut off. Finish the last word, then tap Stop.',
  cutBoth: 'The recording starts and stops in the middle of your singing, so its first and last words may be cut off. Wait for “Sing now” before you sing, and tap Stop only after the last word.',
@@ -210,6 +212,7 @@ const HTML = `
   <p class="dk-hint" data-t="tap"></p>
   <button class="dk-btn" type="button" data-r="bothLine" hidden></button>
   <ul class="dk-notes" data-r="notes"></ul>
+  <p class="dk-vhint" data-r="vhint" hidden></p>
   <div class="dk-share" data-r="share" hidden><p data-r="shareP"></p><div class="dk-row" data-r="shareRow"><button class="dk-btn gold" type="button" data-r="shareYes"></button><button class="dk-btn" type="button" data-r="shareNo"></button></div></div>
   <p class="dk-hint" data-r="hist"></p>
   <div class="dk-sub" data-r="thP" hidden><h4 style="margin-top:0" data-t="throatH"></h4><div data-r="th"></div></div>
@@ -260,6 +263,7 @@ function mount(root, opts) {
  let SRV = null, LY = null, P = null, REC = opts.rec || null, LINE = null, TAKE = null, RESULT = null, KIND = opts.th ? 'th' : 'pz', TAKE_URL = null;
  /* v5 — what to check (Tarteel's tashkeel switch): letter notes, vowel & shva notes; opts.notes = 'words' | 'letters' | 'all' */
  const ls = (k, v) => { try { if (v === undefined) return localStorage.getItem(k); if (v === null) localStorage.removeItem(k); else localStorage.setItem(k, v); } catch (e) { return null; } };
+ const HINT_ON = !(opts.hint === false || /^(0|false|off|no)$/i.test(String(opts.hint == null ? '' : opts.hint).trim()));   /* (v6.9) data-hint="0": no vowel hint on sung lines */
  const NOTES = (() => { const o = String(opts.notes || '').toLowerCase(); if (o === 'words') return {l: false, v: false}; if (o === 'letters') return {l: true, v: false}; if (o === 'all') return {l: true, v: true};
   const st = ls('dk.notes'); return st ? {l: st.includes('l'), v: st.includes('v')} : {l: true, v: true}; })();
  /* v5 — the voice card (Kriah Listener): vowel confusions the ear makes on this voice, learned once from Tehillim 23:1-2 */
@@ -362,7 +366,8 @@ function mount(root, opts) {
    misses = 0; busyText((st.stage || S.working) + ' · ' + Math.round((Date.now() - t0) / 1000) + ' s' + (st.queued ? ' · ' + st.queued + S.ahead : ''));
    if (st.state === 'done') return st.result; if (st.state === 'error') throw new Error(st.err || 'error'); if (Date.now() - t0 > 420000) throw new Error(S.tooLong); } }
  $('check').onclick = async () => { if (!TAKE || !LINE) return; busyText(S.sending); $('busy').hidden = false; $('check').disabled = true; err('');
-  try { const q = new URLSearchParams({words: LINE.text, job: 1}); if (REC && LINE.t0 != null) { q.set('ref', REC); q.set('t0', LINE.t0); q.set('t1', LINE.t1); } if (P && P.s.ln && P.s.ln[LINE.k]) q.set('nikud', P.s.ln[LINE.k]); if (P && P.id) q.set('pid', P.id); if (VC && VC.pairs && VC.pairs.length) q.set('vc', VC.pairs.join(','));
+  try { const q = new URLSearchParams({words: LINE.text, job: 1}); if (REC && LINE.t0 != null) { q.set('ref', REC); q.set('t0', LINE.t0); q.set('t1', LINE.t1); } if (P && P.s.ln && P.s.ln[LINE.k]) q.set('nikud', P.s.ln[LINE.k]); if (P && P.id) q.set('pid', P.id); if (HINT_ON && NOTES.v && q.has('ref') && q.has('pid') && !q.has('nikud')) q.set('hint', '1');   /* (v6.9) a sung line with a hazzan: ask for the one vowel hint (a server before v6.6 ignores it) */
+   if (VC && VC.pairs && VC.pairs.length) q.set('vc', VC.pairs.join(','));
    const post = () => fetch(url('/check?' + q), {method: 'POST', body: TAKE.blob, headers: {'content-type': TAKE.blob.type || 'application/octet-stream'}});
    let r; try { r = await post(); } catch (e) { if (APIS.length <= 1) throw e; SRV = await pickApi(); r = await post(); }   // the chosen server went away: ask the others once
    let j = await r.json(); if (!r.ok || j.err) throw new Error(j.err || ('server said ' + r.status));
@@ -477,6 +482,13 @@ function mount(root, opts) {
   const VLOST = !VCLEAN && !VPART && !NOISY && !noSpeech && !cantHear && !lineWrong && (j.vowels != null || j.vowels_nikud != null);
   $('vlost').hidden = !((VLOST || (VPART && !NOISY)) && NOTES.v) || strictUnclear; $('vlost').textContent = VPART ? S.partVowels : S.unclearVowels;
   $('notes').innerHTML = lines.join('');
+  /* (v6.9) the one vowel hint of a sung line (server: sunghint.py): something to listen for on a ticked word, never a mark and not in the score. The hazzan's
+     vowel is named as the page has it; the singer's by its family (within a family a sung vowel is not told apart well enough) */
+  { const VH = j.vowel_hint && j.vowel_hint.hint, el = $('vhint'), SND = {A: 'ah', E: 'eh', I: 'ee', O: 'oh', U: 'oo'}, FAM = {'ah': 'ah', 'eh-ee': 'eh / ee', 'oh-oo': 'oh / oo'};
+   const show = !!VH && HINT_ON && NOTES.v && !cantHear && !noSpeech && !lineWrong && VH.i < W.length && M0[VH.i] === 'ok' && SND[VH.page] && VH.fam && FAM[VH.fam[1]]; el.hidden = !show; el.innerHTML = '';
+   if (show) { $('vlost').hidden = true; if (NOISY) $('noisy').textContent = S.noisyWords;   /* (a vowel WAS checked) */
+    el.innerHTML = fmt(esc(S.vhint), {w: he(W[VH.i]), h: SND[VH.page], y: FAM[VH.fam[1]]}) + ' <button type="button">' + esc(S.vhintPlay) + '</button><small>' + esc(S.vhintSoft) + '</small>';
+    el.querySelector('button').onclick = () => { const b = $('res').querySelector('[data-i="' + VH.i + '"]'); if (b) b.click(); }; } }
   $('notes').querySelectorAll('.dk-x').forEach(b => b.onclick = () => { const li = b.closest('li'); HIDDEN.add(li.dataset.key); li.remove(); if (!SHARED && TAKE && keeps()) $('share').hidden = false; });
   $('askBtn').hidden = !keeps() || !$('askForm').hidden;   /* (v6.5.2) keeps(): a server before v5 has no /review or /feedback, the Space's disk is temporary */
   const SC = scoreOf(j.score_parts, marks); $('score').hidden = !SC; if (SC) $('score').textContent = fmt(S.scoreLine, {s: SC.score, sure: SC.sure});   /* none from a server before v5.1 */
@@ -574,7 +586,7 @@ function mount(root, opts) {
  health();
  return {open: id => { LY ? openP(id) : null; }, get result() { return RESULT; }};
 }
-window.Dikduk = Object.assign(window.Dikduk || {}, {mount, strings: (window.Dikduk && window.Dikduk.strings) || {}, version: '6.8'});
-function auto() { document.querySelectorAll('[data-dikduk]').forEach(el => { if (el.dataset.dkMounted) return; el.dataset.dkMounted = '1'; mount(el, {api: el.dataset.api, pz: el.dataset.pz, th: el.dataset.th, line: el.dataset.line, rec: el.dataset.rec, archive: el.dataset.archive, strict: el.dataset.strict, letters: el.dataset.letters, follow: el.dataset.follow, notes: el.dataset.notes}); }); }   // data-api may hold several servers, space-separated
+window.Dikduk = Object.assign(window.Dikduk || {}, {mount, strings: (window.Dikduk && window.Dikduk.strings) || {}, version: '6.9'});
+function auto() { document.querySelectorAll('[data-dikduk]').forEach(el => { if (el.dataset.dkMounted) return; el.dataset.dkMounted = '1'; mount(el, {api: el.dataset.api, pz: el.dataset.pz, th: el.dataset.th, line: el.dataset.line, rec: el.dataset.rec, archive: el.dataset.archive, strict: el.dataset.strict, letters: el.dataset.letters, follow: el.dataset.follow, notes: el.dataset.notes, hint: el.dataset.hint}); }); }   // data-api may hold several servers, space-separated
 if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', auto); else auto();
 })();

@@ -121,6 +121,10 @@ if torch is not None:
     need(G.shape == (3, 5) and np.allclose(np.exp(G).sum(1), 1) and G[0].argmax() == 1 and G[1].argmax() == 0 and G[2].argmax() == 0, 'five scores a vowel, summing to one; the vowel that is sung wins', np.exp(G).round(2).tolist())
     r = np.log(.55 / .40) * 4; need(abs((G[0][1] - G[0][2]) - r) < .05, 'against a sum done by hand: four frames of .55 against .40', round(float(G[0][1] - G[0][2]), 3), round(float(r), 3))
     need(SG.gop(lp3[:4], y, V, vi) is None, 'a clip shorter than its line has no score')
+    # (v6.9) the sung ear's score: any sound may stand before the line and after it
+    junk = np.log(np.full((6, lp3.shape[1]), 1e-3)); junk[np.arange(6), [S2I['O'], S2I['O'], 0, S2I['U'], S2I['U'], 0]] = np.log(.9); junk = junk - np.log(np.exp(junk).sum(1, keepdims=True))
+    wide = np.concatenate([junk, lp3, junk]); A, B, Cc = SG.gop(lp3, y, V, vi, toll=.03), SG.gop(wide, y, V, vi, toll=.03), SG.gop(wide, y, V, vi)
+    need(np.abs(np.exp(A) - np.exp(G)).max() < .02 and np.abs(np.exp(A) - np.exp(B)).max() < .02 and [int(v) for v in B.argmax(1)] == [1, 0, 0], 'with a toll, other sounds before and after the line change nothing (and none there: the same scores)', np.abs(np.exp(A) - np.exp(B)).max().round(4))
     # the two files and one audio's side, end to end, on made-up frames (the shapes the server hands over)
     import tempfile, json, torch.nn as nn
     class Head(nn.Module):   # app.LetterHead's shape, small
@@ -143,5 +147,6 @@ if torch is not None:
          "one audio's side: four ears' scores for each vowel of the line, and how long each is placed", sd and sd['P'].shape)
     need(ears.side(pv, lp3[:4], a9[:4], a12[:4], h18[:4], w6[:4], 0.02) is None and ears.side(pv, lp3, a9, a12[:-1], h18, w6, 0.02) is None and ears.side(pv, lp3, a9, a12, h18, None, 0.02) is None, '... none when the line cannot be laid over the audio, or an ear is not there')
     one, found = SG.decide(sd, sd, ['ok', 'ok']); need(one is None and found == [], 'a clip held against itself: nothing')
+    s2 = ears.side(pv, lp3, a9, a12, h18, w6, 0.02, sung=lp3); need(np.allclose(s2['P'][0], SG.lsm(SG.gop(lp3, y, V, vi, toll=SG.TOLL))) and np.allclose(s2['P'][1:], sd['P'][1:]) and s2['V'] == sd['V'], '(v6.9) with the sung ear: it stands in the head\'s place, the three others as they were')
     need(ears.side(pv, lp3, a9, a12, h18[:-1], w6[: T // 2], 0.02)['P'].shape == (4, 3, 5), 'an ear with a frame fewer (or Whisper\'s own frame rate) is read to its end')
 print('\nFAILS:' if fails else '\nALL GOOD', *fails, sep='\n  '); sys.exit(1 if fails else 0)
