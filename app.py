@@ -1808,14 +1808,18 @@ def sing_text(pid):
     return out
 
 def sing_work(x, pid, ref):
-    """the job: the whole recording is heard and laid over the pizmon's words, and then each line that was found is checked, one a piece of work"""
-    def follow_it(progress):
-        progress('listening to the whole recording'); L = sing_text(pid)
-        if not any(u for _, u, _ in L): raise ValueError('the words of this pizmon are not here with their vowels, so a whole recording of it cannot be followed. Check it line by line')
-        def ear(c):
-            h = arabic_in(c)
-            with LOCK: return SEAR.hear(h)
-        lp = LS.hear(ear, x, SR); progress('finding the lines'); P = SI.pieces(LS.track(lp, [u for _, u, _ in L], [w for _, _, w in L]), x.shape[0] / SR)
+    """the job, in pieces: the recording is heard, about a minute of it a piece; it is laid over the pizmon's words; then each line that was found is checked, one a piece"""
+    win = LS.windows(x.shape[0], SR); n = len(win); got = []; L = []
+    def listen(progress):
+        if not L:
+            L.extend(sing_text(pid))
+            if not any(u for _, u, _ in L): raise ValueError('the words of this pizmon are not here with their vowels, so a whole recording of it cannot be followed. Check it line by line')
+        for i, j, u, v in [win.pop(0) for _ in range(min(4, len(win)))]:
+            progress('listening to the whole recording' + (f': {100 * len(got) // n}%' if got else '')); h = arabic_in(x[i:j])
+            with LOCK: got.append(np.asarray(SEAR.hear(h))[u:v])
+        return More(None, listen if win else find)
+    def find(progress):
+        progress('finding the lines'); lp = np.concatenate(got); P = SI.pieces(LS.track(lp, [u for _, u, _ in L], [w for _, _, w in L]), x.shape[0] / SR)
         s = lyrics()['s'][str(pid)]; at = {k: v for k, v in EART.places((s.get('t') or {}).get(ref) or '').items()} if ref else {}
         out = {'pid': str(pid), 'ref': ref, 'dur': round(x.shape[0] / SR, 1), 'lines': [SI.bare(p, L[p['k']][0]) for p in P], 'lost': SI.lost(lp, P), 'unheard': SI.unheard(P, [u for _, u, _ in L]), 'followed': sum(1 for _, u, _ in L if u), 'of': len(L), 'server': STAMP}
         todo = [i for i, p in enumerate(P) if p['kind'] == 'line']; out['todo'] = len(todo); out['done'] = 0
@@ -1828,7 +1832,7 @@ def sing_work(x, pid, ref):
             except Exception as e: out['lines'][i]['err'] = f'{type(e).__name__}: {str(e)[:200]}'
             out['done'] += 1; return More(dict(out), one)
         return More(dict(out), one)
-    return follow_it
+    return listen
 
 @app.post('/sing')
 async def sing(request: Request, pid: str = Query(...), ref: str = None):
