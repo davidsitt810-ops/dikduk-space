@@ -402,7 +402,7 @@ function mount(root, opts) {
   const rg = rival && rival.gain != null ? rival.gain : null, rh = rival && rival.head != null ? rival.head : null;
   if (TW.length && gap != null && rg != null && rg >= RULE.rival && (gap - rg) <= RULE.altFit && (rh == null || rh >= RULE.hear)) { lineWrong = true; for (let i = 0; i < marks.length; i++) if (marks[i] === 'ok') marks[i] = 'unsure'; }
   /* (v6.1) ... unless the server rated the words and half of them or more were heard all the same (ticked): then the words it could not hear are said one by one */
-  if (TW.length && !CLEAN && !lineWrong) { const m = headMedian(TW), heardHalf = rated && 2 * marks.filter(x => x === 'ok').length >= marks.filter(x => x).length; if (m != null && m < RULE.hear && !heardHalf) { cantHear = true; for (let i = 0; i < marks.length; i++) if (marks[i] === 'off') marks[i] = 'unsure'; } }
+  if (TW.length && !CLEAN && !lineWrong) { const m = headMedian(TW), heardHalf = (rated && 2 * marks.filter(x => x === 'ok').length >= marks.filter(x => x).length) || TW.some(t => t.lheard); if (m != null && m < RULE.hear && !heardHalf) { cantHear = true; for (let i = 0; i < marks.length; i++) if (marks[i] === 'off') marks[i] = 'unsure'; } }
   return {marks, why, lineWrong, cantHear}; }
  /* strict: on a clean take every 'not sure' word counts as not clearly right. Alouf exam (Rabbi Alouf against his own recording): wrong words
     caught 76% -> 89%, good words ✕ 0 -> 0.4%. That 0.4% is not general: on clean takes by other voices the committed exam rows give about 20%

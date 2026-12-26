@@ -3968,3 +3968,48 @@ The two never-heard singers apart. (2) In the check: its word facts beside the s
 sets ONLY, then once on the third: words sung right, ticked and called missing; the same takes with a word cut out, and with another
 word sung in its place. It ships only if words sung right are called missing no more often than now, more of them are ticked,
 and a word that was not sung is not ticked more often.
+
+**The teaching, as it went** (Dec 25 17:51 – Dec 26 02:28; 8.5 hours by its clock, not the 11 planned: the curve had flattened). 38,950 lines
+taught, a little over three passes. Two things were changed at 2.3 hours, before any test: a line is left out of the learning
+over a loss of 2.5 a symbol (about one in ten: the words are not what is sung, or nothing can be heard), and from the second
+pass on such a line is asked again only one time in seven, one that is known already (under .3) half the time. On fifty takes of the
+older sets (words it never read), its own free writing: 57.0 units wrong in 100 before, 50.7 after 2,300 lines, 47.1 after
+5,500, 44.1 after 15,700, 43.0 at the end. A fifth of those takes hold no line at all as the page has it (line times that are off);
+on the 79 of 101 takes in which the line is there: 34.4 after 6,300 lines, 30.1 at the end (the middle take 28.6).
+
+**What is asked of it** (`sungear.py`). The line is laid over the sound, any sound allowed before and after it, and each word is held against
+a free place (`lr`: the best any symbols could do there, or nothing) and against its own absence (`need`). Other ways were tried on
+a hundred takes of the older sets and told less: the consonants alone, any vowel allowed, a chain in which every word may be sung or not, the
+hazzan's own score taken off. One thing had to be added: in a line with a word cut out, that word's units have to go somewhere and
+its neighbours paid for it (23 of 48 fell under the bar); so the word that falls furthest steps out and the others are asked again (2 of 48).
+
+**The test's own scissors, once more.** The takes are cut where the words are sung, and the first plan let the v6.61 head say where. Of
+33 words of right takes the new ear did not find in lines it hears, ten were there in the recording and not in the take: cut off by the
+plan. The takes were cut again with the help of both (the wider of the two, the new one only where it hears the word; looked for up
+to 4 s before the line's time and 3 s after its end), and a word is cut out or replaced only where both ears put it at the same
+place. 42 of the 301 takes moved, then 28 more.
+
+**The rule, frozen on the two older sets (Dec 26, 05:05), before a take of the third set is looked at.** Two logistics for a sung line that this ear
+has heard, over everything the old one read plus `lr` and `need` of the word and of the take's other words: the tick (`sungs`; its bar lets
+2 not-sung words in 100 through) and "missing" (`sgone`; its bar calls 3 sung words in 1,000), and the same pair for a line with no hazzan.
+"Missing" is said only where the ear hears the line (the middle of the other words' `lr` at -1.5 or more), and such a take is never called one
+that could not be heard. The bars were chosen from a small grid; stricter and looser ones move the words told and the words called for nothing
+together (.1%: 50% of the cut words told and 4 right words called; .5%: 72% and 17). Each pizmon judged by a rule fitted without it, page marks, words of
+two consonants or more:
+
+| the older sets (words this ear never read) | v6.7 | with the sung ear | v6.7, no hazzan | with the ear, no hazzan |
+|---|---|---|---|---|
+| words sung right (1,016): ticked | 83.9% | **89.1%** | 80.2% | 88.4% |
+| ... called missing | 2 | 10 | 3 | 11 |
+| ... in a take called unusable | 7.3% | 5.9% | 8.2% | 5.7% |
+| a word cut out (230): told | 26.5% | **66.5%** | 23.5% | 43.0% |
+| ... ticked | 3.0% | 2.6% | 2.6% | 2.2% |
+| its neighbours, sung: ticked | 64.6% | **78.5%** | 57.3% | 74.4% |
+| another word in its place (239): told | 15.1% | **45.2%** | 13.0% | 20.9% |
+| ... ticked | 4.6% | 4.6% | 7.5% | 4.6% |
+| another line's words (200 takes): ticked | 2.8% | 2.2% | 2.2% | 2.6% |
+
+The ten right words called missing were gone through one by one, with what the ear itself wrote there: in 153's first line it hears "har
+Siyon" where the page has "mebasser eten Siyon", in its third line "ushme'i" where the page has "ebyon"; 58's and 389's lines begin with their
+second word; three lines of the archive's recording of 42 end before the page's do. As far as reading what the ears wrote can say, these words are not
+in the takes. (I cannot listen; the takes are named, and a person can.)

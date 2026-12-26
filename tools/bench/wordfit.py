@@ -191,8 +191,8 @@ if __name__ == '__main__':
         M = json.load(open(sys.argv[2])); P = os.path.join(os.path.dirname(TOOLS), 'words.py'); src = open(P, encoding='utf-8').read()
         i0 = src.index('# >>> MODEL'); i0 = src.index('\n', i0) + 1; i1 = src.index('# <<< MODEL')
         def lit(m): return "{'names': " + repr(m['names']) + ",\n              'w': " + repr([round(float(v), 4) for v in m['w']]) + '}'
-        more = ''.join(f", '{k}': {M[k]}" for k in ('rival', 'floor', 'lkgone', 'lkhole', 'whmin', 'ghmin') if M and M.get(k) is not None)
-        sung = ''.join(",\n         '" + k + "': " + lit(M[k]) for k in ('sung', 'sungw', 'sungn') if M and M.get(k))
+        more = ''.join(f", '{k}': {M[k]}" for k in ('rival', 'floor', 'lkgone', 'lkhole', 'whmin', 'ghmin', 'sline') if M and M.get(k) is not None)
+        sung = ''.join(",\n         '" + k + "': " + lit(M[k]) for k in ('sung', 'sungw', 'sungn', 'sungs', 'sgone', 'sungsn', 'sgonen') if M and M.get(k))
         block = ("MODEL = {'said': " + lit(M['said']) + ",\n         'gone': " + lit(M['gone']) + sung + f",\n         'hear': {M['hear']}, 'line': {M['line']}{more}}}\n") if M else 'MODEL = None\n'
         open(P, 'w', encoding='utf-8').write(src[:i0] + block + src[i1:]); print('words.py: MODEL written')
     elif cmd == 'sung':

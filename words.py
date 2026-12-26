@@ -182,7 +182,15 @@ MODEL = {'said': {'names': ['bias', 'best', 'm_best', 'skel', 'hskel', 'vskel', 
               'w': [-1.9218, -2.1162, 1.2821, 0.0776, 1.6921, -0.1971, -0.6561, 0.4683, 0.5843, -1.4979, -0.2689, 2.5623, -2.4949, 2.9981, -0.903, 4.0173, 0.7452, -1.393, -0.2273, 4.052, -1.7057, 3.0715, 0.1333]},
          'sungn': {'names': ['bias', 'best', 'm_best', 'vskel', 'ph', 'hd', 'drop', 'drop_ph', 'n', 'xtra', 'gain', 'wg', 'm_wg', 'wlp'],
               'w': [2.0697, -1.8926, -3.581, 1.4371, 1.6544, -0.0477, -0.9018, 0.1121, 0.9328, -1.2952, -0.5252, 3.568, 1.1712, 0.859]},
-         'hear': 0.4, 'line': 0.6, 'rival': -0.05, 'floor': 0.4, 'lkgone': 0.4, 'lkhole': [0.4, 0.15], 'whmin': 1.0, 'ghmin': 0.5}
+         'sungs': {'names': ['bias', 'best', 'vskel', 'fit', 'ph', 'hd', 'drop', 'drop_ph', 'n', 'xtra', 'gain', 'lk', 'm_lk', 'lkc', 'lkst', 'wg', 'm_wg', 'wgh', 'wlp', 'wl', 'm_wl', 'wlc', 'wlst', 'sl', 'm_sl', 'sn', 'm_sn', 'sl2'],
+              'w': [2.1375, 0.0945, 0.1171, -0.0126, 1.4402, 0.5436, -0.3309, 0.8062, 0.6756, -0.8318, 0.3029, 2.3988, -0.867, 1.6038, 0.6568, 2.8745, -1.1296, -1.7528, 0.3699, 2.2731, -0.2133, 0.6693, -0.3757, 2.933, -0.0048, 1.5352, 1.6148, -0.1526]},
+         'sgone': {'names': ['bias', 'best', 'vskel', 'fit', 'ph', 'hd', 'drop', 'drop_ph', 'n', 'xtra', 'gain', 'lk', 'm_lk', 'lkc', 'lkst', 'wg', 'm_wg', 'wgh', 'wlp', 'wl', 'm_wl', 'wlc', 'wlst', 'sl', 'm_sl', 'sn', 'm_sn', 'sl2'],
+              'w': [3.0511, 0.4444, 0.4271, -0.0285, 1.4362, 0.3196, -0.2751, 0.9108, 0.2472, -0.6821, -0.0497, 1.8818, -0.6027, 1.5946, 0.3534, 2.1637, -0.7085, -1.6257, 0.8865, 2.0799, 0.3822, 0.5447, -0.0555, 2.1859, 0.3292, 1.0524, 0.9832, 0.0378]},
+         'sungsn': {'names': ['bias', 'best', 'm_best', 'vskel', 'ph', 'hd', 'drop', 'drop_ph', 'n', 'xtra', 'gain', 'wg', 'm_wg', 'wlp', 'sl', 'm_sl', 'sn', 'm_sn', 'sl2'],
+              'w': [5.2429, 0.3515, -1.9457, -0.2897, 1.4256, 0.5042, -0.2674, 0.4642, 0.4826, -1.1492, 0.1091, 2.3027, -0.5972, 1.0372, 3.2639, 0.2157, 1.6708, 1.5054, -0.1086]},
+         'sgonen': {'names': ['bias', 'best', 'm_best', 'vskel', 'ph', 'hd', 'drop', 'drop_ph', 'n', 'xtra', 'gain', 'wg', 'm_wg', 'wlp', 'sl', 'm_sl', 'sn', 'm_sn', 'sl2'],
+              'w': [6.3396, 0.4241, -1.2854, 0.3687, 1.82, 0.2958, -0.3646, 0.8661, 0.686, -1.0672, -0.3276, 1.9964, -0.4976, 1.3097, 2.5511, 0.5882, 0.8011, 0.9473, 0.2772]},
+         'hear': 0.4, 'line': 0.6, 'rival': -0.05, 'floor': 0.4, 'lkgone': 0.4, 'lkhole': [0.4, 0.15], 'whmin': 1.0, 'ghmin': 0.5, 'sline': -1.5}
 # <<< MODEL
 
 def logit(x, m):
@@ -234,6 +242,13 @@ def rate(x, model=None, fits=False):
     # the 18 cut words v6.2 called missing on the sung exam, 17 are under .35 of likeness; of the 9 said words, 3 are
     # at .45 or more
     if gone and m.get('lkgone') is not None and x.get('lk') is not None and x.get('vslots') is None and x['lk'] >= m['lkgone']: gone = 0.0
+    # (v6.8) a SUNG line that the sung ear heard (sungear.py): the tick and "missing" each have a logistic of their own over everything above and
+    # that ear's two facts, fitted on sung lines (§64) — with the hazzan ('sungs', 'sgone'), and without one ('sungsn', 'sgonen')
+    if x.get('sl') is not None and x.get('vslots') is None and x['best'] is not None and x.get('wg') is not None:
+        z = '' if (x.get('lk') is not None and x.get('wl') is not None) else 'n' if x.get('lk') is None else None
+        if z is not None and m.get('sungs' + z): said = max(said, logit(x, m['sungs' + z])) if m.get('keep') else logit(x, m['sungs' + z])
+        # "missing" is said only in a line that this ear hears: the middle of the take's other words at 'sline' or more
+        if z is not None and m.get('sgone' + z): gone = (1.0 - logit(x, m['sgone' + z])) if (x['n'] >= 2 and x.get('m_sl') is not None and x['m_sl'] >= m.get('sline', -1.5)) else 0.0
     return said, gone
 
 def line_fits(take, model=None):
@@ -280,6 +295,11 @@ def rate_words(out, model=None):
     for t, x in zip(TW, take_facts(TW, out.get('fit') or None, out.get('vowels_nikud'), out.get('like') or None, gain, out.get('wh') or None, out.get('se') or None)):
         if (t.get('n') or 0) >= 1 and t.get('skel') is not None:
             sd, gn = rate(x, m, fits); t['said'] = round(sd, 4); t['gone'] = round(gn, 4)
+    # (v6.8) does the sung ear hear this LINE in the take (the middle of its words' lr)? Then the page does not call the take one it could not hear
+    for t in TW: t.pop('lheard', None)
+    lr = [v for v, t in zip((out.get('se') or {}).get('lr') or [], TW) if v is not None and (t.get('n') or 0) >= 2]
+    if m.get('sungs') and len(lr) >= 2 and med(lr) >= m.get('sline', -1.5):
+        for t in TW: t['lheard'] = 1
     edge_guard(out)
     out['words_said'] = True
     return out

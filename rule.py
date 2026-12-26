@@ -171,6 +171,8 @@ def marks_of(TW, F, gap, clean, rival=None):
         # pizmon archive's 30 right takes under this bar 8 have half their words ticked or more; of its 51 takes of
         # ANOTHER line under the bar, 1 (the tick's number is given only where the rest of the line was heard: words.rate)
         heard_half = rated and 2 * sum(x == 'ok' for x in marks) >= sum(1 for x in marks if x)
+        # (v6.8) ... or the ear that was taught on singing heard the LINE (words.rate_words sets 'lheard' on its words): what this head cannot make out it can
+        heard_half = heard_half or any(t.get('lheard') for t in TW)
         if m is not None and m < RULE['hear'] and not heard_half: cant_hear = True; marks = ['unsure' if x == 'off' else x for x in marks]; why = [None if w in ('dropped', 'swapped') else w for w in why]
     return marks, why, line_wrong, cant_hear
 

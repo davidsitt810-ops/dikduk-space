@@ -134,7 +134,7 @@ class Ear:
                 A = l.attention; z = l.layer_norm(h); B, T, D = z.shape; H = A.num_heads; cut = lambda v: v.view(B, T, H, D // H).transpose(1, 2)
                 z = F.scaled_dot_product_attention(*(cut(self._mat(i, 'attention', m, z)) for m in ('q_proj', 'k_proj', 'v_proj'))).transpose(1, 2).reshape(B, T, D); h = h + self._mat(i, 'attention', 'out_proj', z)
                 z = self._mat(i, 'feed_forward', 'intermediate_dense', l.final_layer_norm(h)); h = h + self._mat(i, 'feed_forward', 'output_dense', l.feed_forward.intermediate_act_fn(z))
-            return torch.log_softmax(self.head(h.float().cpu()), -1)[0].numpy()
+            return torch.log_softmax(self.head(h.float().cpu()).float(), -1)[0].numpy()
     def units(self, pv):
         """a parsed pointed line (nikud.parse_verse) -> (its units: letters and vowels, a space between words, each word's place in them)"""
         y, W = [], []
