@@ -1,0 +1,29 @@
+# Only on the branch "mactest" (never merged): the server on an Apple chip's graphics, against the same server on its processor, before the
+# Mac mini gets it. It stores nothing, prints marks and numbers only, and never fails a run (nobody is mailed).
+name: mactest
+on:
+  push:
+    branches: [mactest]
+permissions:
+  contents: read
+jobs:
+  mac:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [macos-14, macos-15]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 100
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: the machine
+        run: (sysctl -n machdep.cpu.brand_string hw.memsize hw.ncpu; sw_vers; df -h / | tail -1) || true
+      - name: packages
+        run: (python -m pip install -q -r requirements.txt; which ffmpeg || brew install -q ffmpeg) || true
+      - name: does the graphics chip work here
+        run: python -B mactest/probe.py || true
+      - name: the server on both
+        run: python -B mactest/both.py || true
