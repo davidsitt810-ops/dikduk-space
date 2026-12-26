@@ -25,25 +25,39 @@ import numpy as np
 TOLL = 0.03     # nats a frame for a frame that is not the line's (edges.py's own)
 NEG = -1e30
 
-def _forward(lp, y, start):
-    """best scores of having said exactly the first k units of y in the first t frames, when the line up to y had the score start[t]
-       at frame t: F (T + 1, len(y) + 1)"""
-    T = lp.shape[0]; L = len(y)
-    if not L: return start[:, None].copy()
-    S = 2 * L + 1; ext = np.zeros(S, dtype=int); ext[1::2] = y; E = lp[:, ext]; skip = np.zeros(S, bool); skip[3::2] = ext[3::2] != ext[1:-2:2]
-    F = np.full((T + 1, L + 1), NEG); F[0, 0] = start[0]; v = np.full(S, NEG)
-    for t in range(T):
-        a = np.empty(S); a[0] = NEG; a[1:] = v[:-1]; b = np.empty(S); b[:2] = NEG; b[2:] = v[:-2]; b[~skip] = NEG
-        v = np.maximum(np.maximum(v, a), b); v[:2] = np.maximum(v[:2], start[t])   # this part of the line may begin here
-        v = v + E[t]; F[t + 1, 0] = max(start[t + 1], v[0]); F[t + 1, 1:] = np.maximum(v[1::2], v[2::2])
-    return F
+def _states(Y):
+    """several parts of a line side by side, each as CTC has it (silence, unit, silence, unit ... silence)
+       -> (the units, which state may come from two back, first state of each part, last state of each part)"""
+    ext = []; skip = []; at = []
+    for y in Y:
+        at.append(len(ext)); e = [0] * (2 * len(y) + 1); e[1::2] = [int(u) for u in y]; ext += e; skip += [False] * min(3, len(e)) + [k % 2 == 1 and e[k] != e[k - 2] for k in range(3, len(e))]
+    return np.array(ext, dtype=int), np.array(skip, bool), np.array(at, dtype=int), np.array(at[1:] + [len(ext)], dtype=int) - 1
 
 def _chain(lp, parts, G):
-    """the parts of a line one after another, any sound (G's price) before the first and between each two -> each part's F"""
-    out = []; start = G
-    for y in parts:
-        F = _forward(lp, np.asarray(y, dtype=int), start); out.append(F); start = G + np.maximum.accumulate(F[:, -1] - G)
+    """the parts of a line one after another, any sound (G's price) before the first and between each two -> each part's F: F[t, k] = the
+       best score of having said the parts before it and exactly its first k units in the first t frames. One walk over the frames for all
+       of them (a line of 33 words with many words out took half a minute, a part at a time)"""
+    T = lp.shape[0]; N = [len(y) for y in parts]; real = [p for p in range(len(parts)) if N[p]]; out = [None] * len(parts)
+    if not real: return [G[:, None].copy() for _ in parts]
+    ext, skip, at, last = _states([parts[p] for p in real]); S = len(ext); P = len(real); on = np.stack([at, at + 1]); no1 = at; V = np.full((T + 1, S), NEG); st = np.full((T + 1, P), NEG); st[0, 0] = G[0]
+    v = np.full(S, NEG); run = np.full(P, NEG); run[0] = 0.0; a = np.empty(S); b = np.full(S, NEG)
+    for t in range(T):
+        a[1:] = v[:-1]; a[no1] = NEG; b[2:] = v[:-2]; v = np.maximum(np.maximum(v, a), np.where(skip, b, NEG)); v[on] = np.maximum(v[on], st[t])   # (a part may begin here)
+        v += lp[t, ext]; V[t + 1] = v
+        if P > 1: run[1:] = np.maximum(run[1:], np.maximum(v[last[:-1]], v[last[:-1] - 1]) - G[t + 1])
+        st[t + 1] = G[t + 1] + run
+    for j, p in enumerate(real):
+        F = np.empty((T + 1, N[p] + 1)); q = V[:, at[j]:last[j] + 1]; F[:, 0] = np.maximum(st[:, j], q[:, 0]); F[:, 1:] = np.maximum(q[:, 1::2], q[:, 2::2]); out[p] = F
+    for p in range(len(parts)):   # (a part with no word in it: whatever stands before it, and any sound after that)
+        if out[p] is None: out[p] = (G[:, None].copy() if not any(N[:p]) else (G + np.maximum.accumulate(out[p - 1][:, -1] - G))[:, None])
     return out
+
+def _ends(lp, Y, starts):
+    """each of Y said whole on its own, from starts[j][t] on -> the best score of its last unit being said in the first t frames, (parts, T + 1)"""
+    T = lp.shape[0]; ext, skip, at, last = _states(Y); S = len(ext); on = np.stack([at, at + 1]); st = np.stack(starts, 1); E = np.full((T + 1, len(Y)), NEG); v = np.full(S, NEG); a = np.empty(S); b = np.full(S, NEG)
+    for t in range(T):
+        a[1:] = v[:-1]; a[at] = NEG; b[2:] = v[:-2]; v = np.maximum(np.maximum(v, a), np.where(skip, b, NEG)); v[on] = np.maximum(v[on], st[t]); v += lp[t, ext]; E[t + 1] = np.maximum(v[last - 1], v[last])
+    return E.T
 
 def place(lp, y, W, out=(), toll=TOLL, more=True):
     """lp (T, C) log-probs, y the line's units, W [(first, last + 1)] each word's units in y (a space unit between two words), out: the words that
@@ -58,14 +72,15 @@ def place(lp, y, W, out=(), toll=TOLL, more=True):
         if parts[-1]: parts[-1] += y[W[i - 1][1]:a]   # (what stands between it and the word before: a space)
         own[i] = (len(parts) - 1, len(parts[-1]), len(parts[-1]) + b - a); parts[-1] += y[a:b]
     F = _chain(lp, parts, G); R = G[T] - G[::-1]; B = [q[::-1, ::-1] for q in _chain(lp[::-1], [p[::-1] for p in parts[::-1]], R)][::-1]   # B[p][t, k]: part p's units from k on and the parts after it, in the frames from t on
-    full = float((F[-1][:, -1] + G[T] - G).max()); res = [None] * len(W); up = np.maximum.accumulate
+    full = float((F[-1][:, -1] + G[T] - G).max()); res = [None] * len(W); up = np.maximum.accumulate; Q = []
     for i, (p, a, b) in own.items():
         L = len(parts[p]); u = F[p][:, a] - G; v = B[p][:, b] + G
         if a: u = np.maximum(u, F[p][:, a - 1] - G)
         if b < L: v = np.maximum(v, B[p][:, b + 1] + G)
-        z = up(u) + v; t2 = int(z.argmax()); free = float(z[t2]); have = full
-        if more: E = _forward(lp, np.asarray(parts[p][a:b], dtype=int), G + up(u))[:, -1]; have = max(full, float((up(E - G) + v).max()))
-        res[i] = (have - free, int(u[:t2 + 1].argmax()), t2)
+        z = up(u) + v; t2 = int(z.argmax()); Q.append((i, u, v, float(z[t2]), t2, parts[p][a:b]))
+    A = [q for q in Q if q[5]] if more else []; E = dict(zip([q[0] for q in A], _ends(lp, [q[5] for q in A], [G + up(q[1]) for q in A]))) if A else {}
+    for i, u, v, free, t2, _ in Q:
+        have = max(full, float((up(E[i] - G) + v).max())) if i in E else full; res[i] = (have - free, int(u[:t2 + 1].argmax()), t2)
     return full, res
 
 PEEL = -2.0     # nats a unit: a word this far under what else could stand in its place is taken as not sung, and the others are asked again without it
