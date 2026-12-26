@@ -172,3 +172,30 @@ class Ear:
             if i: y.append(self.s2i[' '])
             a = len(y); y += [self.s2i[u['c']] for u in us if u['c'] in self.s2i]; W.append((a, len(y)))
         return y, W
+
+AR_ID = 'jonatasgrosman/wav2vec2-large-xlsr-53-arabic'
+def head_class():
+    """the head's shape (app.LetterHead's own), for a program that does not load the server"""
+    import torch.nn as nn
+    class Head(nn.Module):
+        def __init__(self, d_in=1024, h=384, n=29, k=5, layers=3):
+            super().__init__(); self.inp = nn.Sequential(nn.LayerNorm(d_in), nn.Linear(d_in, h), nn.GELU(), nn.Dropout(0.15))
+            self.convs = nn.ModuleList([nn.Sequential(nn.Conv1d(h, h, k, padding=k // 2), nn.GELU(), nn.Dropout(0.15)) for _ in range(layers)]); self.norms = nn.ModuleList([nn.LayerNorm(h) for _ in range(layers)]); self.out = nn.Linear(h, n)
+        def forward(self, x):
+            y = self.inp(x)
+            for conv, norm in zip(self.convs, self.norms): y = norm(y + conv(y.transpose(1, 2)).transpose(1, 2))
+            return self.out(y)
+    return Head
+class Alone:
+    """(v6.9) the sung ear with no server around it: the Arabic model's sound part and its first twelve layers, and neither of the two other
+       models (0.7 GB in memory, where the server's three take 3.5). For tools/autosync.py, and for a word check on a small machine"""
+    def __init__(self, path=None, base=None, device='cpu'):
+        import torch
+        from transformers import Wav2Vec2Model
+        path = path or os.path.join(os.path.dirname(os.path.abspath(__file__)), 'sung_ear.pt'); ck = torch.load(path, map_location='cpu', weights_only=False); m = Wav2Vec2Model.from_pretrained(base or os.environ.get('DK_ARABIC_MODEL') or AR_ID)
+        m.encoder.layers = m.encoder.layers[:ck['layers']]; self.m = m.to(device).eval(); self.dev = device; self.torch = torch; self.ear = Ear(path, self.m, head_class(), ck['sym'], device); self.sym = list(ck['sym']); self.units = self.ear.units; self.letters = self.ear.letters
+    def __call__(self, x):
+        """a clip (16 kHz, mono) of up to half a minute -> its units' log-probs (frames, units)"""
+        torch = self.torch; x = np.asarray(x, dtype=np.float32); x = (x - x.mean()) / np.sqrt(x.var() + 1e-7)
+        with torch.inference_mode(): m = self.m; h = m.feature_projection(m.feature_extractor(torch.from_numpy(x)[None].to(self.dev)).transpose(1, 2))[0]; h = h + m.encoder.pos_conv_embed(h)
+        return self.ear.hear(h)
