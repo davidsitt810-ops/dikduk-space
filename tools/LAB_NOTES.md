@@ -4168,6 +4168,11 @@ What it cannot do: tell a line from another with the same words (it goes by the 
 The site's earlier automatic timer was held against the taps by two numbers (its notes, Nov 6: 60 recordings; lines found within one second .42, F1 within half a second .354; the archive's own word timings, on 28 of them, .53 and .370). By the same two, on these 99: **.725 and .523**.
 Not the same recordings, and the taps are no truth (above); but the bar that timer missed is behind us.
 
+**Parts of a line** (v7.0). Two things that singers do, and the walk could not: the second half of a line sung again, and a refrain that is written in every line and not sung each time (74, "ISM": twenty lines that end in the same four words, sung in the first; every line was
+stretched over three). Now each line is in the walk twice, once to be left after two of its words or more, once to be come into before its last two or more; a part costs 12 nats, and is trusted to 1.5 nats a unit (on 30 older recordings Whisper hears the words of 98% of such parts, and of
+half of those that cost more). A middle alone is not a thing that is sung. On the same 24 unheard recordings: 409 whole lines, there 97%, and 32 parts, there 94%; of the 327 lines that Whisper hears at their tap the ear has 312 (95%). The numbers of the table hold; what is new is that the half lines
+light up where they are sung, and that a line ends where he leaves it.
+
 **The words' times** inside a line: the phone model, aligning the hazzan's lines for the checker, puts a word's beginning within .1 s of the sung ear's 56% of the time, within .5 s 82%, neither early nor late in the middle. Two ears that disagree by that much on held notes: good enough to light a word, not to cut one out.
 
 **A page to look at it** (`tools/bench/sing_page/`, private to David): six of those recordings, drawn by lot among the old texts, 75 seconds of each, the words lighting up as they are sung, a switch to the site's own times, and yes / mostly / no under each.

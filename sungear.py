@@ -140,6 +140,14 @@ def facts(lp, y, W):
     return {'lr': each(p[0] for p in P), 'need': each(D), 'at': [[p[1], p[2]] for p in P], 'line': round(ll / len(y), 3)}
 
 MATS = (('attention', 'q_proj'), ('attention', 'k_proj'), ('attention', 'v_proj'), ('attention', 'out_proj'), ('feed_forward', 'intermediate_dense'), ('feed_forward', 'output_dense'))
+def units_of(pv, s2i):
+    """a parsed pointed line (nikud.parse_verse) -> (its units: letters and vowels, a space between words, each word's place in them)"""
+    y, W = [], []
+    for i, (_, _, us) in enumerate(pv):
+        if i: y.append(s2i[' '])
+        a = len(y); y += [s2i[u['c']] for u in us if u['c'] in s2i]; W.append((a, len(y)))
+    return y, W
+
 class Ear:
     """sung_ear.pt beside the server's Arabic model: {'sym', 'layers', 'small': {'<layer>.<part>.<matrix>': (a, b)}, 'head', 'taught'}"""
     def __init__(self, path, model, head_class, sym, device='cpu'):
@@ -165,13 +173,7 @@ class Ear:
                 z = F.scaled_dot_product_attention(*(cut(self._mat(i, 'attention', m, z)) for m in ('q_proj', 'k_proj', 'v_proj'))).transpose(1, 2).reshape(B, T, D); h = h + self._mat(i, 'attention', 'out_proj', z)
                 z = self._mat(i, 'feed_forward', 'intermediate_dense', l.final_layer_norm(h)); h = h + self._mat(i, 'feed_forward', 'output_dense', l.feed_forward.intermediate_act_fn(z))
             return torch.log_softmax(self.head(h.float().cpu()).float(), -1)[0].numpy()
-    def units(self, pv):
-        """a parsed pointed line (nikud.parse_verse) -> (its units: letters and vowels, a space between words, each word's place in them)"""
-        y, W = [], []
-        for i, (_, _, us) in enumerate(pv):
-            if i: y.append(self.s2i[' '])
-            a = len(y); y += [self.s2i[u['c']] for u in us if u['c'] in self.s2i]; W.append((a, len(y)))
-        return y, W
+    def units(self, pv): return units_of(pv, self.s2i)
 
 AR_ID = 'jonatasgrosman/wav2vec2-large-xlsr-53-arabic'
 def head_class():

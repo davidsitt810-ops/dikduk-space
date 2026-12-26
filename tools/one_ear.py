@@ -24,15 +24,20 @@ def rate(F, wrote, n):
         out.append((None if n[i] < 1 else 'ok' if said >= .5 else 'missing' if gone >= .9 and sure else 'unsure', round(said, 3), round(gone if sure else 0.0, 3)))
     return out
 def check(ear, x, lines):
-    """the recording, the song's pointed lines -> [{'k', 'from', 'to', 'cost', 'words': [{'w', 'mark', 'said', 'gone', 'from', 'to'}]}] for every line that was found and is to be trusted"""
+    """the recording, the song's pointed lines -> [{'k', 'from', 'to', 'cost', 'words': [{'w', 'mark', 'said', 'gone', 'from', 'to'}]}] for every line that was found and is to be trusted. Where only the end of a line is sung (sung again),
+    only those words are asked about; where only its beginning, all of them, up to the next line"""
     from nikud import parse_verse, clean_verse
-    pv = [parse_verse(clean_verse(s)) if s else [] for s in lines]; U = [ear.units(p) if p else ([], []) for p in pv]; lp = LS.hear(ear, x); out = []
-    for r in LS.track(lp, [y for y, _ in U]):
-        if r['cost'] > LS.SURE: continue
-        y, W = U[r['k']]; a, b = max(0, r['at'][0] - 15), min(len(lp), r['at'][1] + 20); seg = lp[a:b]; F = SE.facts(seg, y, W); at = LS.words(r, W)
+    pv = [parse_verse(clean_verse(s)) if s else [] for s in lines]; U = [ear.units(p) if p else ([], []) for p in pv]; lp = LS.hear(ear, x); out = []; R = LS.track(lp, [y for y, _ in U], [w for _, w in U])
+    for i, r in enumerate(R):
+        if not LS.sure(r): continue
+        y, W = U[r['k']]; p, u = pv[r['k']], r['u']; i0 = next(j for j, z in enumerate(u) if z)
+        if i0: c = next(j for j, (a, _) in enumerate(W) if a >= i0); y, u, p, W = y[i0:], u[i0:], p[c:], [(a - i0, b - i0) for a, b in W[c:]]
+        a, b = max(0, r['at'][0] - 15), min(len(lp), r['at'][1] + 20)
+        if u[-1] is None: b = max(b, min(R[i + 1]['at'][0] if i + 1 < len(R) else len(lp), r['at'][1] + 250))   # (its end was not heard: it is looked for until the next line begins, five seconds at the most)
+        seg = lp[a:b]; F = SE.facts(seg, y, W); at = LS.words({'u': u}, W)
         if F is None: continue
-        w = SE.wrote(seg, y, W, F['at'], ear.letters); n = [sum(ear.sym[c] in CONS for c in y[p:q]) for p, q in W]
-        out.append({'k': r['k'], 'from': at[0][0] if at[0] else r['at'][0] * .02, 'to': at[-1][1] if at[-1] else r['at'][1] * .02, 'cost': r['cost'], 'words': [{'w': p[0], 'mark': m, 'said': s, 'gone': g, 'from': t[0] if t else None, 'to': t[1] if t else None} for p, (m, s, g), t in zip(pv[r['k']], rate(F, w, n), at)]})
+        w = SE.wrote(seg, y, W, F['at'], ear.letters); n = [sum(ear.sym[c] in CONS for c in y[g:h]) for g, h in W]
+        out.append({'k': r['k'], 'from': round(r['at'][0] * LS.SPF, 2), 'to': round((r['at'][1] + 1) * LS.SPF, 2), 'cost': r['cost'], 'words': [{'w': z[0], 'mark': m, 'said': s, 'gone': g, 'from': t[0] if t else None, 'to': t[1] if t else None} for z, (m, s, g), t in zip(p, rate(F, w, n), at)]})
     return out
 if __name__ == '__main__':
     import autosync as AS, pznikud as PZ

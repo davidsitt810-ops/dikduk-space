@@ -232,6 +232,7 @@ import shva as SH
 from rule import RULE, mark_of, head_median, no_speech_in, clean_of, marks_of, strict_of, summarize, score_parts, score_of, rate_notes   # the word rule (rule.py)
 from words import rate_words, hazzan_doubt, no_hazzan   # (v6.1) was each word said: two numbers per word, 'said' and 'gone', from every ear (words.py); (v6.5) a hazzan clip that is not its line is set aside
 import like as LK   # (v6.3) the take against the hazzan's own sound, frame by frame (like.py)
+import eartimes as EART   # (v7.0) where the ear found each line of the archive's recordings (eartimes.py)
 import edges as ED  # (v6.7) where the singing really begins: the hazzan's line in his recording, and the take in its own (edges.py)
 import wh as WH     # (v6.4) Whisper as a fourth ear on sung lines (wh.py): DK_WHISPER=small | base | off
 # it is loaded beside the server's start, not in it (a first start fetches the model: 1 GB for small); a check that
@@ -1030,7 +1031,7 @@ def health():
             # 5.5 and 6.4 servers have none of these, and a version gate would have sent them what they cannot read)
             # (v6.6) 'vowel_hint': a check that asks (hint=1) gets `vowel_hint` (or `vowel_hint_off`: why not) on a sung line
             'caps': ['meta_header', 'review_delete', 'hazzan_key', 'review_token_header'] + (['vowel_hint'] if HINT is not None else []),
-            'letters': sorted(LT.BY_C), 'follow': True, 'reviews': DURABLE_DISK, 'sung_vowels': SUNG_VOWELS, 'sung_hint': hint_state(), 'ears': {'whisper': WH.state(), 'letter_head': HEAD is not None, 'vowel_head': FULL is not None, 'sung_ear': SEAR.tag if SEAR is not None else {'why': SEAR_WHY}, 'student': STU is not None, 'fine_tuned': FT is not None, 'classifier_v2': bool(CLF2), 'tehillim_lyrics': len(TEHILLIM_LYR), 'tehillim_audio': os.path.isdir(TEHILLIM_DIR) and len(os.listdir(TEHILLIM_DIR)) or (TEHILLIM_BASE or 0),
+            'letters': sorted(LT.BY_C), 'follow': True, 'reviews': DURABLE_DISK, 'sung_vowels': SUNG_VOWELS, 'sung_hint': hint_state(), 'ear_times': {'recordings': len(EAR_TIMES), 'used': EAR_USED}, 'ears': {'whisper': WH.state(), 'letter_head': HEAD is not None, 'vowel_head': FULL is not None, 'sung_ear': SEAR.tag if SEAR is not None else {'why': SEAR_WHY}, 'student': STU is not None, 'fine_tuned': FT is not None, 'classifier_v2': bool(CLF2), 'tehillim_lyrics': len(TEHILLIM_LYR), 'tehillim_audio': os.path.isdir(TEHILLIM_DIR) and len(os.listdir(TEHILLIM_DIR)) or (TEHILLIM_BASE or 0),
                      'tehillim_perakim': sorted(int(m.group(1)) for m in (re.match(r'tehillim-(\d{3})\.mp3$', f) for f in (os.listdir(TEHILLIM_DIR) if os.path.isdir(TEHILLIM_DIR) else [])) if m)}}
 
 @app.get('/info')
@@ -1038,6 +1039,11 @@ def info():
     return {'phone_model': PH_ID, 'phones': list(VOCAB.keys()), 'throat': THROAT, 'alt': ALT, 'emb_layer': EMB_LAYER}
 
 _LYR = {'t': 0, 'data': None}
+# (v7.0) where the ear found each line in the archive's recordings, for the pages and the drill in place of the site's taps (eartimes.py). DK_EAR_TIMES=off: the site's own times, as before
+EAR_TIMES = {}; EAR_USED = 0
+if os.environ.get('DK_EAR_TIMES', '').strip().lower() not in ('off', '0', 'no'):
+    try: EAR_TIMES = EART.load(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'ear_times.json'))
+    except Exception as e: print('ear_times.json:', type(e).__name__, str(e)[:120], '- the site\'s own times are used', flush=True)
 # (v6.6) the site's pointed copy of the pizmonim (pznikud.py): app/nikud.json beside its lyrics.json, read when a hint is first asked for
 NIKUD_URL = os.environ.get('DK_NIKUD') or re.sub(r'lyrics\.json(?=$|[?#])', 'nikud.json', LYRICS_URL)
 _NIK = {'t': 0, 'lines': None, 'ok': 0, 'err': None}; _NIK_LOCK = threading.Lock()
@@ -1191,12 +1197,17 @@ def tehillim_audio(fname: str):
 @app.get('/lyrics')
 def lyrics():
     """the site's lyrics.json (445 pizmonim: lines, and for each recording the line start times), passed through with
-       CORS so a page on another origin can read it; refreshed once an hour"""
+       CORS so a page on another origin can read it; refreshed once an hour. (v7.0) The recordings' line times are the ear's where it has them (eartimes.py)"""
+    global EAR_USED
     if _LYR['data'] is None or time.time() - _LYR['t'] > 3600:
         try:
             r = requests.get(LYRICS_URL, headers=UA, timeout=60)
             r.raise_for_status()
-            _LYR['data'] = r.json(); _LYR['t'] = time.time()
+            d = r.json()
+            if EAR_TIMES:
+                try: d, EAR_USED = EART.put(d, EAR_TIMES)
+                except Exception as e: EAR_USED = 0; print('the ear\'s times could not be put in:', type(e).__name__, str(e)[:120], flush=True)
+            _LYR['data'] = d; _LYR['t'] = time.time()
         except Exception as e:
             # try the site again in five minutes, not on every request (each try can wait a minute) — in half a minute
             # while there are no pizmonim at all yet (only the Tehillim fallback below)
@@ -1209,7 +1220,7 @@ def lyrics():
     return _LYR['data']
 
 # ---- what this server is: the code, the heads and the models it runs, so every verdict can be traced to them
-VERSION = 6.9   # the vowel hint of a sung line made with the sung ear, and shown on the site's page too (LAB_NOTES §65); 6.8: an ear taught on singing hears every line of a pizmon (sungear.py, sung_ear.pt; LAB_NOTES §64); 6.7: the hazzan's line cut where he begins it, a take cut at its edge has no "missing" word there (edges.py; §63)
+VERSION = 7.0   # the hazzan's line cut where the ear found it, not where somebody tapped (eartimes.py; LAB_NOTES §68); 6.9: the vowel hint of a sung line made with the sung ear, and shown on the site's page too (LAB_NOTES §65); 6.8: an ear taught on singing hears every line of a pizmon (sungear.py, sung_ear.pt; LAB_NOTES §64); 6.7: the hazzan's line cut where he begins it, a take cut at its edge has no "missing" word there (edges.py; §63)
 HERE_DIR = os.path.dirname(os.path.abspath(__file__))
 
 def file_sha(path, n=12):
@@ -1260,7 +1271,7 @@ def build_commit():
     except Exception: pass
     return None, None
 
-_FILES = {'app.py': 'app.py', 'rule.py': 'rule.py', 'order.py': 'order.py', 'vowels.py': 'vowels.py', 'nikud.py': 'nikud.py', 'shva.py': 'shva.py', 'letters.py': 'letters.py', 'words.py': 'words.py', 'like.py': 'like.py', 'wh.py': 'wh.py', 'edges.py': 'edges.py', 'sungear.py': 'sungear.py', 'pznikud.py': 'pznikud.py', 'sunghint.py': 'sunghint.py',
+_FILES = {'app.py': 'app.py', 'rule.py': 'rule.py', 'order.py': 'order.py', 'vowels.py': 'vowels.py', 'nikud.py': 'nikud.py', 'shva.py': 'shva.py', 'letters.py': 'letters.py', 'words.py': 'words.py', 'like.py': 'like.py', 'wh.py': 'wh.py', 'edges.py': 'edges.py', 'sungear.py': 'sungear.py', 'eartimes.py': 'eartimes.py', 'ear_times.json': 'ear_times.json', 'pznikud.py': 'pznikud.py', 'sunghint.py': 'sunghint.py',
           'letter_head': os.environ.get('DK_LETTER_HEAD') or 'letter_head.pt', 'full_head': os.environ.get('DK_FULL_HEAD') or 'full_head.pt', 'throat_models.json': 'throat_models.json', 'throat_models_v2.json': 'throat_models_v2.json',
           'sung_head': os.environ.get('DK_SUNG_HEAD') or 'sung_head.pt', 'sung_ears': os.environ.get('DK_SUNG_EARS') or 'sung_ears.npz', 'sung_ear': os.environ.get('DK_SUNG_EAR') or 'sung_ear.pt'}
 if FT is not None: _FILES['ft_heads'] = os.path.join(FT_PATH, 'heads.pt')

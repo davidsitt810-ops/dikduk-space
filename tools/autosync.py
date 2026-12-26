@@ -6,11 +6,12 @@
 
 The recording: any sound file ffmpeg reads. The answer:
   {"t": "38,0;141,1;...": the site's own format — tenths of a second, line; -1: nobody sings a line,
-   "lines": [{"k": line, "from": seconds, "to": seconds, "cost": nats a unit over the ear's own writing, "sure": true | false, "words": [[from, to], ...]}, ...],
+   "lines": [{"k": line, "from": seconds, "to": seconds, "cost": nats a unit over the ear's own writing, "sure": true | false, "whole": true | false, "words": [[from, to] or null, ...]}, ...],
    "left": [lines of the words that were not found]}
-A line whose cost is over linesync.SURE is in "lines" with "sure": false and not in "t". About a sixth of the recording's length on one processor core.
+("whole": false: only a part of the line is sung there, its beginning or its end — half a line sung again, a refrain left out; the words that are not sung have null.)
+A line that the ear is not sure of (linesync.sure) is in "lines" with "sure": false and not in "t". About a sixth of the recording's length on one processor core.
 
-Measured (LAB_NOTES §66) on 99 whole recordings the ear had never heard, with Whisper as the judge: 97 in 100 of the lines it stands behind are where it says (the site's own taps: 89), and it leaves out 4 in 100 of the lines that are sung."""
+Measured (LAB_NOTES §66) on 99 whole recordings the ear had never heard, with Whisper as the judge: 97 in 100 of the lines it stands behind are where it says (the site's own taps: 89), and it leaves out 5 in 100 of the lines that are sung."""
 import argparse, json, os, subprocess, sys, time, urllib.request
 HERE = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, os.path.dirname(HERE))
 import numpy as np, linesync as LS, sungear as SE, pznikud as PZ
@@ -31,9 +32,9 @@ def site_lines(pid):
     return [P.line(pid, k) for k in range(n)]
 def times(ear, x, lines, lead=.1):
     """x: the recording; lines: pointed lines ('' or None: none) -> the answer above"""
-    pv = [parse_verse(clean_verse(s)) if s else [] for s in lines]; U = [ear.units(p) if p else ([], []) for p in pv]; lp = LS.hear(ear, x); R = LS.track(lp, [y for y, _ in U]); L = []; ev = []
+    pv = [parse_verse(clean_verse(s)) if s else [] for s in lines]; U = [ear.units(p) if p else ([], []) for p in pv]; lp = LS.hear(ear, x); R = LS.track(lp, [y for y, _ in U], [w for _, w in U]); L = []; ev = []
     for r in R:
-        w = LS.words(r, U[r['k']][1]); have = [q for q in w if q]; L.append({'k': r['k'], 'from': have[0][0], 'to': have[-1][1], 'cost': r['cost'], 'sure': r['cost'] <= LS.SURE, 'words': w})
+        w = LS.words(r, U[r['k']][1]); have = [q for q in w if q]; L.append({'k': r['k'], 'from': have[0][0], 'to': have[-1][1], 'cost': r['cost'], 'sure': LS.sure(r), 'whole': r['whole'], 'words': w})
     good = [q for q in L if q['sure']]
     for i, q in enumerate(good):
         ev.append((max(0, round(10 * (q['from'] - lead))), q['k'])); nx = good[i + 1]['from'] if i + 1 < len(good) else len(x) / 16000
