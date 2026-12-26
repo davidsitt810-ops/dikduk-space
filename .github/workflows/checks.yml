@@ -44,6 +44,8 @@ jobs:
         run: python -B tools/t_sunghint.py
       - name: where the singing begins — the hazzan's line under a late tap, a take cut at its own edge (v6.7; no models)
         run: python -B tools/t_edges.py
+      - name: was each word sung — the sung ear's arithmetic (v6.8; no models, and no torch here)
+        run: python -B tools/t_sungear.py
       - name: the line score agrees in rule.py and embed.js
         run: python -B tools/t_score.py 3 20000
       - name: the measured numbers did not move (tools/rule_baseline.json)

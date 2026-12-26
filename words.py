@@ -69,12 +69,16 @@ def _wh(WH, k, i):
     v = (WH or {}).get(k)
     return v[i] if isinstance(v, list) and i < len(v) else None
 
-def take_facts(TW, F=None, VN=None, LK=None, gain=None, WH=None):
+def _se(SE, k, i, n):
+    v = (SE or {}).get(k); return v[i] if isinstance(v, list) and len(v) == n else None
+
+def take_facts(TW, F=None, VN=None, LK=None, gain=None, WH=None, SE=None):
     """TW: the take's words as analyse() gives them (n, skel, hskel, vskel, kept, drop, drop_ph, t0, t1 — or dur);
        F: the hazzan's fit per word, or None; VN: the answer's vowel notes against the nikud ({word: [note]}; None where
        the line has no nikud); LK (v6.3): the word against the hazzan's own sound (like.against: like, c, st), or None;
        gain: the rival-line test's number for the take (take.rival.gain), or None; WH (v6.4): Whisper's facts for the
-       take (wh.facts: g, gh, lp per word and like = its frames against the hazzan's), or None
+       take (wh.facts: g, gh, lp per word and like = its frames against the hazzan's), or None; SE (v6.8): the sung ear's
+       (sungear.facts: lr, need per word of the take; lrh, needh: of the hazzan's own line), or None
        -> the facts of each word: its own, and the take's without it"""
     # the vowels count where the line has nikud. Against a hazzan alone they are not used: on read Tehillim his notes
     # fall like the nikud's (a note on 2.3 said words in 100, on 72 replaced ones), but on a SUNG line, two voices and
@@ -89,6 +93,7 @@ def take_facts(TW, F=None, VN=None, LK=None, gain=None, WH=None):
     lk = [_lk(LK, i) for i in range(n)]
     if WH and (WH.get('size') or WH_SIZE) != WH_SIZE: WH = None   # (a server run with another Whisper: its numbers are on another scale)
     wg = [_wh(WH, 'g', i) for i in range(n)]; wl = [_lk((WH or {}).get('like'), i) for i in range(n)]
+    sl = [_se(SE, 'lr', i, n) for i in range(n)]; sn = [_se(SE, 'need', i, n) for i in range(n)]
     out = []
     for i, t in enumerate(TW):
         oth = [j for j in range(n) if j != i and (TW[j].get('n') or 0) >= 2] or [j for j in range(n) if j != i]
@@ -108,6 +113,7 @@ def take_facts(TW, F=None, VN=None, LK=None, gain=None, WH=None):
                     'lk': lk[i], 'lkc': _lk(LK, i, 'c'), 'lkst': _lk(LK, i, 'st'), 'm_lk': med([lk[j] for j in oth]), 'gain': gain,
                     'wg': wg[i], 'm_wg': med([wg[j] for j in oth]), 'wgh': _wh(WH, 'gh', i), 'wlp': _wh(WH, 'lp', i),
                     'wl': wl[i], 'm_wl': med([wl[j] for j in oth]), 'wlc': _lk((WH or {}).get('like'), i, 'c'), 'wlst': _lk((WH or {}).get('like'), i, 'st'),
+                    'sl': sl[i], 'm_sl': med([sl[j] for j in oth]), 'sn': sn[i], 'm_sn': med([sn[j] for j in oth]), 'slh': _se(SE, 'lrh', i, n), 'snh': _se(SE, 'needh', i, n),
                     'nw': n, 'first': i == 0, 'last': i == n - 1})
     return out
 
@@ -156,6 +162,11 @@ FEATS = {
     'wg': lambda x: clip(nz(x.get('wg')), -8, 8) / 4, 'm_wg': lambda x: clip(nz(x.get('m_wg')), -8, 8) / 4, 'wgh': lambda x: clip(nz(x.get('wgh')), -8, 8) / 4,
     'wlp': lambda x: clip(nz(x.get('wlp')), -12, 0) / 4,
     'wl': lambda x: nz(x.get('wl')), 'm_wl': lambda x: nz(x.get('m_wl'), .4), 'wlc': lambda x: nz(x.get('wlc')), 'wlst': lambda x: min(2.0, nz(x.get('wlst'), 1.0)),
+    # (v6.8) the sung ear's facts (sungear.py), nats a unit of the word: how much better anything else explains the word's place
+    # (0: nothing does), what the line loses without the word; the same for the take's other words, and in the hazzan's own line
+    'sl': lambda x: clip(nz(x.get('sl')), -8, 0) / 4, 'm_sl': lambda x: clip(nz(x.get('m_sl')), -8, 0) / 4, 'slh': lambda x: clip(nz(x.get('slh')), -8, 0) / 4,
+    'sn': lambda x: clip(nz(x.get('sn')), -8, 4) / 4, 'm_sn': lambda x: clip(nz(x.get('m_sn')), -8, 4) / 4, 'snh': lambda x: clip(nz(x.get('snh')), -8, 4) / 4,
+    'sl2': lambda x: max(0.0, -clip(nz(x.get('sl')), -8, 0) - 2) / 4,   # (what is under -2: the far end has a slope of its own)
     'sure': lambda x: max(min(nz(x['skel']), clip(-nz(x['drop_ph']) / (3.0 * (x['n'] + 1)), 0.0, 1.0)), min(nz(x['hskel']), clip(-nz(x['drop']) / (6.0 * (x['n'] + 1)), 0.0, 1.0))),
 }
 # the two logistics and the two guards, as tools/bench/wordfit.py fitted them (None: the server rates no word, and the
@@ -255,6 +266,7 @@ def no_hazzan(out, doubt=None):
        the bench reads kept answers through it: replay.no_hazzan)"""
     for k in HAZZAN_KEYS: out.pop(k, None)
     if out.get('wh'): out['wh'] = {k: v for k, v in out['wh'].items() if k in ('size', 'g', 'lp')}
+    if out.get('se'): out['se'] = {k: v for k, v in out['se'].items() if not k.endswith('h')}
     if doubt: out['ref_doubt'] = doubt
     return out
 
@@ -265,7 +277,7 @@ def rate_words(out, model=None):
     if m is None or not TW: return out
     fits = line_fits(out['take'], m); rv = out['take'].get('rival')
     gain = rv.get('gain') if isinstance(rv, dict) else rv
-    for t, x in zip(TW, take_facts(TW, out.get('fit') or None, out.get('vowels_nikud'), out.get('like') or None, gain, out.get('wh') or None)):
+    for t, x in zip(TW, take_facts(TW, out.get('fit') or None, out.get('vowels_nikud'), out.get('like') or None, gain, out.get('wh') or None, out.get('se') or None)):
         if (t.get('n') or 0) >= 1 and t.get('skel') is not None:
             sd, gn = rate(x, m, fits); t['said'] = round(sd, 4); t['gone'] = round(gn, 4)
     edge_guard(out)

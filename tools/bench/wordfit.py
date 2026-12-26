@@ -86,7 +86,7 @@ def word_rows(spec):
         if kind == 'wrongline': P = set(range(len(TW)))   # another line was read: none of the page's words was said
         rw = (r.get('repl') or {}).get('w')   # the word said instead (a replaced word): its consonants against the page's word's
         rv = out['take'].get('rival'); gain = rv.get('gain') if isinstance(rv, dict) else rv
-        for i, (t, fc) in enumerate(zip(TW, take_facts(TW, F, out.get('vowels_nikud'), out.get('like') or None, gain, out.get('wh') or None))):
+        for i, (t, fc) in enumerate(zip(TW, take_facts(TW, F, out.get('vowels_nikud'), out.get('like') or None, gain, out.get('wh') or None, out.get('se') or None))):
             T.append({'src': spec, 'take': f"{r['per']}:{r['ps']}", 'i': i, 'w': t.get('w'), **({'repl_w': rw, 'near': near(he_read_w(t), rw)} if (rw and i in P) else {}), 'bad': int(i in P) if kind != 'right' else 0,
                       **({'agree': r['agree']} if (r.get('agree') is not None and i in P and kind in ('skip', 'replace')) else {}),   # (a sung plant: do the two placements of the word agree — exam_pizmon.agree_of)
                       'kind': kind, 'mark': sm['marks'][i], 'why': sm['why'][i],

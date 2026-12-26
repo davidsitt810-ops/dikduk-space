@@ -12,7 +12,11 @@ after it, and for each word two questions are asked:
   lr    is there ANYTHING that explains the word's place better than the word? The line with a free place where the word stands
         (each frame its best symbol, whatever it is; or nothing at all) against the line as the page has it, per unit of the
         word. Near 0: the word is what the ear itself would write there. A word left out, or another in its place: far under.
-  need  what the line loses when the word is taken out of it, per unit: a word nobody sang is a burden to the line.
+        Other sounds beside a word (it is sung twice; an "ay" between two words) are not held against it.
+  need  what the line loses when the word is taken out of it, over every way of singing it, per unit: a word nobody sang is a
+        burden to the line.
+The word that falls furthest is taken as not sung, if it falls under PEEL, and the others are asked again without it (peel):
+in a line with a word left out that word's units must go somewhere, and its neighbours were blamed for it, 23 of 48; now 2.
 
 numpy only, but for the ear itself (torch)."""
 import os, json, hashlib
@@ -21,49 +25,90 @@ import numpy as np
 TOLL = 0.03     # nats a frame for a frame that is not the line's (edges.py's own)
 NEG = -1e30
 
-def _forward(lp, y, G):
-    """best scores of having said exactly the first k units of y in the first t frames, any sound before them (at G's price): F (T + 1, len(y) + 1)"""
-    T = lp.shape[0]; L = len(y); S = 2 * L + 1; ext = np.zeros(S, dtype=int); ext[1::2] = y; E = lp[:, ext]; skip = np.zeros(S, bool); skip[3::2] = ext[3::2] != ext[1:-2:2]
-    F = np.full((T + 1, L + 1), NEG); F[0, 0] = G[0]; v = np.full(S, NEG)
+def _forward(lp, y, start):
+    """best scores of having said exactly the first k units of y in the first t frames, when the line up to y had the score start[t]
+       at frame t: F (T + 1, len(y) + 1)"""
+    T = lp.shape[0]; L = len(y)
+    if not L: return start[:, None].copy()
+    S = 2 * L + 1; ext = np.zeros(S, dtype=int); ext[1::2] = y; E = lp[:, ext]; skip = np.zeros(S, bool); skip[3::2] = ext[3::2] != ext[1:-2:2]
+    F = np.full((T + 1, L + 1), NEG); F[0, 0] = start[0]; v = np.full(S, NEG)
     for t in range(T):
         a = np.empty(S); a[0] = NEG; a[1:] = v[:-1]; b = np.empty(S); b[:2] = NEG; b[2:] = v[:-2]; b[~skip] = NEG
-        v = np.maximum(np.maximum(v, a), b); v[:2] = np.maximum(v[:2], G[t])   # the line may begin here
-        v = v + E[t]; F[t + 1, 0] = max(G[t + 1], v[0]); F[t + 1, 1:] = np.maximum(v[1::2], v[2::2])
+        v = np.maximum(np.maximum(v, a), b); v[:2] = np.maximum(v[:2], start[t])   # this part of the line may begin here
+        v = v + E[t]; F[t + 1, 0] = max(start[t + 1], v[0]); F[t + 1, 1:] = np.maximum(v[1::2], v[2::2])
     return F
 
-def place(lp, y, W, toll=TOLL):
-    """lp (T, C) log-probs, y the line's units, W [(first, last + 1)] each word's units in y (a space unit between two words)
-       -> (the line's best score, [(lr, from frame, to frame)] a word: how much worse the page's word is than a free place, and where
-       that place is)"""
-    lp = np.asarray(lp, dtype=np.float64); T = lp.shape[0]; L = len(y); G = np.concatenate([[0.0], np.cumsum(lp.max(1) - toll)])
-    F = _forward(lp, np.asarray(y), G); R = G[T] - G[::-1]; B = _forward(lp[::-1], np.asarray(y)[::-1], R)[::-1, ::-1]   # B[t, k]: the units from k on, in the frames from t on, any sound after them
-    full = float((F[:, L] + G[T] - G).max()); out = []
-    for a, b in W:
-        best = (NEG, 0, 0)
-        for k0 in ({a, a - 1} if a else {a}):
-            u = F[:, k0] - G; m = np.maximum.accumulate(u)
-            for k1 in ({b, b + 1} if b < L else {b}):
-                z = m + G + B[:, k1]; t2 = int(z.argmax())
-                if z[t2] > best[0]: best = (float(z[t2]), int(u[:t2 + 1].argmax()), t2)
-        out.append((full - best[0], best[1], best[2]))
-    return full, out
+def _chain(lp, parts, G):
+    """the parts of a line one after another, any sound (G's price) before the first and between each two -> each part's F"""
+    out = []; start = G
+    for y in parts:
+        F = _forward(lp, np.asarray(y, dtype=int), start); out.append(F); start = G + np.maximum.accumulate(F[:, -1] - G)
+    return out
 
-def drop_scores(lp, y, W, toll=TOLL):
-    """what the line loses without each word, over every alignment (CTC's sum), any sound allowed at both ends -> [nats]"""
+def place(lp, y, W, out=(), toll=TOLL, more=True):
+    """lp (T, C) log-probs, y the line's units, W [(first, last + 1)] each word's units in y (a space unit between two words), out: the words that
+       are taken as not sung (any sound, or none, stands in their place)
+       -> (the line's best score, [(lr, from frame, to frame)] a word: how much worse the page's word is than a free place, and where
+       that place is; None for a word in `out`). more: the word may have other sounds beside it (a word sung twice, an "ay" between
+       two words): they are not held against it"""
+    lp = np.asarray(lp, dtype=np.float64); T = lp.shape[0]; G = np.concatenate([[0.0], np.cumsum(lp.max(1) - toll)]); y = [int(u) for u in y]
+    parts = [[]]; own = {}   # the line cut at the words that are out; each word's part and its place in it
+    for i, (a, b) in enumerate(W):
+        if i in out: parts.append([]); continue
+        if parts[-1]: parts[-1] += y[W[i - 1][1]:a]   # (what stands between it and the word before: a space)
+        own[i] = (len(parts) - 1, len(parts[-1]), len(parts[-1]) + b - a); parts[-1] += y[a:b]
+    F = _chain(lp, parts, G); R = G[T] - G[::-1]; B = [q[::-1, ::-1] for q in _chain(lp[::-1], [p[::-1] for p in parts[::-1]], R)][::-1]   # B[p][t, k]: part p's units from k on and the parts after it, in the frames from t on
+    full = float((F[-1][:, -1] + G[T] - G).max()); res = [None] * len(W); up = np.maximum.accumulate
+    for i, (p, a, b) in own.items():
+        L = len(parts[p]); u = F[p][:, a] - G; v = B[p][:, b] + G
+        if a: u = np.maximum(u, F[p][:, a - 1] - G)
+        if b < L: v = np.maximum(v, B[p][:, b + 1] + G)
+        z = up(u) + v; t2 = int(z.argmax()); free = float(z[t2]); have = full
+        if more: E = _forward(lp, np.asarray(parts[p][a:b], dtype=int), G + up(u))[:, -1]; have = max(full, float((up(E - G) + v).max()))
+        res[i] = (have - free, int(u[:t2 + 1].argmax()), t2)
+    return full, res
+
+PEEL = -2.0     # nats a unit: a word this far under what else could stand in its place is taken as not sung, and the others are asked again without it
+def peel(lp, y, W, bar=PEEL, toll=TOLL):
+    """place(), and then again without the word that fell furthest, as long as one is under the bar: in a line with a word left out the units of
+       that word have to go somewhere, and its neighbours paid for it -> [(lr, from, to)] a word, each with the words that fell before it out"""
+    out = []; res = [None] * len(W); n = [max(1, b - a) for a, b in W]
+    while True:
+        _, P = place(lp, y, W, set(out), toll); left = [i for i in range(len(W)) if P[i] is not None]
+        for i in left: res[i] = P[i]
+        low = min(left, key=lambda i: P[i][0] / n[i]) if left else None
+        if low is None or P[low][0] / n[low] >= bar or 2 * len(out) + 1 >= len(W): return res, out   # (half of its words not there: another line, and no need to go on)
+        out.append(low)
+
+def drop_scores(lp, y, W, out=(), toll=TOLL, free=False):
+    """what the line loses without each word, over every way of singing it (CTC's sum), any sound allowed at both ends and in the place of the
+       words that are `out` -> [nats a word (None for those that are out)], the line's own. free: against any sound in the word's place, not nothing"""
     import torch, torch.nn.functional as TF
-    lp = torch.as_tensor(np.asarray(lp), dtype=torch.float32); T, C = lp.shape; y = list(y); star = C
-    Y = [y] + [y[:max(0, a - 1)] + y[b:] if a else y[b + 1:] for a, b in W]; pad = lp.new_full((1, C + 1), -30.0); pad[0, star] = 0.0
-    X = torch.cat([pad, torch.cat([lp, lp.new_full((T, 1), -toll)], 1), pad]); n = torch.tensor([len(q) + 2 for q in Y]); M = torch.zeros(len(Y), int(n.max()), dtype=torch.long)
-    for i, q in enumerate(Y): M[i, :len(q) + 2] = torch.tensor([star] + q + [star])
+    lp = torch.as_tensor(np.asarray(lp), dtype=torch.float32); T, C = lp.shape; y = [int(u) for u in y]; star = C; sp = y[W[0][1]] if len(W) > 1 and W[0][1] < len(y) else None
+    def line(gone, nothing=None):
+        q = [star]
+        for i, (a, b) in enumerate(W):
+            if i == nothing: continue
+            if i in gone: q += [] if q[-1] == star else [star]; continue
+            if q[-1] != star: q.append(sp)
+            q += y[a:b]
+        return q if q[-1] == star else q + [star]
+    left = [i for i in range(len(W)) if i not in out]; Y = [line(set(out))] + [line(set(out) | {i}) if free else line(set(out), i) for i in left]; pad = lp.new_full((1, C + 1), -30.0); pad[0, star] = 0.0
+    X = torch.cat([pad, torch.cat([lp, (lp.max(1, keepdim=True).values if free else lp.new_zeros((T, 1))) - toll], 1), pad]); n = torch.tensor([len(q) for q in Y]); M = torch.zeros(len(Y), int(n.max()), dtype=torch.long)
+    for i, q in enumerate(Y): M[i, :len(q)] = torch.tensor(q)
     with torch.inference_mode(): ll = -TF.ctc_loss(X[:, None].expand(-1, len(Y), -1), M, torch.full((len(Y),), T + 2), n, blank=0, reduction='none').numpy()
-    return [float(ll[0] - v) for v in ll[1:]], float(ll[0])
+    D = [None] * len(W)
+    for i, v in zip(left, ll[1:]): D[i] = float(ll[0] - v)
+    return D, float(ll[0])
 
 def facts(lp, y, W):
     """-> {'lr': [...], 'need': [...], 'at': [[from, to] frames of each word's place], 'line': the line's score a unit}, or None when the
        sound is too short for the line"""
     if not W or lp.shape[0] < len(y) + 2: return None
-    full, P = place(lp, y, W); D, ll = drop_scores(lp, y, W); n = [max(1, b - a) for a, b in W]
-    return {'lr': [round(p[0] / k, 3) for p, k in zip(P, n)], 'need': [round(d / k, 3) for d, k in zip(D, n)], 'at': [[p[1], p[2]] for p in P], 'line': round(ll / len(y), 3)}
+    P, out = peel(lp, y, W); D, ll = drop_scores(lp, y, W); n = [max(1, b - a) for a, b in W]
+    if out: D = [d if e is None else e for d, e in zip(D, drop_scores(lp, y, W, set(out))[0])]   # (a word that is out: as it was with the others in; the others: with it out)
+    each = lambda v: [round(max(-99.0, q) / k, 3) for q, k in zip(v, n)]
+    return {'lr': each(p[0] for p in P), 'need': each(D), 'at': [[p[1], p[2]] for p in P], 'line': round(ll / len(y), 3)}
 
 MATS = (('attention', 'q_proj'), ('attention', 'k_proj'), ('attention', 'v_proj'), ('attention', 'out_proj'), ('feed_forward', 'intermediate_dense'), ('feed_forward', 'output_dense'))
 class Ear:
