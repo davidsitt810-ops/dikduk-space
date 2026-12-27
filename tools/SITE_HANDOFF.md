@@ -20,7 +20,7 @@ nothing; what is kept, and where (updated Dec 11, v6.5.2):
 
 It runs on David's Mac mini at home (`https://dikduk.thepizmonim.com`, behind a Cloudflare Tunnel; the server to
 list first). The Hugging Face Space David owns (`davidsitt/pizmonim-dikduk`, PRO account, CPU) is a backup (with
-temporary storage). On Dec 26 both run v6.5.2; the Mac changes when its `update.sh` is run, the Space's server at a Factory rebuild (`tools/SPACE_SETUP.md`), its pages with GitHub's `main`. The site needs
+temporary storage). On Dec 26 both run v6.5.2. **The pages of both come from GitHub's `main`, within a few minutes of a push** (`DK_PAGE_BASE`; on Dec 26 a wrong name in the lab page was live on both for eight minutes); the Mac's server changes when its `update.sh` is run, the Space's at a Factory rebuild (`tools/SPACE_SETUP.md`). The site needs
 no server work and no keys.
 
 ## Addresses

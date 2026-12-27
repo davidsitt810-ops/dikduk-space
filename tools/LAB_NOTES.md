@@ -4284,3 +4284,6 @@ The two words called missing have not been listened to by a person.
 the server read them from another address, or from a folder on its own disk, as soon as there is one: Sam's new site, or the files themselves. Nothing is changed until it is set.
 
 *(David, Dec 26, in the evening, on a card that named both: "Merge both, 7.0 and 7.1". v6.7, v6.8, v6.9, v7.0 and v7.1 went into `main` together. The Space's pages change with that; its server at its next Factory rebuild; the Mac when his agent runs the steps he was given.)*
+
+*(The merge, and what it taught. The lab page of v7.1 looked for its new link by a wrong name (`$('wholeP')` for `$('#wholeP')`), and the error it threw was read as "Server not reachable". Every browser test passed: the lab page still worked once a pizmon was opened by hand, and no test looked at the word beside the
+title, or opened the page by its address. The built-in browser on the Mac showed it on the live Space two minutes after the merge; mended and live on both servers eight minutes after it (826b1f3). `t_sing_ui.py` and `t_him_ui.py` now look. And: the Mac's pages, too, come from `main` at once, not only the Space's.)*
