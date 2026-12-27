@@ -297,9 +297,19 @@ def rate_words(out, model=None):
     if m is None or not TW: return out
     fits = line_fits(out['take'], m); rv = out['take'].get('rival')
     gain = rv.get('gain') if isinstance(rv, dict) else rv
-    for t, x in zip(TW, take_facts(TW, out.get('fit') or None, out.get('vowels_nikud'), out.get('like') or None, gain, out.get('wh') or None, out.get('se') or None)):
+    F, VN, LK, RW = out.get('fit') or None, out.get('vowels_nikud'), out.get('like') or None, TW
+    if any(t.get('left') for t in TW):
+        # (v7.2) words the whole line says were left out (order.read_as): sure, and no measure for the words beside them (a pointed line: 'wh' and 'se' are a sung one's)
+        for t in TW:
+            if t.get('left'): t['said'] = 0.0; t['gone'] = 1.0
+        ix = [i for i, t in enumerate(TW) if not t.get('left')]; at = lambda a: [a[i] for i in ix if i < len(a)] if a else a
+        RW, F, LK = at(TW), at(F), at(LK); VN = VN and {str(j): VN.get(str(i)) or VN.get(i) or [] for j, i in enumerate(ix)}
+    for t, x in zip(RW, take_facts(RW, F, VN, LK, gain, out.get('wh') or None, out.get('se') or None)):
         if (t.get('n') or 0) >= 1 and t.get('skel') is not None:
             sd, gn = rate(x, m, fits); t['said'] = round(sd, 4); t['gone'] = round(gn, 4)
+            if t.get('twin'):   # (v7.2) another word was said there (order.twin_words). A page before v7.2 does not know 'twin' and goes by these two: with 'said' alone it still ticked 15 of 30 such words, now 1
+                t['said'] = 0.0
+                if t.get('kept') is not None: t['kept'] = min(t['kept'], .49)
     # (v6.8) the Name, sung "Hashem" by somebody who is only practicing (app.sung_facts found that this way the line fits the sound better): the
     # other ears were asked for "Adonai", so the sung ear alone speaks for it, and where the word stands well in its place it was said
     sl = (out.get('se') or {}).get('lr') or []
@@ -307,6 +317,8 @@ def rate_words(out, model=None):
         if i < len(TW) and i < len(sl) and sl[i] is not None and TW[i].get('said') is not None:
             if sl[i] >= m.get('sline', -1.5): TW[i]['said'] = max(TW[i]['said'], NAME_SAID)
             TW[i]['gone'] = 0.0
+    for i in out['take'].get('name') or []:   # (v7.2) and in a pointed line, where the letter ear found it so (app.name_said)
+        if i < len(TW) and TW[i].get('said') is not None: TW[i]['said'] = max(TW[i]['said'], NAME_SAID); TW[i]['gone'] = 0.0
     # (v6.8) does the sung ear hear this LINE in the take (the middle of its words' lr)? Then the page does not call the take one it could not hear
     for t in TW: t.pop('lheard', None)
     lr = [v for v, t in zip((out.get('se') or {}).get('lr') or [], TW) if v is not None and (t.get('n') or 0) >= 2]
@@ -328,5 +340,5 @@ def edge_guard(out):
         if hot not in (side, 'both'): continue
         for t in (TW if side == 'start' else TW[::-1]):
             if t.get('said') is None: continue   # (a word with no letters to hear: היא)
-            if t['said'] >= HEARD: break
+            if t['said'] >= HEARD or t.get('left') == 'else': break   # ('else', order.said_instead: something else at least as long was said in its place)
             t['cut'] = side; t['gone'] = 0.0

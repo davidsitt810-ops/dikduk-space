@@ -97,7 +97,11 @@ need(g([.99, .98, 0, .97], [.01, .02, .9, .02], 'both') == [(0.0, 'start'), (0.0
 need(g([.99, 0, .98, 0], [.01, .9, .02, .9], 'both') == [(0.0, 'start'), (0, None), (.98, None), (0, None)], 'a hole in the middle of the line is a hole')
 need(g([.99, 0, 0, .97], [.01, .9, .9, .02], None) == [(.99, None), (0, None), (0, None), (.97, None)], 'quiet before and after: nothing changes')
 need(g([None, .99, 0], [None, .01, .9], 'start', nn=[0, 3, 3]) == [(None, None), (0.0, 'start'), (0, None)], 'a word with no letters to hear (הוא) at the edge is passed over')
+o = out_of([0, .99, .99, .99], [.9, .01, .01, .01], 'end'); [t.update(left='else') for t in o['take']['words'][1:3]]; WD.edge_guard(o); need([(t['gone'], t.get('cut')) for t in o['take']['words']] == [(0, None), (.99, None), (.99, None), (0.0, 'end')], 'words in whose place something else as long was said (order.said_instead) were not read, wherever the recording stops')
 o = {'take': {'words': [{'n': 3, 'skel': .1, 'said': .01, 'gone': .99}]}}; WD.edge_guard(o); need(o['take']['words'][0]['gone'] == .99, 'an answer with no edge (a kept one, from before v6.7): as it was')
 need(WD.HEARD == rule.RULE['said'], 'heard means the page\'s own tick')
 m = lambda y: rule.rated_mark(y, 'off'); need(m({'said': .01, 'gone': .99, 'n': 3}) == 'off' and m({'said': .01, 'gone': 0.0, 'n': 3}) == 'unsure', 'and the page then says "couldn\'t hear"')
+# (v7.2) the numbers as they were counted (LAB_NOTES §63, §64): one changed on purpose is counted again on sung lines, and then changed here
+import sungear as SE
+need({k: getattr(ED, k) for k in 'BACK TOLL SAME FIRST LINE NEAR ROOM TAIL UNDER HOT OVER'.split()} == dict(BACK=4.0, TOLL=.03, SAME=.15, FIRST=.6, LINE=.5, NEAR=.15, ROOM=.5, TAIL=1.2, UNDER=18.0, HOT=.16, OVER=5.0) and (SE.TOLL, SE.NEAR) == (.03, 3), 'the numbers of edges.py and sungear.py are as they were counted')
 print(f'\n{n} checks'); print('\nFAILS:' if fails else 'ALL GOOD', *fails, sep='\n  '); sys.exit(1 if fails else 0)

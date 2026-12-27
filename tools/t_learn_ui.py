@@ -1,5 +1,5 @@
 """v5.7 on the lab page: the too-noisy line and Learn my voice. A fresh browser (its own student id) on Tehillim 23:1:
-learning off -> no panel, no student id sent; on -> the panel, and each check goes with the id; Rabbi Alouf's take as
+learning off -> no panel, no student id learning off -> no panel, no student id sent; on -> the panel, and each check goes with the id;, and each check goes with the id; Rabbi Alouf's take as
 recorded is kept (1 of 30), the same take with the noise 5 dB under is not (and shows the noise line, with no vowel
 notes), the very same recording again is not kept twice (v6.5.2: still 1 of 30) and has no noise line; a second recording
 (here the first one made quieter) -> 2 of 30; after a reload the switch and the id are remembered; learning off -> no id
@@ -61,8 +61,16 @@ async def main():
         need(j is not None and not j.get('student_kept'), 'the noisy take not kept')
         need(v['noisy'] is not None and 'vowels were only partly checked' in v['noisy'], 'the noise line, vowels only partly checked (v6.0: the notes the phone ear confirms show)', v['noisy'])
         need(v['me'] is not None and '1 of 30' in v['me'], 'still 1 of 30', v['me'])
+        said = lambda v, j: f"This take was not kept: {j.get('student_say')}. " in v['me']   # (v7.2: such a server says why; an older one does not)
+        if j.get('student_kept') is False and 'student_why' in j: need(said(v, j), 'and why it was not kept', j['student_why'], v['me'])
         v, j, q = await check('take_alouf_23_1.wav')
         need(v['noisy'] is None and v['me'] is not None and '1 of 30' in v['me'], 'the same recording again: no noise line, not kept twice (still 1 of 30)', v['noisy'], v['me'])
+        if 'student_why' in j: need(j['student_why'] == 'same' and said(v, j), 'and why', j['student_why'], v['me'])
+        print('what a v7.2 server can say besides (made-up answers):')
+        for name, more, text, button in (('no place for a new voice', dict(state='enrolling', kept=0, room=False, room_why='the reason'), 'New takes are not kept now: the reason.', None), ('no room for more of his', dict(state='enrolling', kept=3, room=False, room_why='the reason'), '3 of 30 clear takes kept. New takes are not kept now: the reason.', 'Forget my takes'),
+                ("an older server's no", dict(state='enrolling', kept=0, room=False), 'this server is not taking new voices', None), ('a newer vowel ear', dict(state='trained', kept=30, on=True, learn_again='the reason'), 'learned again from the takes you gave: the reason.', 'Learn my voice again')):
+            c = await P.evaluate("""st=>{const was=ME;meShow({id:'x',need:30,not_learned:[],kept_here:true,...st});const o=[document.querySelector('#meTxt').textContent,[...document.querySelectorAll('#meBtns button')].map(x=>x.textContent)];meShow(was);return o;}""", more)
+            need(text in c[0] and (button in c[1] if button else not c[1]), name, *c)
         print('a reload:')
         await P.reload(); await P.wait_for_timeout(3500)
         v, j, q = await check(SECOND)

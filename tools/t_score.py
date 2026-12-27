@@ -23,4 +23,19 @@ process.stdout.write(JSON.stringify(cases.map(c => scoreOf(c.parts, c.marks))));
 js = json.loads(subprocess.run(['node', os.path.join(tmp, 't.js'), os.path.join(tmp, 'cases.json')], capture_output=True, text=True, check=True).stdout)
 bad = [(k, py[k], js[k], cases[k]) for k in range(N) if py[k] != js[k]]
 print(f'{N} lines: {N - len(bad)} agree' + (f'; first differences: {bad[:3]}' if bad else ''))
+# (v7.2) the letters' part of the server's score: a letter the ears are not sure of costs half, but not in a word they could not
+# hear either (the page names neither); the same letter said plain there does cost, and one of a word marked missing never did
+sm = lambda *t: {'no_speech': False, 'cant_hear': False, 'line_wrong': False, 'clean': True, 'vowels': [], 'shva': [], 'throat': [{'c': 'ע', 'v': 'throat', 'mark': 'ok'}] + [dict(zip(('c', 'v', 'mark'), t))]}
+for t, w in ((('ח', 'unsure', 'unsure'), 1.0), (('ח', 'unsure', 'ok'), .75), (('ח', 'plain', 'unsure'), .5), (('ח', 'unsure', 'off'), 1.0)):
+    g = rule.score_parts({'words': ['a', 'b'], 'take': {'words': [{'w': 'a'}, {'w': 'b'}]}}, sm(*t))['p']['throat']
+    if g != w: bad.append(t); print(f'the letters\' part with {t}: {g}, not {w}')
+# (v7.2) what is scored at all, and a word that another one was said for
+sm0 = {'no_speech': False, 'cant_hear': False, 'line_wrong': False, 'throat': [], 'vowels': [], 'shva': [], 'clean': True, 'vclean': True}
+def parts(n, left): return rule.score_parts({'words': ['מלה'] * n, 'take': {'left': left, 'words': [{'n': 3, 'hskel': .9, 'vow': []} for _ in range(n)]}}, sm0)['skip']
+for n, left, want in ((8, None, False), (8, [[3, 4]], False), (8, [[7, 8]], False), (8, [[6, 8]], True), (8, [[4, 8]], True), (8, [[2, 4]], False), (6, [[2, 4]], True), (8, [[0, 2], [5, 6]], True), (8, [[0, 2]], False)):
+    if parts(n, left) != want: bad.append((n, left)); print('WRONG: words left out', left, 'of', n, 'scored' if want else 'not scored')
+full = {'skip': False, 'p': {'throat': None, 'vowels': 1.0, 'shva': None, 'clarity': 1.0}, 'sure': 1.0}
+got = [rule.score_of(full, rule.score_marks([{}, {}, {}, {'twin': t}], ['ok', 'ok', 'ok', 'unsure']))['score'] for t in (None, {'w': 'מצור'})]
+if got[0] != 100 or got[1] >= 95: bad.append(got); print('WRONG: a word not heard and a word said for another:', got)
+if "scoreOf(SP, scM(marks))" not in emb or "m === 'unsure' && TW[i].twin ? 'off' : m" not in emb: bad.append('scM'); print("WRONG: embed.js does not count a word said for another as the server does")
 sys.exit(1 if bad else 0)

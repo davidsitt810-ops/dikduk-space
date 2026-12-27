@@ -99,6 +99,11 @@ clear = [W('אבגד', 3, .92, 0.0, .9), W('הוזח', 3, .9, .9, .9), W('טיכ
 out = WD.rate_words(answer(clear)); m = marks(out); t = out['take']['words'][2]
 need(m == ['ok', 'ok', 'off', 'ok', 'ok'] and t['gone'] >= rule.RULE['gone'] and t['said'] == 0, 'a clear line, one word nothing heard, squeezed, the line better without it: missing', t['said'], t['gone'], m)
 poor = [W('אבגד', 3, .32, 0.0, .9, drop=4.0, dph=-3.0), W('הוזח', 3, .3, .9, .9, drop=6.0, dph=-2.0), W('טיכל', 3, .05, 1.8, .5, drop=14.0, dph=3.0), W('מנסע', 3, .33, 2.3, .9, drop=5.0, dph=-3.0), W('פצקר', 3, .3, 3.2, .9, drop=3.0, dph=-4.0)]
+tw = answer(clear); tw['take']['words'][1]['twin'] = {'w': 'x', 'at': '1:1', 'gain': 9.0, 'of': [1, 2]}; tw = WD.rate_words(tw); m2 = marks(tw)
+was = [rule.mark_of(t, f, True) for t, f in zip(tw['take']['words'], tw['fit'])]; need(was[1] == 'unsure' and was[0] == was[3] == was[4] == 'ok', 'a word of a nearly equal pasuk, on a page that does not know of such words (before v7.2: the old signs give a tick, whatever the server says): no tick there', was)
+need([t['said'] for t in tw['take']['words']] == [0.0 if i == 1 else t['said'] for i, t in enumerate(out['take']['words'])] and m2 == ['ok', 'unsure', 'off', 'ok', 'ok'], 'the word of a nearly equal pasuk said in its place (v7.2): no tick, and nothing else moves', m2)
+nm = answer(clear); nm['take']['name'] = [2]; m2 = marks(WD.rate_words(nm)); t = nm['take']['words'][2]
+need(m2 == ['ok'] * 5 and t['said'] == WD.NAME_SAID and t['gone'] == 0, 'the Name said "Hashem" in a pointed line (v7.2, app.name_said): the ears that were asked for "Adonai" do not call it missing', t['said'], t['gone'], m2)
 out = WD.rate_words(answer(poor)); m = marks(out); t = out['take']['words'][2]
 need('off' not in m and t['gone'] == 0, 'a line the ears barely hear (the other words at .3): the same word is not called missing — there is no line around the hole', t['gone'], m)
 need(all(x['said'] == 0 for x in out['take']['words']) and 'ok' not in m, '... and no word of it is ticked: nothing heard any of them (the best ear under the bar)', [x['said'] for x in out['take']['words']], m)

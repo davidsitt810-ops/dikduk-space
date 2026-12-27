@@ -6,7 +6,8 @@ and (v5.7) whether the take gets its vowel notes (vclean_of / vcleanOf: the head
 lines with nikud and without); and (v6.0) which vowel notes show (note_shown / noteShown: the note's own trust against
 the bar, or the take's gate when it has none); and (v6.1) the word's own two numbers ('said' and 'gone': on every word
 of a line, on some, on none — at the bars and around them), which decide the mark where they are there and switch the
-old drop rule off for the line."""
+old drop rule off for the line; and (v7.2) a word the server says was left out, and one with the word of a nearly
+equal pasuk in its place."""
 import json, os, sys, subprocess, random, itertools, re
 HERE = os.path.dirname(os.path.abspath(__file__))
 SPACE = os.path.join(HERE, '..', '..')
@@ -49,6 +50,9 @@ def word(i, nw, mode, rated=0.0):
     if random.random() < rated:
         put('said', random.choice([None, 0, 0.0, 1, 1.0, random.random(), random.random()] + [round(ns['RULE']['said'] + e, 4) for e in (-0.0001, 0, 0.0001)]))
         put('gone', random.choice([None, 0, 0.0, 1, 1.0, random.random(), random.random()] + [round(ns['RULE']['gone'] + e, 4) for e in (-0.0001, 0, 0.0001)]))
+        if random.random() < 0.12: t['left'] = True   # (v7.2) left out, by the whole line
+        if random.random() < 0.12: t['cut'] = random.choice(['start', 'end'])   # (v6.7) the recording begins or ends in the middle of the singing
+        if random.random() < 0.12: t['twin'] = {'w': 'מצור', 'at': 't108:11', 'gain': 16.1}   # (v7.2) a nearly equal pasuk's word fits better
     return t
 
 lines = []
@@ -103,7 +107,8 @@ print('  coverage: cant_hear', sum(p['cant'] for p in ok), '| cant_hear with an 
       '| clean', sum(p['clean'] for p in ok), '| strict on', sum(p['strict'][2] for p in ok), '| strict moved a word', sum(p['strict'][0] != p['marks'] for p in ok),
       '| vowels checked', sum(p['vclean'] for p in ok), '(not clean', sum(p['vclean'] and not p['clean'] for p in ok), end=') ')
 print('| notes', sum(len(p['notes']) for p in ok), 'shown', sum(sum(p['notes']) for p in ok), '(on a take under the gate', sum(sum(p['notes']) for p in ok if not p['vclean']), '; hidden on one over it', sum(len(p['notes']) - sum(p['notes']) for p in ok if p['vclean']), end=') ')
-print('| lines with rated words', sum(any(t.get('said') is not None for t in l['TW']) for l in lines), end=' ')
+print('| lines with rated words', sum(any(t.get('said') is not None for t in l['TW']) for l in lines), '| with a word left out', sum(any(t.get('left') for t in l['TW']) for l in lines), '| with a twin word', sum(any(t.get('twin') for t in l['TW']) for l in lines),
+      '| ticks a twin word took away', sum(1 for p, l in zip(py, lines) if 'err' not in p and p['clean'] and not p['lw'] for m, t in zip(p['marks'], l['TW']) if m == 'unsure' and t.get('twin') and not t.get('left') and (t.get('said') or 0) >= ns['RULE']['said']), end=' ')
 print('| nosp', sum(p['nosp'] for p in ok), '| 1-word', sum(len(l['TW'])==1 for l in lines), '| 0-word', sum(len(l['TW'])==0 for l in lines))
 from collections import Counter
 print('  python exception kinds:', Counter((e[1], e[2][:60]) for e in py_err).most_common(8))

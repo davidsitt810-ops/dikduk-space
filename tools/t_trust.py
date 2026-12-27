@@ -99,6 +99,47 @@ out = {'words': ['דבר'], 'vowels_nikud': {'0': [dict(d)]}, 'take': {'dur': 2.
 rule.rate_notes(out); a = out['vowels_nikud']['0'][0]; sm = rule.summarize(out)
 need(a['ph'] == 'E' and a['phc'] == .9 and abs(a['p'] - .744) < .002 and [v['i'] for v in sm['vowels']] == [0], 'the server\'s last step keeps what the phone ear heard on its own note, rates it, and the page shows it', a, [v['i'] for v in sm['vowels']])
 
+print('(v7.2) which vowels a pointed word is held to, and what a note calls them (vowels.vowel_context, expected_vowels, vowel_notes):')
+import nikud as NK, pznikud as PZ
+def notes_on(line, heard, hazzan=None):
+    """a pointed line and, for one of its words, the vowels heard: {word: [(letter, vowel)]} (hazzan: the same for him) -> (notes against him, against the nikud), as [(word, heard, called)]"""
+    pv = NK.parse_verse(line); cx = VW.vowel_context(pv); L = {i: l for i, (_, l, _) in enumerate(pv)}; ex = {i: VW.expected_vowels(u, cx['stress'][i]) for i, (_, _, u) in enumerate(pv)}
+    mk = lambda d: {i: [slot(k, h, 1.0) for k, h in v] for i, v in d.items()}
+    vh, vn = VW.vowel_notes(mk(heard), mk(hazzan) if hazzan else None, ex, L, cx)
+    return [[(i, d['you'], d['ref']) for i, ds in sorted((v or {}).items()) for d in ds] for v in (vh, vn)]
+for w in ('כׇּל', 'כׇּֽל', 'וְכׇֽל', 'בְּכׇֽל', 'לְכׇֽל'):   # 18 of Tehillim's 311 have the meteg: "kal" passed on them (47:2)
+    n = notes_on(w, {0: [(w.count('ו') + w.count('ב') + w.count('ל') - 1, 'A')]})[1]; need(n == [(0, 'A', 'O')], 'only "kol" is right, with a meteg and without:', w, n)
+need(all(notes_on(w, {0: [(0, 'A')]})[1] == [] for w in ('שׇֽׁמְרֵנִי', 'שׇׁפְטֵנִי', 'צׇהֳרַיִם')), 'the other kamats katan may still be "a": before a hataf kamats, with a meteg, before a shva')
+# the word kol where its kamats is long too, whichever sign the text has and whether it was pasted (PZ.any_line) or is the site's own: "kal atsmotai tomarna" (35:10, and so in Nishmat; Rabbi Alouf says it), "kal ahe rash"; "khal bashalish" is no "khol"
+for line, k, ok, bad in (('כׇּ֥ל עַצְמוֹתַ֨י תֹּאמַרְנָה֮ יְהֹוָ֗ה', 0, 'AO', 'U'), ('כָּ֥ל עַצְמוֹתַ֨י תֹּאמַרְנָה֮ יְהֹוָ֗ה', 0, 'A', 'U'), ('כָּל עַצְמֹתַי תֹּאמַרְנָה', 0, 'A', 'E'), ('כׇּ֥ל אֲחֵי־רָ֨שׁ שְֽׂנֵאֻ֗הוּ', 0, 'AO', 'I'), ('וְכָ֥ל בַּשָּׁלִ֖שׁ', 1, 'A', 'O'), ('כׇּל עַצְמוֹתָ֑י הִ֤יא', 0, 'O', 'A'), ('כׇּל אֲחֵי רְשָׁעִים', 0, 'O', 'A')):
+    n = [[notes_on(s, {0: [(k, h)]})[1] for h in ok] + [[x[:2] for x in notes_on(s, {0: [(k, bad)]})[1]]] for s in (line, PZ.any_line(line))]; need(n == [[[]] * len(ok) + [[(0, bad)]]] * 2, 'the word kol: right', ok, 'and not', bad, line, n)
+need(notes_on(PZ.any_line('כָּל עַצְמוֹתַי תֹּאמַרְנָה'), {0: [(0, 'O')]})[1] == [] and notes_on('כׇּ֥ל עַצְמוֹתַ֨י תֹּאמַרְנָה֮', {0: [(0, 'O')]}, {0: [(0, 'A')]}) == [[], []], '... and "kol", said beside a hazzan who says "kal"')
+# a word that ends in a furtive "ah": the ear has one slot for it and the vowel before it, and named the wrong one ("lamnatziach": ee where the nikud says ah)
+for w, pre, k, bad, main in (('לַמְנַצֵּחַ', [(0, 'A')], 3, 'I', 'E'), ('רוּחַ', [], 1, 'O', 'U'), ('כֹּחַ', [], 0, 'E', 'O'), ('יַצְלִיחַ', [(0, 'A')], 3, 'E', 'I'), ('גָּבֹהַּ', [(0, 'A')], 1, 'I', 'O')):
+    n = notes_on(w, {0: pre + [(k, bad)]})[1]; need(n == [(0, bad, main)], 'one slot, a wrong vowel in it: the note names the main one', w, n)
+    n = [notes_on(w, {0: pre + [(k, bad)]}, {0: pre + [(k, h)]}) for h in ('A', main)]; need(n[0] == [[], [(0, bad, main)]] and n[1][0] == [(0, bad, main)], '... with a hazzan too, whether his slot was heard as the "ah" or as the main vowel', w, n)
+    need(all(notes_on(w, {0: pre + [(k, h)]}, z)[v] == [] for h in ('A', main) for z in (None, {0: pre + [(k, 'A')]}, {0: pre + [(k, main)]}) for v in (0, 1)), '... and either of the two, heard there, is right', w)
+n = [notes_on('רוּחַ', {0: [(0, 'O'), (1, 'A')]}, z) for z in (None, {0: [(1, 'A')]}, {0: [(0, 'U'), (1, 'A')]})]; need([x[1] for x in n] == [[(0, 'O', 'U')]] * 3 and n[1][0] == [], 'two slots: the wrong one is named, against one slot of the hazzan and two', n)
+n = [VW.compare_aligned({0: [{'k': 1, 'heard': 'E', 'mass': {'E': m, 'O': 1 - m}}]}, {0: VW.expected_vowels(NK.parse_word('זְרוֹעַ')[1], 2)}, {0: 'זרוע'}, ctx=VW.vowel_context(NK.parse_verse('זְרוֹעַ'))) for m in (.9, 1.0)]; need([len(x) for x in n] == [0, 1], 'one slot for "oh" and "ah", a not quite sure "eh" in it: it may be the short "ah" heard so, no note; a sure one is a note', n)
+need(notes_on('רוּחַ', {0: [(0, 'U'), (1, 'E')]})[1] == [(0, 'E', 'A')], 'the "ah" itself said wrong, in a slot of its own: that one is named')
+pv = NK.parse_verse('יָרֵחַ'); cx = VW.vowel_context(pv); need(cx['stress'][0] == 1 and VW.vowel_context(NK.parse_verse('רוּחַ'))['stress'][0] == 1, 'no accent written: the main vowel is the stressed one, not the "ah" (its letter is the last)', cx['stress'][0])
+yr = [dict(word([slot(0, 'A', 1.1), slot(1, 'E', 1.35)]), w='ירח', cons=[{'k': 0, 'c': 'י'}, {'k': 1, 'c': 'ר'}, {'k': 2, 'c': 'ח'}])]
+n = VW.phone_notes({}, yr, [P('j', 1.02), P('a', 1.1), P('r', 1.25), P('e', 1.35), P('x', 1.5)], {0: VW.expected_vowels(pv[0][2], cx['stress'][0])}, {0: 'ירח'}, ctx=cx); need(n == {}, 'the "ah" shares its slot with the "eh": the phone ear, which wrote only that, makes no note of a vowel without a slot', n)
+n = [notes_on('יְרוּשָׁלַ\u034fִם', {0: [(2, 'U'), (3, 'A'), (4, h)]})[1] for h in 'AIE']; need(n == [[], [], [(0, 'E', 'A')]], 'yerushalaim, "a" and "i" on one letter and in one slot: both are right, a wrong one is the "a"\'s', n)
+pv = NK.parse_verse('יְרוּשָׁלַ\u034fִם'); cx = VW.vowel_context(pv); yl = [dict(word([slot(2, 'U', 1.1), slot(3, 'A', 1.25), slot(4, 'I', 1.42)]), w='ירושלם', cons=[{'k': k, 'c': c} for k, c in ((0, 'י'), (1, 'ר'), (3, 'ש'), (4, 'ל'), (5, 'מ'))])]
+n = [VW.phone_notes({}, yl, [P(p, 1.02 + .06 * q, .4) for q, p in enumerate(['j', 'e', 'r', 'u', 'ʃ', 'a', 'l', *mid, 'm'])], {0: VW.expected_vowels(pv[0][2], cx['stress'][0])}, {0: 'ירושלמ'}, z, ctx=cx) for mid, z in (('i', None), ('e', None), ('ai', None), ('aji', None), ('', None), ('i', {0: [slot(4, 'I', 1.42)]}))]
+need([[(d['k'], d['you'], d['ref'], d['m']) for d in x.get(0, [])] for x in n] == [[(4, 'I', 'A', 1.0)]] * 2 + [[]] * 4, '... but "yerushalim" is told: the "i" alone in the slot, and the phone ear wrote a vowel after the ל and no "a" (not when it wrote "la-im", "la-yim" or nothing, or the hazzan says so)', n)
+yl[0]['vow'][2] = slot(4, 'A', 1.42); n = VW.phone_notes({}, yl, [P(p, 1.02 + .06 * q) for q, p in enumerate('jeruʃalem')], {0: VW.expected_vowels(pv[0][2], cx['stress'][0])}, {0: 'ירושלמ'}, ctx=cx); need(n == {}, 'its "a" heard in that slot: the "i" beside it has no slot of its own and lacks none, so the phone ear\'s "eh" there is no note', n)
+# a doubled vav before a vav that is a vowel: the ear hears a short "oo" for the double letter; it is neither the word's vowel (a wrong one after it was no longer told) nor a mistake
+for w, pre, main in (('קִוּוּ', (0, 'I'), 'U'), ('הַוּוֹת', (0, 'A'), 'O')):
+    n = [notes_on(w, {0: [pre] + x})[1] for x in ([(2, main)], [(1, 'U'), (2, main)], [(1, main)], [(1, 'U')], [(1, 'E'), (2, main)], [(1, 'U'), (2, 'E')], [(1, 'E')])]; need(n == [[]] * 5 + [[(0, 'E', main)]] * 2, 'a doubled vav: right with its "oo", whatever that was heard as, and without; a wrong vowel after it is told by the vowel\'s name', w, n)
+# the word's own accent is its last one: not the ole or the tsinnorit before it, not a conjunctive before it; one that is always written at the word's end says nothing, unless it is written twice
+for w, k in (('רְשָׁ֫עִ֥ים', 2), ('חֶ֫פְצ֥וֹ', 2), ('יִסַּ֢דְתָּ֫', 1), ('הוֹשִׁ֢יעָ֫ה', 2), ('הוֹשִׁ֘יעֵ֤נִי', 4), ('אֶ֥קְרָ֣א', 2), ('אֱ֝מ֥וּנָתְךָ֗', 5), ('הָאִ֗ישׁ', 1), ('לָ֥יְלָה', 0), ('הַמַּ֙יִם֙', 1), ('לָאוֹר֙', None), ('אֱלֹהִים֒', None), ('בָבְ֒ךָ', None), ('לְ֯בָבְךָ', None), ('לָ֭מָּה', None)):
+    need(VW.stress_letter(w, False) == k, w, 'the stressed letter', VW.stress_letter(w, False), f'(wanted {k})')
+need(VW.stress_letter('וָלָֽיְלָה', True) == 1 and VW.vowel_context(NK.parse_verse('יְבָרְ֒כֽוּכָה'))['stress'][0] == 3, 'the line\'s last word: its meteg, also where a siddur has a sign of its own on another letter')
+n = [notes_on(w, {0: [(0, 'A'), (1, 'E')]})[1] for w in ('צַ֫דִּ֥יק', 'חַ֫יִּ֥ים')]; need(n == [[(0, 'E', 'I')]] * 2, 'a clear "eh" on the stressed "ee"', n)
+n = notes_on(PZ.any_line('בָאְשׁוֹ'), {0: [(0, 'O'), (1, 'E'), (3, 'O')]})[1]; need(n == [], 'a kamats that is right both ways and was heard "oh" costs nothing where the slots are laid beside the vowels: the short "e" of the shva after it is not taken for it', n)
+
 print('(v6.5) vowel notes on a SUNG line are off (app.SUNG_VOWELS; LAB_NOTES §52):')
 src = open(os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'app.py'), encoding='utf-8').read()
 need("SUNG_VOWELS = os.environ.get('DK_SUNG_VOWELS') == '1'" in src and "and not (nikud or SUNG_VOWELS):" in src and "out['vowels_off'] = 'sung'" in src,

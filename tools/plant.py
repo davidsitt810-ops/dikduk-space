@@ -8,7 +8,7 @@ the server per kind of recording serves every planted kind).
   UO: the page's u written o (kubutz -> holam, shuruk -> holam male)
 The Name is kept. planter(kind) -> plant(nikud line, one=None) -> (the new line, the changed words' indices, words);
 one: a random.Random — one planted word per pasuk, chosen by it (a student rarely misreads more)."""
-import os, sys
+import os, re, sys
 sys.path.insert(0, os.environ.get('DK_REPO') or os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 import nikud as NK
 KINDS = ('OU', 'IE', 'EI', 'EA', 'UO')
@@ -16,6 +16,8 @@ KINDS = ('OU', 'IE', 'EI', 'EA', 'UO')
 def planter(PLANT):
     assert PLANT in KINDS, 'PLANT=OU, IE, EI, EA or UO'
     O_MARKS = {NK.HOLAM, NK.HOLAM_VAV, NK.QAMATS_QATAN, NK.HAT_QAM}
+    # (v7.2) as nikud.py reads them now: a vav after a letter with a vowel of its own is a letter (עָוֹן takes a kubutz, not a shuruk; the first vav of הַוּוֹת is left), and the "i" of יְרוּשָׁלִַם shares the slot of its "a"
+    own = lambda g: any(m in NK.VOWEL_MARKS for m in g[1]); YER = re.compile(f'[{NK.PATAH}{NK.QAMATS}][^א-ת]*{NK.HIRIQ}|{NK.HIRIQ}[^א-ת]*[{NK.PATAH}{NK.QAMATS}]')
     def plant_word(w):
         if NK.NAME.search(w): return w
         groups = []
@@ -23,14 +25,14 @@ def planter(PLANT):
             if 'א' <= ch <= 'ת' or not groups: groups.append([ch, []])
             else: groups[-1][1].append(ch)
         out = []
-        for c, ms in groups:
+        for j, (c, ms) in enumerate(groups):
             if any(m in O_MARKS for m in ms):
-                male = c == 'ו' and NK.DAGESH not in ms and not any(m in NK.VOWEL_MARKS and m not in O_MARKS for m in ms)
+                male = c == 'ו' and NK.DAGESH not in ms and not any(m in NK.VOWEL_MARKS and m not in O_MARKS for m in ms) and not (j and own(groups[j - 1]))
                 ms = [(NK.DAGESH if male else NK.QUBUTS) if m in O_MARKS else m for m in ms]
             out.append(c + ''.join(ms))
         return ''.join(out)
     if PLANT == 'IE':   # the page's hiriq written tsere, the Name kept: the correct reader now "says i where the page says e"
-        def plant_word(w): return w if NK.NAME.search(w) else w.replace(NK.HIRIQ, NK.TSERE)
+        def plant_word(w): return w if NK.NAME.search(w) or YER.search(w) else w.replace(NK.HIRIQ, NK.TSERE)
     # the other way round, for the next kinds of false note (LAB_NOTES §39): EI = the page's e (tsere, segol, hataf segol)
     # written hiriq, so the correct reader "says e where the page says i"; EA = written patah (hataf segol -> hataf
     # patah; not an e before a bare yod, which would turn it into the diphthong ay); UO = the page's u written o (kubutz
@@ -48,7 +50,7 @@ def planter(PLANT):
             for j, (c, ms) in enumerate(groups):
                 nxt = groups[j + 1] if j + 1 < len(groups) else None
                 bare_yod = nxt is not None and nxt[0] == 'י' and not any(m in NK.VOWEL_MARKS or m == NK.DAGESH for m in nxt[1])
-                if PLANT == 'UO' and c == 'ו' and NK.DAGESH in ms and not any(m in NK.VOWEL_MARKS for m in ms):
+                if PLANT == 'UO' and c == 'ו' and NK.DAGESH in ms and not any(m in NK.VOWEL_MARKS for m in ms) and not (j and own(groups[j - 1])):
                     ms = [NK.HOLAM if m == NK.DAGESH else m for m in ms]   # shuruk -> holam male
                 elif not (PLANT == 'EA' and bare_yod):
                     ms = [TARGET[PLANT].get(m, m) for m in ms]

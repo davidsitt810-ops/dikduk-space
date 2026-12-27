@@ -53,9 +53,10 @@ def seq_of(pv, s2i):
     for i, (_, _, us) in enumerate(pv):
         if i: y.append(s2i[' '])
         for u in us:
-            if u['c'] not in s2i: continue
-            if u['kind'] == 'vowel': V.append((len(y), i, u['k'], u['c']))
-            y.append(s2i[u['c']])
+            c = u.get('was', u['c'])   # (as the hint was measured: nikud.parse_word)
+            if c not in s2i: continue
+            if u['kind'] == 'vowel': V.append((len(y), i, u['k'], c))
+            y.append(s2i[c])
     return y, V
 
 def viterbi(lp, y):
