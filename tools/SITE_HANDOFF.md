@@ -246,7 +246,7 @@ ears, each asked: do the words of THIS line fit this clip better than the words 
   after it.
 - This replaces the short list under v6.3 below (those 32 pizmonim were the first look).
 
-## v7.1 (Dec 26; not merged yet) — sing the whole pizmon
+## v7.1 (Dec 26; on `main` since that evening) — sing the whole pizmon
 
 - **What a visitor notices**: in a pizmon, above its lines, a button *Sing the whole pizmon*. He sees the words, taps Record, sings as much as he knows (up to 8 minutes) and taps Stop. The lines he sang appear, are checked one by one, and every word is there to see: missing in red, *couldn't hear* in grey, the rest plain.
   A tap on a word plays the hazzan and then him; *Practice* opens the line by itself.
@@ -256,7 +256,7 @@ ears, each asked: do the words of THIS line fit this clip better than the words 
 - **What it does not say** is on purpose (LAB_NOTES §69): it never says that a line was left out, only that it did not find it.
 - **The hazzan's recordings**: the checker's server reads them from pizmonim.org's MP3 folder, which refuses programs that do not call themselves a browser. When the new site has them, set `DK_ARCHIVE` on the server to that folder's address (and `data-archive` in the page), or to a folder on the Mac.
 
-## v7.0 (Dec 26; not merged yet) — the hazzan's line from the ear's own times
+## v7.0 (Dec 26; on `main` since that evening) — the hazzan's line from the ear's own times
 
 - **What a visitor notices** on a pizmon line: ▶ plays the line he is asked to sing (the site's taps play another one for about one line in 28), it ends where the line ends, and 12% more lines have a hazzan to hear.
 - **And the line's words light up as he sings them**, in the colour the follow-along has (class `dk-fw`, `on`). Tapping Record stops him, so that his voice is not in the take.
@@ -279,7 +279,7 @@ A whole recording and the pizmon's pointed words go in; the site's own `t` strin
   SHA-1) of the site's string of Dec 25 that it was held beside.
 - Nothing on the site was changed with it. Whether and where to use it is David's to say.
 
-## v6.9 (Dec 26; not merged yet) — the vowel hint back on
+## v6.9 (Dec 26; on `main` since that evening) — the vowel hint back on
 
 - **What a visitor notices** on a pizmon line with a hazzan: now and then one soft line under the result, *One vowel to listen for in ⟨word⟩: the hazzan sings “oh” there, and yours sounded more like “ah”. Hear him, then
   you. A hint, not a mark: listen and judge for yourself.* At most one a take, only on a word that is ticked, never in the score.
@@ -288,7 +288,7 @@ A whole recording and the pizmon's pointed words go in; the site's own `t` strin
 - A server before v6.6 ignores the question; a v6.6 or v6.61 server answers it with the older, less sure ears.
 - How sure it is: no false hint in 1,274 words sung right (none in 1,244 more on imitated phones), and 65 in 100 simulated wrong vowels told. A real singer's real mistake has not been measured yet.
 
-## v6.8 (Dec 26; not merged yet) — an ear taught on singing
+## v6.8 (Dec 26; on `main` since that evening) — an ear taught on singing
 
 - **What a visitor notices** on a pizmon line: far fewer words "couldn't hear", and a word that was left out, or another word sung
   in its place, is told about twice as often (on a phone, five times). Somebody who is only practicing and says "Hashem" for the Name is heard as he
@@ -303,7 +303,7 @@ A whole recording and the pizmon's pointed words go in; the site's own `t` strin
   nothing explains its place in the sound better than the word does; under −2 or so, something else does, or nothing was sung there.
   `result.take.words[].lheard` = 1: this ear hears the line in the take. Go by `said` and `gone`, as before: they already hold all of this.
 
-## v6.7 (Dec 25; not merged yet) — where the singing really begins
+## v6.7 (Dec 25; on `main` since Dec 26, evening) — where the singing really begins
 
 - **`embed.js` changes** (a copy on the site needs copying again; loaded from jsDelivr `@main` it updates by itself once
   merged; `Dikduk.version` says `6.7`). What a visitor notices: Record says "Wait…" until the microphone is really open,

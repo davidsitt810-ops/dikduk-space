@@ -4282,3 +4282,5 @@ The two words called missing have not been listened to by a person.
 
 **Where the hazzan's recordings come from.** The old site refuses programs that do not call themselves a browser (406), and the server has always asked with a browser-like name that says what it is. The project's other chats treat that as closed, and rightly ask that nobody lean on it. `DK_ARCHIVE` (v7.1) lets
 the server read them from another address, or from a folder on its own disk, as soon as there is one: Sam's new site, or the files themselves. Nothing is changed until it is set.
+
+*(David, Dec 26, in the evening, on a card that named both: "Merge both, 7.0 and 7.1". v6.7, v6.8, v6.9, v7.0 and v7.1 went into `main` together. The Space's pages change with that; its server at its next Factory rebuild; the Mac when his agent runs the steps he was given.)*

@@ -516,7 +516,7 @@ Settings (environment variables) new in v6.5.2, beside `DK_KEY`, `DK_PUBLIC`, `D
   `hazzan_key` (`DK_HAZZAN_KEY` is read), `review_token_header` (`x-dk-token` is read). A page tests these, e.g.
   `SRV && Array.isArray(SRV.caps) && SRV.caps.includes('meta_header')`, never `version`.
 
-v7.1 (Dec 26; branch `v71`, on top of v7.0): **sing the whole pizmon** (LAB_NOTES §69; `sing.py`, `POST /sing`). One recording of as much of a pizmon as somebody knows, up to eight minutes, and no line to pick. The checker follows it line by
+v7.1 (Dec 26; on `main` since that evening, with v6.7 to v7.0 under it): **sing the whole pizmon** (LAB_NOTES §69; `sing.py`, `POST /sing`). One recording of as much of a pizmon as somebody knows, up to eight minutes, and no line to pick. The checker follows it line by
 line, checks every line that was sung as it checks a line, and shows what was sung, in the order in which it was sung, word by word.
 
 - **On the site's page** (`embed.js`): a button, "Sing the whole pizmon", above the lines of a pizmon, on a server that can follow one (`/health` `caps`: `sing`). The words to sing from; the lines as they are found and checked; then each word: missing is red, "couldn't hear" is grey; a tap plays the hazzan's word and then
@@ -527,7 +527,7 @@ line, checks every line that was sung as it checks a line, and shows what was su
 - `DK_SING_MAX` (480): seconds of singing at most. `DK_ARCHIVE`: where the hazzan's recordings are read from (the address of a folder of mp3s, or a folder on this machine; default: the old site's).
 - Tests: `tools/t_sing.py` (no models, in the automatic checks), `tools/t_sing_ui.py` (the page in a browser).
 
-v7.0 (Dec 26; branch `v70`, on top of v6.9): **the hazzan's line is cut where the ear found it, not where somebody tapped** (LAB_NOTES §68; `eartimes.py`, `ear_times.json`). The site's line times are taps: for one
+v7.0 (Dec 26, on top of v6.9): **the hazzan's line is cut where the ear found it, not where somebody tapped** (LAB_NOTES §68; `eartimes.py`, `ear_times.json`). The site's line times are taps: for one
 line in 28 ▶ played a place where the hazzan sings something else, and one line in nine that he sings had no tap at all.
 
 - The ear that v6.8 brought went over every recording that has times (1,121: the 445 main ones and 676 others; `linesync.py`: the whole recording laid over the pizmon's words, nobody tapping) and wrote down one place for each line. `/lyrics` gives these
@@ -540,7 +540,7 @@ line in 28 ▶ played a place where the hazzan sings something else, and one lin
 - The walk itself follows half a line sung again, and a refrain that is written in every line and sung once (`tools/autosync.py`, `tools/one_ear.py`).
 - Tests: `tools/t_eartimes.py` (the file that is shipped, and how it is put in), `tools/t_linesync.py`; `tools/t_him_ui.py` (both pages in a browser: the words, his end, an older server, the Record button).
 
-v6.9 (Dec 26; branch `v69`, on top of v6.8): **the vowel hint back on, with the sung ear in it** (LAB_NOTES §65). Vowel notes on sung lines went off in v6.5 because three of four
+v6.9 (Dec 26, on top of v6.8): **the vowel hint back on, with the sung ear in it** (LAB_NOTES §65). Vowel notes on sung lines went off in v6.5 because three of four
 were wrong; since v6.6 the lab page has shown at most ONE soft hint a take ("One vowel to listen for in ⟨word⟩: the hazzan sings “oh” there, and yours sounded more like “ah”").
 
 - **Better.** The ear that v6.8 brought hears a sung vowel as the page has it 93 times in 100 (the four ears of the hint: 85 to 87). It takes the sung head's place among them; the
@@ -558,7 +558,7 @@ were wrong; since v6.6 the lab page has shown at most ONE soft hint a take ("One
   - `python tools/one_ear.py <recording> --text song.txt` checks a whole song word by word, with no hazzan and no line times (§67): words sung right ticked 94%, 3 of 2,117 called missing, a word left out told 39% (the server: 96%, 61%); through a telephone line 93%.
     For a machine that cannot hold the server. Grown singers all: no child's voice was in the test.
 
-v6.8 (Dec 26; branch `v68`, on top of v6.7): **an ear taught on singing** (LAB_NOTES §64; `sungear.py`, `sung_ear.pt`). Every ear the
+v6.8 (Dec 26, on top of v6.7): **an ear taught on singing** (LAB_NOTES §64; `sungear.py`, `sung_ear.pt`). Every ear the
 word check had was taught on speech, and a sung word reached it half heard (a middle score of .5 where a read word gets
 .9). So a word that was sung was often left "couldn't hear", and a word that was NOT sung was seldom told.
 
@@ -602,7 +602,7 @@ word check had was taught on speech, and a sung word reached it half heard (a mi
   copy of `embed.js` needs it copied again.
 - To have it: `bash ~/dikduk/app/mac/update.sh` on the Mac; a Factory rebuild of the Space.
 
-v6.7 (Dec 25; branch `v67`): **where the singing really begins** (LAB_NOTES §63; `edges.py`). David's standing complaint is a
+v6.7 (Dec 25): **where the singing really begins** (LAB_NOTES §63; `edges.py`). David's standing complaint is a
 word called missing that was sung. Of the 18 the checker still called missing on 656 right takes, at least 13 had been cut
 off by the test itself, at the line's time — and the server cuts the HAZZAN's line at that same time.
 
