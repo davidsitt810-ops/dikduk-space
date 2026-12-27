@@ -12,15 +12,19 @@ hint) whether the vowels matched the hazzan / the nikud. Phone-first, iPhone Saf
 nothing; what is kept, and where (updated Dec 11, v6.5.2):
 - **In the visitor's browser** (localStorage, keys `dk.*`): the strict and notes switches (`dk.strict`, `dk.notes`),
   the voice card (`dk.vc`), the last tries per line (`dk.hist.*`) and each question sent to a hazzan (`dk.reviews`:
-  its id and token, to show the answer). Nothing needs an account; the site's own keys are never touched.
+  its id and token, to show the answer). Until the tab is closed (sessionStorage, `dk.me1`, v7.2): a made-up name that
+  goes with a whole pizmon, so that a new recording takes the place of the one before. Nothing needs an account; the
+  site's own keys are never touched.
 - **On the checker server, only what the visitor chooses to send**: "send it" after hiding a note (`/feedback`: the
   recording and the note), "Ask a hazzan" (`/review`: the recording, the question and the contact they type, until the
   hazzan removes it). Both are offered only by a server that keeps them on its own disk (the Mac; not the Space as it
   is). The lab page's "Learn my voice" keeps a student's takes when he turns it on; the booth keeps its recordings.
 
 It runs on David's Mac mini at home (`https://dikduk.thepizmonim.com`, behind a Cloudflare Tunnel; the server to
-list first). The Hugging Face Space David owns (`davidsitt/pizmonim-dikduk`, PRO account, CPU) is a backup (with
-temporary storage). On Dec 26 both run v6.5.2; the Mac changes when its `update.sh` is run, the Space's server at a Factory rebuild (`tools/SPACE_SETUP.md`), its pages with GitHub's `main`. The site needs
+list first). The Hugging Face Space David owns (`davidsitt/pizmonim-dikduk`, PRO account, CPU) is the backup: slower,
+with temporary storage (`tools/SPACE_SETUP.md`). Which version each server runs is in its `/health`. **The pages of both come from
+GitHub's `main`, within a few minutes of a push** (`DK_PAGE_BASE`; on Dec 26 a wrong name in the lab page was live on both for eight
+minutes); the Mac's server changes when its `update.sh` is run, the Space's at a Factory rebuild. The site needs
 no server work and no keys.
 
 ## Addresses
@@ -28,7 +32,7 @@ no server work and no keys.
 | | |
 |---|---|
 | Public page (use this one) | `https://dikduk.thepizmonim.com/try` (the Mac) |
-| The backup (the Space) | `https://davidsitt-pizmonim-dikduk.hf.space/try` |
+| The backup (the Space: slower) | `https://davidsitt-pizmonim-dikduk.hf.space/try` |
 | Open on a pizmon | `…/try?pz=200` |
 | The whole pizmon in one recording (from v7.1 on) | `https://dikduk.thepizmonim.com/sing?pz=200` |
 | Open on a pizmon **and a line** | `…/try?pz=200&line=3` (1-based line of the site's lyrics for that pizmon) |
@@ -37,7 +41,8 @@ no server work and no keys.
 | Health (JSON) | `https://dikduk.thepizmonim.com/health` (the Space's: `…hf.space/health`) |
 
 Pizmon ids and line numbers are the site's own: the checker reads the site's `lyrics.json` (`s[id].l` lines, `t`
-sync events, `b` best recording) from the `holiday` preview URL, so what the site calls line 3 is line 3 here.
+sync events, `b` best recording) from thepizmonim.com itself (v7.2; the `holiday` preview is asked only when that one does
+not answer and the server has no words yet), so what the site calls line 3 is line 3 here.
 
 ## Two ways to put it on the site — David wants the second
 
@@ -55,14 +60,14 @@ visible to the visitor.
 <script src="/dikduk/embed.js"></script>
 ```
 
-- Get `embed.js` (about 110 KB, no dependencies) from `static/embed.js` in github.com/davidsitt810-ops/dikduk-space
+- Get `embed.js` (about 141 KB, no dependencies) from `static/embed.js` in github.com/davidsitt810-ops/dikduk-space
   (the source of truth) or from `https://dikduk.thepizmonim.com/embed.js`, and copy it into the site's own files —
   or load it from jsDelivr (below), which follows GitHub main; not live from a checker server (when that server is
   down the script would be too). The dikduk chat says when a new version is worth copying over.
 - With two servers in `data-api` the embed uses the first (the Mac) when its `/health` answers within 1.5 s, the
-  second only after that or once the first has failed (v6.5.2; before, whichever answered first, so the v5.5 Space
-  could win from some networks). Listing only the Mac is fine too; until the Space is rebuilt it is an older
-  checker (its marks and notes are v5.5's, and it offers no "Ask a hazzan": it does not keep recordings).
+  second only after that or once the first has failed (v6.5.2). List both: with the Mac alone, every restart of it (one
+  to three minutes at an update) leaves the site without a checker. The Space is slower and offers no "Ask a hazzan"
+  (it does not keep recordings).
 - `data-pz` / `data-th` + `data-line` open it on a text and a line (omit them for the full chooser);
   `data-rec="200 Dodi.mp3"` picks the hazzan recording. Or mount from code:
   `Dikduk.mount(el, {api, pz, line, rec, lyrics, onResult})` — pass the site's already-loaded `lyrics` object to
@@ -78,7 +83,7 @@ visible to the visitor.
   and whether each ע and ח came from the throat. New — tell us when it's wrong."*
 
 If you'd rather write the page yourselves, the API is five calls (appendix). The script is the reference
-implementation of exactly that, and the word-verdict rule (`markOf`) is in it.
+implementation of exactly that, and the word-verdict rule (`marksOf`) is in it.
 
 ## Things to know before it faces people
 
@@ -112,7 +117,7 @@ implementation of exactly that, and the word-verdict rule (`markOf`) is in it.
 pasuk and word timings, `lyrics_tehillim.json` in the site's lyrics shape (all 150 perakim with words and nikud; 6
 have text only), `tehillim_songs.json` records for the index (section Tehillim), the renamed mp3s already on
 David's Mac (`~/Downloads/Tehilim/tehillim/`, 203 MB), and a README with the merge steps. The checker already
-serves 8 of those perakim with audio and all 150 as text; when the site hosts the audio, the checker can point at
+serves all 144 with audio and all 150 as text; when the site hosts the audio, the checker can point at
 the site's copy instead (one setting), so there is one source of truth.
 
 ## Who to ask
@@ -136,12 +141,24 @@ backup). All JSON, CORS `*`. No keys.
   visitor picks a line (while they record) so the check only has to listen to them.
 - `POST /check?words=<line>&job=1[&ref=<f>&t0=&t1=][&nikud=<pointed line>]`, body = the audio blob as recorded
   (`audio/mp4` from iPhone Safari, webm from Chrome; any ffmpeg format), ≤ 40 s → `202 {job}`.
-  Then `GET /job/<job>` every 1.5 s → `{state: queued|running|done|error, stage, queued, result}`.
-- `result`: `{words:[…], take:{words:[{w, n, skel, hskel, kept, pw, miss:[letters not heard], throat:[{c, k, v:
-  throat|plain|unsure}], vow:[…], t0, t1, phones}]}, ref?:{words:[{t0, t1, throat…}]}, fit?:[{fit, t0, t1}],
-  vowels?:{i:[{k, you, ref}]}, vowels_nikud?:{…}, vowel_names:{…}}`. Word verdict (`markOf` in `embed.js`): with
-  ≥2 consonants, "not heard" when `skel<.2` and `fit<.15` (or, on a clean take, `pw≥.95`); "not sure" when
-  `skel<.4` or `fit<.2` or `kept<.5` or `pw≥.8`; else fine. One-consonant words are never flagged.
+  Then `GET /job/<job>` every 1.5 s → `{state: queued|running|done|error|gone, stage, queued, ahead, result, err}`. `gone` (with a
+  404): the server was started again meanwhile and has lost the check; send it again. `ahead` (v7.2): how many come before this one.
+- `result`: `{words:[…], take:{words:[{w, n, said, gone, left?, cut?, twin?, skel, hskel, kept, pw, miss:[letters not heard],
+  throat:[{c, k, v: throat|plain|unsure}], vow:[…], t0, t1, phones}], left?:[[i, j]], more?:[{at, t0, t1, twice?}]},
+  ref?:{words:[{t0, t1, throat…}]}, fit?:[{fit, t0, t1}], vowels?:{i:[{k, you, ref}]}, vowels_nikud?:{…}, vowel_names:{…}}`.
+- **A word's mark**: best copy `markOf`, `ratedMark` and `marksOf` from `embed.js`, and copy them again when they change:
+  they also know a swapped pair, another line and a take too weak to judge. In short: "missing" when the word has `left`
+  and no `cut` (v7.2: he left it out; its `t0` and `t1` are null). With `cut` too the recording begins or ends just there, and
+  the word may only not be in it: grey. Else, since v6.1, by its `said` and `gone` (0 to 1): ✓ when
+  `said ≥ .5`; "missing" only when `gone ≥ .9` and `n ≥ 2` (`n`: its consonants); else ✓ when nothing speaks against it
+  (`n ≥ 2`: `skel ≥ .4`, `fit ≥ .2` or no `fit`, `kept ≥ .5`, `pw < .8`; `n = 1`: `skel ≥ .2`), otherwise grey, "couldn't
+  hear it"; `n = 0`: no mark, too short to check. Where a word would get its ✓ and has a `twin`, it gets none (v7.2: grey,
+  "another word?": `twin.w`, the word of the nearly equal pasuk `twin.at`, fits better in its place). Never tell him that
+  he left a word out on `skel`, `fit` or `pw` alone: that was the rule before v6.1 and stood here until v7.2, and it
+  says so of some 60 of 677 words that were sung right (the checker: of 3).
+- `take.more` (v7.2) is what the recording holds beside the line's own words: before it, after it or inside it (`at`: how
+  many of the line's words come before that place), or words said once more (`twice`). It is not judged: say it, blame
+  nobody. `take.left` and `twice` name words as `[i, j]`: from word i up to j, j itself not (from 0).
 - **Two servers, the Mac mini first (v4.7; live since Oct 29)**: David's M4 Mac mini runs the same server at home behind a
   Cloudflare Tunnel at `https://dikduk.thepizmonim.com` (on its GPU: ~0.4 s a pasuk; `mac/README_MAC.md` in the repo).
   A GitHub workflow opens an issue in the repo when it stops answering (best effort: GitHub runs it late, often hours
@@ -150,7 +167,11 @@ backup). All JSON, CORS `*`. No keys.
   could beat a working Mac), re-asking the others if a check cannot reach the chosen one: `data-api="https://dikduk.thepizmonim.com https://davidsitt-pizmonim-dikduk.hf.space"`
   (or `api: [..]` in `mount`). Load the script from a CDN that is up even when a server is not:
   `<script src="https://cdn.jsdelivr.net/gh/davidsitt810-ops/dikduk-space@main/static/embed.js"></script>`
-  (jsDelivr caches the branch for up to 12 h; `https://purge.jsdelivr.net/gh/davidsitt810-ops/dikduk-space@main/static/embed.js` refreshes). Until the Mac is up, the single Space URL works as before.
+  (jsDelivr keeps its own copy of the branch for up to 12 h, and a visitor's browser its own for 7 days, which no purge
+  reaches. For a fix that matters, in this order: open
+  `https://purge.jsdelivr.net/gh/davidsitt810-ops/dikduk-space@main/static/embed.js`; look that the script's address gives
+  the new file (its last line names its version); only then change the address on the site, e.g. `…/embed.js?v=7.2`. The
+  other way round browsers keep the old file under the new address).
 - **Strict check (v4.8)**: a switch under each result ("Strict check: only what is clearly right counts"). Off by default;
   `data-strict="1"` or `data-strict="true"` (also `on` / `yes`; or `strict: true` in `mount`) starts it on. The person's
   own last choice wins over that: once they switch it, it stays their way on that browser (`localStorage` key
@@ -160,7 +181,7 @@ backup). All JSON, CORS `*`. No keys.
   want it on by default somewhere (a teacher's page, say) — and then know that its "0.4% of good words marked" is Rabbi
   Alouf checked against his own recording: on clear takes by other voices it marks about a fifth (the archive's other
   hazzan, 17 of 86) to a tenth (Israelis reading, 50 of 537) of right words ✕ (the committed exam rows, Dec 11).
-- **v4.9 (on the repo's `next` branch until David merges it)**: for Tehillim lines (pointed text) the result can now
+- **v4.9**: for Tehillim lines (pointed text) the result can now
   say "say a short “e” after the ב (shva na)" or "no vowel after the ר — its shva is silent (shva nah)", each with the
   rule in a few words. ע / ח / ת notes end with a "practice ע ›" link to the letter checker; by default it opens the
   checker server's `/letters?c=ע` in a new tab — `data-letters="https://…your letters page…"` (or `letters:` in
@@ -227,11 +248,35 @@ backup). All JSON, CORS `*`. No keys.
   site's copy of `embed.js` needs copying again** (one number in its rule); if the site loads it from jsDelivr
   `@main`, it updates by itself once v5.6 is merged.
 
-## v6.62 (Dec 26) — the page of the checker mended; copy `embed.js` again
+## v7.2 (Dec 27) — what a visitor does beside reading the line; copy `embed.js` again
 
-- **The site's copy of `embed.js` needs copying again** (about 110 KB now), and its address changed with it
-  (`embed.js?v=6.62`): a browser may keep the old file for up to 7 days otherwise. No new option. `Dikduk.version` says
-  `6.62`. It works with the servers as they are (v6.5.2) and with the next ones.
+- **Copy `embed.js` once, now** (about 141 KB; then its address on your page, `embed.js?v=7.2`: first the new file, then the
+  address): this copy holds v6.62's changes (next section) and v7.0's and v7.1's too. No new option. `Dikduk.version` says `7.2`. It
+  works with the servers as they are; what follows shows only with a server of v7.2.
+- **New for the visitor, on lines with nikud (Tehillim)**: a line started over, a word or the whole line said twice, something
+  said before it, after it or inside it, a jump into another pasuk are said in a sentence behind the headline and no longer spoil
+  the words that were read well. A line left half-way: "I heard you up to …". Of words left out only those are "missing", not the
+  ones beside them. A word that sounds more like the one of a pasuk nearly the same (מצור of 60:11 in 108:11): "another word?", and no tick.
+  "Hashem" said for the Name gets its tick, as in a sung line.
+- **On most of the 343 lines without a ▶** (v6.62, below) it is back with a server of v7.0 or newer: the ear has found another
+  place for 298 of them. 17 stay without ▶, and so do 28 for which it found no place.
+- **The whole pizmon** (`data-whole="1"`): "Check again" goes while a recording runs; lines not checked yet are pale, and the legend
+  says so; two words that changed places are "Out of order", no longer "Missing".
+- **A line "Credits" at the foot** (class `dk-cred`): whose text and whose recordings the checker works with. Two of their
+  licences ask for that; if you take the line out, say the same somewhere on the page.
+- **Texts**, if you translate them. New, 17: `labelTwin`, `twin` (`{w}` `{x}` `{at}`), `twinOne` (`{x}` `{at}`), `twinSay` (`{w}`),
+  `twice` (`{w}`), `twiceAll`, `wTo` (`{a}` `{b}`), `moreBefore`, `moreAfter` (`{a}`), `moreIn` (`{a}` `{b}`), `instead` (`{w}`),
+  `upTo` (`{a}`), and for the whole pizmon `swSendAgain`, `swFound1`, `swPale`, `swOrder` (`{n}`), `swNoCheck`. `twinSay` and the
+  ones from `twice` to `upTo` (but not `wTo`) stand behind the headline and begin with a space. One text has changed: `swKey` says
+  "missing or out of order" for the red words of a whole pizmon.
+- **Two checkers on one page** no longer end each other's whole pizmon. On a page that is laid out from right to left the numbers in an
+  English sentence stand in their places.
+- Your own page, if you wrote one: `take.left`, `take.more` and `twin` in the answer (Appendix). Without them it goes on as before;
+  a word with a `twin` then shows as "couldn't hear" or "missing".
+
+## v6.62 (Dec 26; on `main` with v7.2) — the page of the checker mended
+
+- (One copy of `embed.js` brings this and v7.2: see there.) No new option.
 - **What a visitor notices**: the hazzan never plays into the recording, and a second tap on any play button starts it
   again; another line, recording or file, or "Sing it again", drops the take before it with its answer; the headline counts only
   the words that were ticked, names those too short to check, and names the line of the text the take fits better; a
@@ -263,9 +308,10 @@ backup). All JSON, CORS `*`. No keys.
   `labelShortV`, `wrongLineIs`, `cantHearIs`,
   `other` (`{line}`), `maybe`, `askAway`, `vcAway`. Gone: `lyricsErr`. Changed in use: **`noRef` is now added after the
   headline** (it begins with a space and stands in brackets), it is no longer a sentence of its own, and it is said only
-  where his recording could not be used; `ahead` (" in the queue") counts everybody who waits, not only those before the visitor;
-  `noMic` shows only where the browser cannot record, `micNo` where the microphone is blocked. One that you do not pass
-  shows in English.
+  where his recording could not be used; `ahead` (" in the queue") follows the number of checks that come before the visitor's
+  (servers before v7.2: of everybody who waits, also those who came later);
+  `noMic` shows only where the browser cannot record, `micNo` where the microphone is blocked; `downMsg` now says that the
+  checker keeps trying by itself (it was "try again in a minute"). One that you do not pass shows in English.
 
 ## The archive's line times: a scan of all of them (Dec 9; merged with v6.4)
 
@@ -276,7 +322,8 @@ ears, each asked: do the words of THIS line fit this clip better than the words 
   event), often several events in a row.
 - **178 events (1.1%) are under 1.5 seconds** — too short to hold a line (the next event comes too soon).
 - For the dikduk checker: **343 of the 6,063 lines (5.7%)** have such a clip as their hazzan (the main recording's
-  first event of the line). On those lines a visitor hears, and is measured against, the wrong sound.
+  first event of the line). On those lines a visitor heard, and was measured against, the wrong sound until v6.62
+  (see there, and under v7.2).
 - The list: `tools/sync_findings.json` (`findings`: `pid`, `f` = the recording, `e` = the event's index in its
   `t` string counting from 0, `k` = the line it is filed under, `t0`, `t1`, `kind` = `other` | `short`, `sure`,
   `like` = the line it sounds like — all line numbers from 0, as in `lyrics.json`) and `tools/sync_findings.md` (the
@@ -415,8 +462,7 @@ the day David wants the hint on the site's own page.
   too where `caps` lists `review_token_header` (the recording's link still carries it). Past the server's limits (too
   many questions waiting, too many from one network, several checks of one visitor waiting) the visitor gets the
   server's own message.
-- It works with each server as it runs now (the Mac's v6.4, the Space's v5.5) and with v6.5.2: nothing breaks in
-  either order, and a page never asks the version number for these (only `caps`).
+- It works with a v5.5, a v6.4 and a v6.5.2 server: nothing breaks in either order, and a page never asks the version number for these (only `caps`).
 - Server only: v6.5.1 tries the Whisper ear's load again when it fails (the Mac ran a day without it, Dec 9–10);
   v6.5.2 closes the holes an audit found (uploads must be sound, caps on what anyone can make the server keep or do,
   a hazzan key of its own; README v6.5.2). Nothing for the site to do.
@@ -430,11 +476,9 @@ Server only — **nothing for the site to do**, `embed.js` is still the file of 
   **Answered Dec 12** (the site's chat, through David): yes — `app/nikud.json` on the live site (gzip, 142 KB;
   `{"v":1,"s":{"<pizmon>":[lines]}}`), all 445 pizmonim and 9,492 lines, line for line with `lyrics.json`; the vowels
   are Dicta's Nakdan's (a machine), "checked against the Red Book" with no record of who or how much; the Red Book
-  itself is scans. The checker does not read the file: its server takes `lyrics.json` only and a pizmon line has no
-  nikud for it. Measured on the checker's side (LAB_NOTES §57): the letters are the plain words' in every line; the
-  vowels agree with 292 lines pointed by hand on 93 words in 100; the Name is written יְיָ, which the checker's
-  parser does not know as written. **Nothing for the site to do.** If the checker comes to use it, its server will
-  fetch the file beside `lyrics.json` — no new field from the page.
+  itself is scans. (Since v6.6 the checker's server reads the file, see above; on Dec 12 it did not.) Measured on the
+  checker's side (LAB_NOTES §57): the letters are the plain words' in every line; the vowels agree with 292 lines
+  pointed by hand on 93 words in 100; the Name is written יְיָ, which the checker's parser does not know as written. **Nothing for the site to do.**
   **Dec 20, for the site's chat to know (nothing to do):** the Nakdan's file marks no kamats katan — 866 of its
   40,642 words carry a plain kamats where "o" is said (כָּל 526 times; קָדְשׁוֹ, מָרְדְּכַי, חָכְמָה, צָהֳרַיִם …).
   Books print it so and the Words tab is right as it is. It matters only to code that turns the signs into SOUNDS
@@ -491,7 +535,7 @@ when it comes with a hazzan and WITHOUT nikud; a line sent with `nikud` is judge
   line 0 (line 1), 148 line 1, 34 line 18, 438 line 1, 69 line 0; 220 line 12 holds two lines. Probable, in MAIN
   recordings — the ears find almost none of the line's words in the hazzan's own clip: 220 line 3, 260 lines 1 and
   5, 69 line 17, 20 line 4, and 45 line 2 (a singer who has that line's words sounds like the hazzan's clip of line
-  1). On such a line a visitor hears, and is measured against, the wrong clip. Only 32 pizmonim were looked at; a
+  1). On such a line a visitor heard, and was measured against, the wrong clip until v6.62. Only 32 pizmonim were looked at; a
   scan of the whole archive is possible (a job of some hours on the checker's machine).
 
 ## v6.2 (merged Dec 9 with v6.3)

@@ -525,6 +525,70 @@ Settings (environment variables) new in v6.5.2, beside `DK_KEY`, `DK_PUBLIC`, `D
   `hazzan_key` (`DK_HAZZAN_KEY` is read), `review_token_header` (`x-dk-token` is read). A page tests these, e.g.
   `SRV && Array.isArray(SRV.caps) && SRV.caps.includes('meta_header')`, never `version`.
 
+v7.2 (Dec 27, on top of v7.1; one pull request for David to merge, with v6.62's pages in it): **the other faults of the read of the
+whole project, in the server, the Mac's scripts and the guides** (LAB_NOTES §71). The pages are live a few minutes after the merge
+and work with the servers as they are (7.1; tried with 6.5.2 too). The server part needs this once on the Mac, the whole line, for
+the script that is there now does not know how to go back:
+`git -C ~/dikduk/app pull --ff-only && bash ~/dikduk/app/mac/update.sh`
+If git says "Not possible to fast-forward", the Mac's folder holds a commit of its own. This puts it aside, under the name
+`mine-` and its number, and goes on:
+`git -C ~/dikduk/app branch mine-$(git -C ~/dikduk/app rev-parse --short HEAD) && git -C ~/dikduk/app reset --keep '@{u}' && bash ~/dikduk/app/mac/update.sh`
+Then a Factory rebuild of the Space, whose booth recordings are saved first (`tools/SPACE_SETUP.md`). Sung lines get the marks of v7.1.
+
+- **What a singer does beside reading the line** (a line with nikud: Tehillim, and a pasted pointed line). Until now every word had to
+  be found somewhere in the recording and every sound had to belong to one of the words, so a line started again, stopped half-way
+  or with another word in it put false notes on the words read well. The server now asks first what was done (`order.read_as`):
+  a start over, a word or the line twice, something said before, after or inside it, several pesukim on end, a jump into
+  another one. What is not the line is taken out and said in a sentence; words left out are named as missing and not
+  looked for; "In place of … I heard something else". Nothing of it is a mark against the words that were read. Two other readers of whole perakim,
+  629 pesukim as they read them: it spoke up twice, both times rightly (three words said twice in 1:3; the perek's number said
+  before 62:1). The bars were set on the same two voices, so a new voice may fare a little worse.
+- **"Hashem" for the Name.** Whoever only practices and says "Hashem" in a pasuk was told that the Name was missing (one pasuk of
+  Tehillim in four has it); now it gets its tick, as in a sung line since v6.8, also where the singer stops at the Name or begins with it.
+- **A word that slipped in from a pasuk nearly the same** (מצור of 60:11 in 108:11) is told: "it sounds more like מצור, as in
+  Tehillim 60:11", and gets no tick (`order.twin_words`: 95 of 131 times that the twin was read, two names of 102 not quite the
+  word; none of 362 right readings that have such a twin).
+- **The score.** A take with such a word is no longer 100; a line of which a third was left out, or that stops two words
+  or more before its end, gets no score; a throat letter that nothing could hear, in a word that nothing could hear, no longer
+  costs points.
+- **Pasted lines.** A siddur writes both kamats signs alike, so whoever read its "oh" rightly (קדשו, חכמה) was told "you sang oh where
+  the nikud says ah": 3,777 places in 9,138 siddur lines, now none. Where the text does not tell the two apart both are right.
+  The Name as siddurim print it (ה׳, יְ-הֹוָה, אלקים, קל) is read as it is said.
+- **The vowels a word is held to.** A wrong vowel before a furtive "ah" (רוח, למנצח) is called by its own name, not "ah"; ירושלם,
+  עון, הוות, מיי are read as they are said; the stress is the one the word's own accent stands on; "kal" for the word kol is told
+  also where it is written with a meteg (at 35:10, "kal atsmotai", both are right: Rabbi Alouf says "kal" there). The places of
+  Tehillim 39:3, 39:4 and 150:5 in the recordings are right.
+- **Waiting.** Another site that hangs holds the checks for 15 to 30 seconds and is then left alone for a minute (it was two minutes
+  and more, again with every new recording); a line's length is now limited wherever a line comes in; the queue's number counts who
+  comes before you, also while whole pizmonim are sung; the fifth singer on one network is told the true reason; a letter waits a
+  minute at most for the pages' checks, and no longer for somebody's whole pizmon.
+- **A whole pizmon**: "Check again" goes while a recording runs (a tap on it took the Stop button away and left the microphone open);
+  lines that are not checked yet are pale, and the legend says so; two words that changed places are "out of order", not missing; where no
+  line could be checked it says that, and the recording can be sent again. "The microphone is blocked" goes as soon as it records.
+- **"Learn my voice"** says why a take was not kept, goes on by itself when a restart broke it off, and offers to learn again when
+  the checker has a newer vowel ear. Five new voices a day from one network are counted where a first take is really kept.
+- **The pizmonim's words** come from the live site; the old preview address, which had fallen behind, is asked only when the live one
+  does not answer. `/health` says where they came from (`lyrics`) and which page could not be fetched (`pages_failed`).
+- **The Mac.** `update.sh` watches the new version for a minute, lets it check a known recording, says in plain words whether
+  it runs, and puts the version from before back by itself when it does not. No password, as since v6.7. A commit made on the Mac
+  that is in the way of a newer version stops it; it names the commit and gives the line that puts it aside and goes on. The watch opens an issue also when
+  the Mac runs without one of its ears, on the slow processor or with a temporary folder, when it has none of the site's words,
+  and when the Space does not answer.
+- **Before a rebuild of the Space**: `tools/save_takes.py` saves the booth's recordings (the guide named a page that has only the drill).
+- **GitHub's checks start the server** (`tools/t_start.py`, a second job, `start`: every route, a line read and a line sung, the listening
+  models made up) and rehearse the Mac's update, the watch and the new listening step (`t_update.py`, `t_watch.py`, `t_read.py`, `t_beside.py`,
+  `t_server.py`); in a browser, by hand: `t_sing_ui.py`, `t_mic_ui.py`. Until now a version that could not start went through them green.
+- Also: the booth's take of a sung line is checked with the sung ear, as a singer's is; a recording whose download was cut short is
+  not kept, and a file of the hazzan's that was cut short is made again; a recording that is no sound is refused; a hazzan is told
+  when another one answered the same question meanwhile, before his answer takes its place; the report card's catch rate is over
+  planted mistakes only; the log leaves out a link's keys; nine tests that only printed now fail on a fault; both pages name at
+  their foot whose words and recordings they use.
+- **v6.62's doubtful clips, with v7.0's times.** Of the 343 lines whose clip in the main recording is doubtful, the ear has given
+  298 another place, and they have their ▶ again; for 28 it found no place (another line is sung where the tap was, and this one was
+  found whole nowhere), and 17 still want somebody's ears: these 45 have no ▶ (with a server before v7.0: all 343).
+- **Not here** (it needs ears or a hand): those 17; whether `~/dikduk/cache` is in the Mac's backup; a rule for the branch main on
+  GitHub; a real iPhone.
+
 v6.62 (Dec 26; made on v6.61, pages only; it came to `main` with v7.2): **the pages mended after a read of the whole project**
 (LAB_NOTES §70). The read found 103 faults; the 59 that sit in the pages are mended here, and what nine readings of the
 mending found. The pages were tried against the servers 6.5.2 and 6.61, and once more with v7.2 (above).

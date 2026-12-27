@@ -4387,3 +4387,302 @@ voices lose unfinished work at a restart. **Left in the guides and scripts**
 that reads everything `/health` reports, and several sentences that are out of date. **For David**: one line of credits on the
 pages (it came with v7.2), the doubtful clips by ear, and whether `~/dikduk/cache` (the booth's recordings) is in the Mac's Time
 Machine.
+
+## 71. v7.2: the other faults of the read — the server, the vowels, the Mac's scripts, the guides (Dec 26 and 27)
+
+§70 mended the pages. What was left of the 103 faults sat in the server, in what a word's vowels are held to, and in the
+scripts, checks and guides around them. Four parts, each made in a copy of its own from v6.62 and then read by somebody who
+had not written it; then all of it was joined with v6.7 to v7.1, which had been made meanwhile, and tried again. Three of the
+faults stay open, for they need David's hand: the update of the two servers, a look whether the Mac's backup takes in
+`~/dikduk/cache` (the booth's recordings), and a rule on GitHub for the branch `main`. Of the doubtful clips 17 of the main
+recordings still want somebody's ears.
+
+### What a singer does beside reading the line
+
+**What was wrong.** Until v7.1 every word of the line had to be found somewhere in the take, and every sound in the take had
+to belong to one of the words. So a line started again, a line sung half-way, a word said in place of another put false notes
+on the words that were read well. On 48 takes made from Rabbi Alouf's own reading in which every word is right and something
+stands beside the line (the line or its first words twice, a word twice, two seconds of another pasuk before, after or inside
+it) v6.61 wrote 88 vowel and shva notes and took the tick from 3 words. Now: none of either, and all 48 are told. On 40 with
+words left out, 24 of the 200 words he did read had no tick, 6 of them red; now it is one.
+
+**One question, asked first** (`order.heard_line`; Tehillim and pasted lines with nikud: the pizmonim are judged as in v7.1).
+One pass forward over the letter ear's frames and one pass back answer at once, for every pair of places p, q in the line:
+what is it worth to leave out the words between them, to hear them once more, or to let anything at all be said there. On
+small lines it gives to six decimals what a pass of its own for every possible line gives (`tools/t_read.py`).
+
+**Then step by step** (`order.read_as`): the clearest answer is taken (a piece is cut out of the recording, or a run of words
+out of the line), and what is left is asked again. At the end the whole line is put once against the recording with anything
+before it and anything after it: several pesukim read on end, of which one is picked, are told by that alone. The whole
+explanation is believed only when a free stretch anywhere would gain almost nothing more (30 nats; from 10 words on 3 a word,
+for so does what any reading leaves over: at 30 the lines of 25 words and more stayed unsaid). The words that were read are
+then looked for in the frames that stay, by all ears, and the times are put back at the end (`put_back`).
+
+**A jump into another pasuk** needed a search of its own. One word that is not in the line is best told word by word; a line
+that goes over into another one is a long run "in whose place something else was said", and the first search never got there:
+each of its steps gains too little. So the search is made twice, for one or two words and for a run of up to half the line,
+and the answer that explains the recording best is taken. On 1,398 jumps (into another perek or into the next pasuk, begun in
+one, three words of one in the middle) it tells 878 to the word, five of eight, where the first search had 39 of 210; it says
+nothing about 239, and blames 12 words that were read. At first the second search blamed too much elsewhere, 41 read words in
+2,880 altered takes where it had been 20: a run of fewer than five words "in whose place something else was heard" is now also
+asked for with one of them said before or after the others (`out_of_place`), and it is 26; with the rule for the word beside
+it (below) it is 20, and 1,709 takes are told where it was 1,733.
+
+**The word beside a gap.** Whoever left out one word could be told that the one beside it was missing too: the letter ear does
+not hear every word well, and a run of two "left out" explains the recording a little better than one. Of 577 takes of Rabbi
+Alouf's with one word cut out, 6 blamed the neighbour (15 before the rule for replaced words, below). A word beside the gap
+that stands in its place in the line without the gap ('stands', half of its letters) has now not gone with it: 1 of 577, and 5
+more are told exactly. That holds only while the wider run wins no more than 25 nats ('beside'). Without this limit 76 of the
+1,398 jumps above were no longer told to the word: in a run of foreign words one of them stands in its place by chance, but
+there the wider run wins 58 (the middle one of 169), where a word really was read 17 to 23.
+
+**And a slip right after that word.** Whoever left out בעזך of 21:14, read נשירה well and then slipped was still told that
+both were missing: the wider run explains the slip too, and wins 35 to 55 nats by that. What a piece beside the word wins is
+not to the wider run's credit now, where the word stands well in its place ('well', .7 of its letters) and the words around
+the run in theirs. Two readers, 453 takes with one word left out, the next one read and a slip beside it: a read word is
+blamed in 28, it was 54; of 150 such takes of Rabbi Alouf's in 56, it was 105 (v7.1: 130). That lessens the fault and does
+not end it. With .5, the bar beside a gap, it was 23, but of the 1,398 jumps above 25 fewer were told to the word (with .7 it
+is 7): of three words that were replaced by three others one often stands in its place a little.
+
+**The last question** (the whole line against the recording) could also take a word away: a slip put right in the middle of
+135:21, and its last word, יה, was gone, 29 times in 500. A story with fewer words must now also beat the line in full with
+its best piece in it: none in 500, and as many slips are told. The first form of that rule asked it of every story, and
+136:1-8 read on end with the first pasuk picked was found in the second one (5 of 24 windows): the recount found that, not the
+tests. They have a case for both now.
+
+**On two other readers.** Whole perakim read by Abraham Shmuelof (no ear was trained on him; §31, §47) and Rabbi Dan Be'eri
+(68 other perakim of his went into the vowel ear, §32; the letter ear, the one asked here, does not know him), from
+archive.org (`HebBible_AShmuelof`, CC BY-NC-ND 4.0, and `Tanakh_Cantillation_Beeri_14Psalms`, CC BY-SA 3.0: for testing only,
+not in the repository): 629 pesukim as they read them. The bars were set on other draws of the same two voices, so the counts
+may be a little kind. It spoke up twice, and both times it was so: Be'eri says three words of 1:3 twice, Shmuelof the perek's
+number before 62:1. Then the same pesukim with things done to them (three draws; "exact": the very words, and nothing else
+said):
+
+| what was done | takes | exact | told, but not exactly | told nothing | read words blamed |
+|---|---|---|---|---|---|
+| stopped half-way | 180 | 175 | 1 | 4 | 1 |
+| two words skipped | 180 | 165 | 7 | 8 | 1 |
+| words skipped in two places | 115 | 107 | 3 | 5 | 6 |
+| begun late and stopped early | 115 | 63 | 9 | 43 | 4 |
+| one word left out | 180 | 133 | 3 | 44 | 1 |
+| begun, and started again | 180 | 164 | 6 | 10 | 0 |
+| something said before the line | 180 | 161 | 0 | 19 | 0 |
+| read on into the next pasuk | 180 | 163 | 2 | 15 | 0 |
+| something before and after | 180 | 155 | 13 | 12 | 0 |
+| something before, then stopped half-way | 180 | 164 | 14 | 2 | 0 |
+| started again, then stopped half-way | 180 | 155 | 21 | 4 | 0 |
+| started again, two words skipped | 180 | 109 | 44 | 27 | 8 |
+| went over into another pasuk | 180 | 95 | 41 | 44 | 0 |
+
+Where nothing should be said: of 180 lines with two neighbouring words swapped it spoke up in one (and blamed a word), of 180
+with two words far apart swapped in none, of 1,313 takes of another pasuk altogether in 4 (13 words called left out).
+
+"Told nothing" is not a pass: the words are judged as in v7.1, by the ears that know each word (`words.gone`).
+
+**Several pesukim read on end**, one of them picked: of the two readers' first, last and middle ones it tells 117 of 124, 129
+of 135 and 98 of 101 (the middle ones: 50 of 101 before the question about the whole line), of Rabbi Alouf's 20 of 24, 23 of
+24 and 20 of 20 (his middle ones: none before).
+
+**Another word in a word's place.** A word (or two) of a pasuk cut out, or another one of the same reader's put in its place,
+1,687 takes of each: cut out, 1,423 are told to the word and nothing is said of 257; replaced, one word is told in 308 of
+1,135 and two in 370 of 552. The rest is left to the ears that judge each word. A word that was read is blamed in 12 of the
+3,374 takes. It was 31, until Rabbi Alouf's takes showed how: a word read less clearly right beside the foreign one was taken
+along with it (ונשמחה of 118:24, מוקשי of 18:6). Now the word at either end of such a run must cost 5 nats a letter as well,
+as in `settle`; those two cost 2.6 and 3.2, the word that was replaced 9 and 10. With the word beside a gap (above) 18 fewer
+are told to the word, and of the jumps above 50 fewer: silence is the cheaper mistake. On Rabbi Alouf's own reading with a
+word of his from elsewhere put in (8 takes) the replaced word is red in 7 and grey in one, as before, and 48 of the 49 words
+that he read keep their tick (the one that is red, ישרי of 32:11, was so in v6.61).
+
+**A word from a pasuk that is nearly this one** (`order.twin_words`). 60:7-14 stands again in 108:7-14 with מצור for מבצר; 14
+and 53 are twins; psalm 18 has its lines again in others. A singer who knows the other one says its word. Where a word of such
+a twin fits the recording 5 nats better than the line's own, the page says "it sounds more like מצור, as in Tehillim 60:11"
+and the word gets no tick. Three readers: none of 362 right readings that have a twin; of 131 readings of the twin 95 are
+told, by 102 names, 100 of them the word that was read and two nearly it. A third thing was needed for that: any word at all
+put in the place fits most twins a little better than the line's own, so the twin's word must also leave little over there (14
+nats; right names leave 12 at most, wrong ones 16 and more). Without it 27 of 127 names were wrong; with it another word said
+in the twin's place was named wrongly 2 times in 150, and a word said elsewhere never. Its notes on vowels, throat letters and
+shvas are that other word's: they stay in the answer, and the new pages and `rule.summarize` leave them out. An older page (a
+site's own copy of `embed.js`) does not know the field, and `said` 0 alone left 15 of 30 such words the tick that the older
+signs give; with `kept`, the share of the word's letters that were heard, set under a half as well it is 1 of 30. Rabbi Alouf
+reading the twin while the page asks for this one, 25 takes, 33 words that differ: 17 of them got a tick, now 1; 30 are named;
+no word that is the same in both is touched; 33 notes on their vowels and throat letters, now 3.
+
+**With v6.7's edges.** A recording that begins or ends in the middle of the singing (`take.edge`) has words that nobody could
+hear, and v6.7 took their red away. Words that this step finds left out at such an edge are "couldn't hear" too (`cut`),
+unless something else was said in their place (`left: 'else'`): then they were not cut off.
+
+**The bars** (`order.READ`), each with what it was set against: 'out' and 'gap' 40 nats: the 629 pesukim as read never passed
+23 at any gap; at 30, three claims on Rabbi Alouf's takes were wrong (a child's voice, humming, a swap), at 40 none. 'letter'
+5: a word that is not there costs 7 to 17 nats a letter to say it is, one that was read next to nothing. Each further word of
+a gap must win 12 nats of its own (it was 30): on 1,440 altered takes that the bar was not set on, 839 are told where it was
+784, and 16 have a read word blamed where it was 12.
+
+**"Hashem" for the Name.** Whoever only practices says "Hashem", and in a pointed line all ears were asked for "Adonai": the
+Name was "missing", in 634 of Tehillim's 2,527 pesukim (sung lines know it since v6.8). Where a Name does not stand as it is
+written, the line is now asked for both ways (`app.name_said`). Nobody was recorded who really reads so: Rabbi Alouf's own "ha"
+(of הַשמים) and "shem" were put in the Name's place, 70 pesukim of the two readers. With them the line fits better by 29 to 66
+nats and the word's letters stand at .60 or more; as the 70 were read, it fits worse by 21 to 54; with the Name left out .29 at
+most, with another word there .35. The bars are 10 nats and .5. On all 169 pesukim of the two readers that have the Name (191
+times) nothing is taken for "Hashem". Twenty of Rabbi Alouf's pesukim put together so and sent through the real server (22
+Names): 20 ticked, 2 red (v7.1 ticked none); of the 153 other words that v7.1 ticks one is grey now (מטה of 110:2). Such a word
+is ticked and has no notes on its vowels, and "Learn my voice" is taught "Hashem" for it. Whoever stops at the Name, or begins
+with it, does not read the whole line, and the whole line is a bad judge then: 24 of 118 were not known. Where the words that
+follow (or come before) are heard as left out, the Name is asked for once more in the part that was read (`app.name_again`): 116
+of 118, and begun with it 150 of 150 (138 before). "Adonai", stopped there, is never taken for it (118 times); another word said
+there is in 13 of 244, as before (משמים, שמעה and המלוכה, which sound like it).
+
+**The first half taken for another line.** Whether a take fits another line of the list better is asked of whole lines, and
+half a pasuk can fit the whole of a shorter one better: 7 of 881 lines stopped half-way were answered "It sounds like another
+line", though the step had heard rightly where he stopped. A line that was only begun late or stopped early, with nothing
+beside it, is now that line (`app.this_or_other`). Another pasuk of the perek read whole is still told as such: the step finds
+something to say in 6 of 426, and 4 of them are dropped.
+
+**All of Rabbi Alouf's takes together** (300 that v6.61 had been asked too, with everything done to them that a phone and a
+singer do): of the words he read 2 are red where it was 9, 65 grey where it was 91, 1,586 ticked where it was 1,553; of the
+words that he did not read 7 have a tick where it was 28. (The two red ones, הגדיל of 126:3 and ישרי, were red before too.)
+
+**What it costs.** On one processor a pasuk of ten words costs a twentieth of a second, a line of 18 to 30 words a tenth or
+two; the worst of 252 such takes, with things done to them, took 2.2 seconds, and one reader found a line that took 6. Lines
+of more than 30 words are not asked. The answer's own words read below half (hums, another language, a line that is not this
+one) are left alone, and so is a line in which a siddur cuts the Name short in a way that nobody can hear.
+
+**What did not work.** Asking for "something else in its place" as one step from the start (bar 25): it blamed words that were
+read, in swaps above all. Choosing the words of a gap all at once by an exact search over every choice (`best_words`, tried on
+720 takes, with care for the word beside the gap): 324 exact against 341; a line begun late and stopped early 27 of 90 against
+46. Asking a trade of a gap's word with its neighbour to win 6 nats: 770 exact of 1,440 against 767, a tie. Taking the test
+for words said elsewhere in the line out of the way: seven answers lost. All were left out.
+
+**What stays.** One word left out is told by this step in three of four (889 of 1,135); a line without nikud (the pizmonim) is
+judged as before: the step was not tried on enough sung lines. One foreign word put into a line is now and then heard as a
+word of the line said twice (27 of 2,657). A skipped word costs two or three points of the hundred, as before: how much a
+missing word should cost is David's to say.
+
+### The vowels a word is held to
+
+**A pasted pointed line** ("Any line") was held to the signs as they were typed. A siddur writes both kamats signs alike, so
+whoever read its "oh" rightly (קדשו, חכמה) was told "oh where the nikud says ah": 3,777 places on 1,906 of 9,138 siddur lines,
+now none. `pznikud.any_line` mends such a line as a pizmon's text is mended, and where the text does not tell the two apart
+(one kamats in 100) both are right; of the 7,434 short ones of the Tanakh printed so, 7,419 are taken as "oh". Sixty right
+readings through the server: 48 false notes on vowels, now 3. What it costs: "oh" said for an open kamats on such a line is no
+longer told (4 of 4 before, now none). A text that writes the katan with its own sign is taken at its word: of 144,580 plain
+kamats signs of the whole Tanakh none is read as "oh". A list of 101 words (`pznikud.O_WORD`) names the short ones that no
+rule finds (חק עולם, טהר לב, יגמר נא); 15 of them all are left, in ten words that are an "ah" more often. Of the plain signs
+1,117 take "oh" as well (1,107 without the list).
+
+**"Kal" for the word kol** is told on 310 of Tehillim's 311, with a meteg too (293 before). The one left is 35:10, "kal
+atsmotai tomarna", where Rabbi Alouf says "kal", and so do siddurim in Nishmat: there both are right (`nikud.KAL`; 22:15, "kol
+atsmotai", is not one of them). David had said that only "kol" is right, so this one is for him to confirm. **A wrong vowel
+before a furtive "ah"** (רוח, למנצח) is called by its own name: 1,467 of 2,736 such notes had said "ah". It is heard no more
+often than before: that needs teaching the ear. **A vav after a letter that has its own vowel** is a letter (עון, מצות, הוות),
+ירושלם has its "a" and its "i", and the Name after me- and she- keeps its "a": 94 of Tehillim's 19,586 words are read
+otherwise. (The sung lines' ears were taught without that vav, and are still asked without it, 48 of the site's 9,492 pointed
+lines: with it a word sung right stood up to .54 lower.) "Yerushalim" is told only where both ears agree (23 of 36 cut from
+recordings; 29 before, with false ones). **The stress** is the one of the word's own last accent: it was on a wrong letter in
+981 of 22,953 words of the poetic books, now 542, and in 16,984 of 207,076 in prose, now 272.
+
+**Three pesukim** (39:3, 39:4, 150:5) ran into the next one's sound: they now play 15.9 to 21.1, 21.1 to 28.8 and 24.7 to 30.9
+s. Of the 2,364 timed pesukim none is now read more than 1.7 times as slowly as its perek, letter for letter; the two of perek
+39 were over 8 times. Only the bench's ears have heard the three.
+
+**Nothing was lost by it**: 202 right readings of three readers (1,713 words) have 9 false vowel notes before and after; of
+2,365 planted words 2,160 are told before and after, 2,150 of them by the right name (2,133). The words that "Learn my voice"
+is taught with: 45 of 8,570 had a wrong vowel written down, now 9.
+
+### Waiting, limits, and "Learn my voice"
+
+**The length of a line** is limited wherever a line comes in: 60 words and 600 letters at most, and anything longer is refused
+before any work. **A site that hangs** (the archive of recordings, the site's words, Sefaria) held a check for 143 seconds, again
+with every new recording. Now one that falls silent is given up after 15 to 30 seconds and then left alone for a minute, and one
+that goes on sending slowly after 120 in all. **A file cut short on its way** was kept as the hazzan's recording for good; now the
+whole file or none.
+
+**The queue** says how many come before you (`ahead`); it said how many wait in all. Of somebody's whole pizmon, which is done
+in pieces with other people's checks between them, the next piece is counted, not the whole. Four checks at once from one
+network, as before; the fifth (of a family, of a class) was told that he had several waiting himself, now that they come from
+his network. A letter's check, or one without the queue, waits a minute at most for the pages' checks, and not at all for a
+whole pizmon.
+
+**Two hazzanim who answer the same question**: the later answer took the place of the first, without a word to either. The
+second one is now told who answered meanwhile, and his goes in its place only when he sends it once more, knowing of that very
+answer (`over`); the one that stood there stays in the question's file (`before`).
+
+**"Learn my voice"** kept takes without a word and left some out without a word. Now each take says whether it was kept and
+why not (twelve reasons: no nikud, not clear, another line, the same recording again, enough, ...); learning that a restart broke
+off goes on by itself, and what it had heard is kept line by line; a voice learned with an older vowel ear is offered to be
+learned again.
+
+**The words of the pizmonim** come from the live site and not from its preview address. The two were compared (Dec 27): the
+lines and their times are the same, and the live nikud differs in 14 lines, each of them a correction.
+
+### The Mac's scripts, the watch, the checks
+
+**The update** (`mac/update.sh`) said "not up after 4 minutes" and stopped there, and the Mac went on starting a broken
+version over and over. Now it waits up to six minutes for the first answer, watches the new version for a minute, lets it
+check a known recording, and says in plain words whether it runs. One that does not is taken back and the one from before is
+started again. No password, as since v6.7. `tools/t_update.py` rehearses 70 situations with made-up `launchctl`, `sudo` and
+server (the script before: 1 of 33 as it should be). On a stand-in Mac (Linux with the Mac's old bash and a made-up
+`launchctl`, the real models on the processor) the whole way was gone as the guide says it: from 6.5.2 and from 7.1 to this
+version in about two minutes, back to the old one in seconds, and forward again. No real Mac has seen it yet, nor its graphics
+chip.
+
+**GitHub's checks compiled the server, and never started it**: four planted mistakes at once (a name that does not exist, a
+function renamed in one file, a route that fails) went through green. `tools/t_start.py` (job `start`) loads the real `app.py`
+with the big listening models made up, asks every route, sends a line read, a line sung, a whole pizmon and a booth take
+through, and carries an answer with words left out and pieces beside the line through all that stands behind that step. Of 22
+mistakes planted in the server it sees 22.
+
+**The watch** read of `/health` whether it answers and Whisper; it now reads the rest, and asks the Space: two new issues,
+"Mac checker is up but not whole" and "Space checker is down". 35 situations are rehearsed (`tools/t_watch.py`), and 43 of 43
+mistakes planted in it are seen. It is still no pager: GitHub runs it hours apart.
+
+**Tests that could not fail.** Nine of the project's own tests only printed; each now ends with a fault (20 of 20 planted
+mistakes seen). `mac/bench.py --mps` compared the graphics chip with itself. The guide for the Space named a page for saving
+the booth's recordings that has only the drill: `tools/save_takes.py` saves them (3 of 3; the old address 0 of 3). The
+hand-off's rule for a word's mark was the one from before v6.1, by which some 60 of 677 words sung right are "not heard" (the
+checker: 3).
+
+### What the readings found
+
+Five readers who had not written it (AI, as the writer is) went over the joined version, each with one part of it (the join, the server, the listening on
+real sound, the pages, the Mac and the checks): 39 points, 2 of them grave. Then the mends were read again. What they found,
+and what is mended in what they read:
+
+- **Marks without end on one letter** kept a new step busy for minutes, and with it everybody: new in this version, never on a
+  live server. Such a text is now cut to what a letter can carry before anything looks at it.
+- **"Check again" beside a whole pizmon that is being recorded** took the Stop button away and left the microphone open. It
+  goes while a recording runs.
+- **A letter's check and a new line of the hazzan's waited for a whole pizmon** for their full minute, and the
+  number in the queue counted all its pieces. The booth graded a sung line without the sung ear: David would have been shown a
+  weaker checker than the singers get.
+- **The ears of the sung lines** were taught words like עון without the vav that this version hears as a letter; asked with it
+  they heard a word sung right up to .54 lower. They are asked what they were taught.
+- **A page from before this version** ticked half of the words from a pasuk that is nearly this one; see `kept` above.
+- **The word beside a gap, "Hashem" where he stops, the first half taken for another line, the lost last word**: above. On the
+  full server, with 147 real recordings that this reader had made (1,064 words that were read): red 16 before these mends, 1
+  now; grey 75, now 19; of 51 with words left out 43 are told to the word (18 before); "It sounds like another line" 7 times,
+  now never.
+- **A commit made on the Mac** was taken off the branch by the update, without a word. It stays, and the update stops, names it
+  and gives the line that puts it aside under a name of its own and goes on.
+- Mistakes planted on purpose went through the server's tests in seven places: six have a check now, the seventh was a line
+  that did nothing and is gone.
+- **The mends themselves were read by two more**, and four of their eleven points were side effects of a mend: two checkers on
+  one page ended each other's whole pizmon (each has a name of its own now); a question to the hazzan that could not be sent
+  was lost when the singer had gone on to the next line; the line that the update told the Mac's owner to type could not work;
+  and `name_again` went on asking lines that are too long for the step after it, where a made-up text of 60 Names held the
+  server for 47 seconds (never on a live server; such a line is not asked now). On a page laid out from right to left the
+  numbers of an English sentence stood in the wrong place, and swapped words were called "missing" by the key and to a screen
+  reader; both are older, and mended.
+- **Those mends, and the steps for the Mac, were read by one more**: nine points, none of them in the listening. An update
+  that was started in the background and needed the password would have stood there for ever without a word; it asks only
+  where somebody can type, and otherwise says what is missing. After an update that was cut off and started again much later
+  the way back led nowhere. A question to the hazzan was still lost when the singer sang the same line again. And
+  `save_takes.py`, run a second time into the same folder, put an empty list in the place of the drill it had saved.
+- Left as it is: a word read well between one that was left out and a slip can still lose its tick (above), mostly as "out of
+  order", because the wrong word is taken for the missing one said later; a false start that nobody notices can put a false
+  vowel note on the word before it (34 of 112 half words that were begun and said again are noticed; so in v7.1); a word that
+  was left out can keep its tick when the letters around it look like it (12 of 577 takes, 17 in v7.1); a pasted line that
+  prints הַשֵּׁם for the Name and is read "Adonai" is red there.
+
+A rule that is right on the takes it was made for can be wrong elsewhere. Three times a mend of ours was, and each time only
+the recount of everything showed it; and the counting has to ask the code exactly as the server does (for some hours it did not
+hand over `place`, and gave the old numbers).
