@@ -57,6 +57,9 @@ for L in range(N_LINES):
     mode = random.choice(['plain', 'plain', 'swap_on_last'])
     rated = random.choice([0.0, 0.0, 1.0, 1.0, 0.5])   # a server before v6.1, one that rates every word, a line rated in part
     TW = [word(i, nw, mode, rated) for i in range(nw)]
+    if random.random() < .2:   # (v6.8) the sung ear heard the line: said on all of its words, or (never sent so) on some
+        for t in TW:
+            if random.random() < .9: t['lheard'] = random.choice([1, 1, 1, True, 0, None])
     r = random.random()
     if r < 0.35: F = None
     elif r < 0.40: F = []                       # fit_against returns [] when the hazzan words had no ids

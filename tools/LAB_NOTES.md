@@ -770,7 +770,7 @@ a fake microphone in Chromium (`flow_letters.py`): record → post → ✓ with 
   instruments to remove anyway; only the archive references do.
 
 ## 31. Readers the checker never heard: Be'eri and Shmuelof (Oct 31)
-- Sources (open, downloaded): Rabbi Dan Be'eri's Tehillim (archive.org "TanakhAudioRecordingByRabbiDanBeeri",
+- Sources (open, downloaded): Rabbi Dan Be'eri's Tehillim (archive.org "Tanakh_Cantillation_Beeri_14Psalms",
   CC BY-SA 3.0) — chanted "according to the musical tradition of the Jews of Aleppo, as taught by Rabbi Mordecai
   Attiya"; one 237-minute file with perakim 1–49 and 113–150. Abraham Shmuelof's Hebrew Bible (archive.org
   "HebBible_AShmuelof", CC BY-NC-ND 4.0: testing here, training only with permission) — plain careful reading, one
@@ -3853,11 +3853,446 @@ and singers, so no number of theirs on it is honest; the honest numbers are the 
 *(Dec 22, morning: David — "Merge". `v661` fast-forwarded into `main`. Live on the Mac once `mac/update.sh` runs there
 (it was still on 6.52 that morning: one run brings v6.6 and v6.61 together), on the Space at its next Factory rebuild.)*
 
-## 63. A read of the whole project, and v6.62: the pages mended first (Dec 25 and 26)
+## 63. The taps come late: the hazzan's line cut where he begins it, and a take cut at its own edge (Dec 25)
+
+David, Dec 25: "Keep cooking". His standing complaint is a word called missing that was sung (Nov 26, Nov 29), so this
+began with the 18 words the checker still calls missing on the third set's 656 right takes (0.67 in 100): 10 are a
+line's first word, 3 its last.
+
+**The 18, one by one.** Each was looked for on a wider cut of the same recording (the line before it checked with it, or
+3 s more of sound). **Thirteen were sung before the exam's own cut**: the ten first words, and three second words whose
+line opens with a word that has no letters to hear (הוא, יה, ואין): sung .25 to 2.8 s before the archive's time, and
+found and ticked as soon as the cut lets them in. One last word (208:6) was sung after the cut's end. Of the other four,
+three are words the singer seems not to sing as the page has them (205:12, 302:6 twice) and one is not made out
+(200:11). So the checker was right about at least thirteen of the eighteen: the word was not in the sound it was given.
+
+**Why the cut is late, and why that matters outside the exam.** The site's line times are taps: a hand hears the line
+begin, and taps. §49 looked at this and put it aside ("Not a finding: the first word": the sound added nothing to the
+first word 13% of the time, "but the sung exam's takes, cut a quarter of a second BEFORE the time, show the same").
+**That reading was wrong**: a quarter of a second is not enough. The server cuts the HAZZAN's line at exactly that
+time, with no margin at all — so a student who sings the first word is held against a clip in which the hazzan does
+not. And the ▶ on both pages plays his line without its beginning.
+
+**How late.** Both letter ears heard each line from up to 4 s before its time (never from before the line before it
+began), and the line's words were laid over the sound with the start left free (`edges.py`): before the first word a frame
+may be anything, at the price of its best symbol, so the end of the line before it need not be explained by this one.
+The phone ear and the letter head do it apart; where the line is well heard they put the same letter within .02–.06 s
+of each other. A line counts as placed when they agree (within .15 s) on 60% of the consonants of its first two words
+and half of the line's.
+
+| of the lines both ears place | first letter before the time by .1 s or more | .3 s | .5 s | 1 s | 2 s |
+|---|---|---|---|---|---|
+| the third set's takes (second recordings; 374 of 656 placed) | 54% | 30% | 23% | 16% | 7% |
+| main recordings, drawn at random (145 of 210 placed) | 49% | 21% | 15% | 12% | 2% |
+
+On the lines late by .3 s or more the letter head gives the first word .06 with the tap's cut and .59 from its true
+beginning (medians, main recordings), and the whole line fits better by 45 nats.
+
+**What is built** (branch `v67`).
+
+1. *His line is cut where he sings it* (`app.line_span`, `edges.span`; once a line, kept beside his analysis). His first
+   letter earlier than the time, or within .15 s of it: the cut goes to the quietest moment of the half second before
+   that letter. His last letter before the next line's tap: the cut goes to the quietest moment of the 1.2 s after it (the
+   clip ran on into the next line's first word). A move of more than .6 s must be worth 20 nats on the two ears together
+   (the line laid over the sound from the tap, against the line laid over it freely): one letter found alone, long before the
+   rest, moved eleven lines of 188 and made his first word WORSE to a third ear on five of them; with the bar they
+   keep the site's time. A pointed line (Tehillim) keeps its own times, and the vowel hint his old clip, as measured.
+2. *A take cut at its own edge* (`edges.take_edges`, `words.edge_guard`). The singing is there within .16 s of the start (or
+   of the end), and stands 5 dB over the take's own quiet: the words of that edge that no ear heard are "couldn't hear", with
+   a line on the page that says the recording is cut there. The two bars were chosen on takes made for it (58 lines, with
+   a third or a fifth of a second of quiet before and after, or a clipped beginning or end; as recorded, through an
+   imitated phone in a room, and with noise 10 dB under the singing): a clipped start is seen 83 / 83 / 38 times in 100, a
+   clipped end 91 / 93 / 86, and quiet is taken for a cut 0–3 times in 100. In the noise it seldom says so, on purpose: what
+   it hears at the start there is mostly the room.
+3. *The pages*: Record waits for the microphone and then says "Sing now"; Stop keeps listening .35 s more; ▶ and a tap on
+   a word play him from the right place.
+
+**Is the new cut right?** Whisper had no part in placing it, so it can judge: what the sound adds to his first word (nats),
+in his clip cut at the tap and in his clip as it is cut now, on the lines that moved (half A of the third set, 188 lines).
+
+| his beginning moved by | lines | median, tap → now | his first word heard (+1 nat or more) | worse by .5 or more |
+|---|---|---|---|---|
+| up to .3 s | 64 | +2.08 → +2.87 | 78% → 94% | 8% |
+| .3 to .6 s | 46 | +1.96 → +3.33 | 72% → 98% | 0% |
+| over .6 s (with the bar of 20 nats) | 34 | — | 29% → 76% | 9% |
+
+His last word, on the lines whose end moved: heard as before (92% / 94% / 98% by the size of the move, both ways): the
+earlier end does not cut into it. Clips set aside as "not this line" (`hazzan_doubt`) fell from 3 of the 188 to none.
+
+**Does it change the marks? On words that were sung right, no.** The same 188 takes, cut where the words were sung, against
+his line cut at the tap and as it is cut now: 90.4% of the words ticked both ways (717 words; 9 went from "couldn't hear" to a
+tick and 11 the other way), 3 called missing both ways, the first word 88.0% and 87.0%. (A first look at 29 takes had said
+76% → 93% for the first word, and David was told so with the warning that part of it was the test's own repair. All of it
+was.) The other ears carry a first word whose hazzan is missing. **Where it does help is the word that was NOT sung**: 117
+of these takes with the first word left out and a quiet beginning: ticked all the same 5 → 2, called missing 42 → 46.
+
+**A clipped recording** is where words were called missing for nothing. The first .4 s of the first word gone and no quiet
+before it (110 takes): that word "missing" **14 times without the guard, 3 with it**; the page says 51 times that the recording is
+cut at its beginning. The last .3 s gone (110 takes): 2 → 0. On whole takes nothing changes (none of 328 seen as cut), and a
+first word that was left out after a quiet beginning is told as before (46 of 117 both ways).
+
+## 64. An ear whose BASE is taught on singing — the plan, written before a take of the third set is scored by it (Dec 25, 18:00)
+
+**Why.** §45 said it in December and it still stands: every ear the word check has hears singing far less well than reading
+(a sung word's middle score .50 / .44 / .53, a read one's .85–.97), and more sung lines under a small head did not mend the
+letters: "what is left for pizmonim is an ear whose base knows singing (Whisper), or the base itself taught on sung lines (a
+GPU job, not this bench's)". Whisper came with v6.4. The second one turns out to fit on this bench after all: the heads read
+layer 12 of the Arabic model, so only its first twelve layers matter; with LoRA (a small matrix beside each big one,
+the big ones left as they are) teaching costs a pass forward and a pass back; the processor multiplies matrices of half-size
+numbers fast; and the model's sound part, which took a third of the time, can be written as plain matrix products (the
+same numbers to the sixth decimal, 4 times faster here). A line of 7 s takes .8 s to teach from: the archive's 12,000 lines,
+about two and a half hours a pass.
+
+**What it is taught on** (`items.py`). Every timed line of the archive's recordings with 2 to 14 words and 1.2 to 16 s, with the
+site's nikud and `pznikud.py`'s kamats katan as its words: 12,057 lines, 20.6 hours, 852 recordings, 388 pizmonim. **Never taught
+from**: the 32 pizmonim of the two older test sets, in any recording (1,469 lines: a text it has never met); the 99 recordings
+the third set's takes are cut from (1,303 lines); and everything of two singers, Menaged and Sayegh, 182 of the third set's 656
+takes (voices it has never met). The third set's words it does know from other recordings, as it will know the words of every
+pizmon a visitor sings.
+
+**How** (`train.py`). The target is the line's letters and vowel classes, as the vowel head's. The times are late taps (§63), so
+a line is taught from a window that begins .3 to 1.8 s before its time, with a free symbol at each end of the target (any sound, .1
+nats a frame). LoRA of rank 32 on the six matrices of each of the twelve layers (7.1 M numbers) and the head of v6.61 on top
+(2.6 M); AdamW, 6e-4 and 4e-4, eight lines or so an update, the rate falling along a cosine over eleven hours by the clock;
+the running average of the weights is what is kept. The 7% of lines that fit their words worst are skipped as they come
+(wrong times, wrong words). Sound changed by chance: pace and pitch together (±13%, now and then as high as a child), an old
+tape's or a phone's tone, a small room, noise. **From its second time on, a line may be taken apart at its words' edges** (4 in
+10): some of its words only, a word left out, or its half joined to half of another line, and the target changed with it — so that
+the ear writes what is SUNG and does not complete a pizmon it knows. That is the danger of teaching an ear the very texts it
+will check.
+
+**How it is judged.** (1) By itself, on the third set's 656 takes (`measure.py`, against the v6.61 sung head, which reads the same
+layer untaught): errors in its own free writing; vowels heard as the page's; and the question the check asks: does a word that was
+sung stand over a word that was not — the share of sung words that clear the bar which 2% and 1% of the not-sung ones clear.
+The two never-heard singers apart. (2) In the check: its word facts beside the server's, the rule for them chosen on the two older
+sets ONLY, then once on the third: words sung right, ticked and called missing; the same takes with a word cut out, and with another
+word sung in its place. It ships only if words sung right are called missing no more often than now, more of them are ticked,
+and a word that was not sung is not ticked more often.
+
+**The teaching, as it went** (Dec 25 17:51 – Dec 26 02:28; 8.5 hours by its clock, not the 11 planned: the curve had flattened). 38,950 lines
+taught, a little over three passes. Two things were changed at 2.3 hours, before any test: a line is left out of the learning
+over a loss of 2.5 a symbol (about one in ten: the words are not what is sung, or nothing can be heard), and from the second
+pass on such a line is asked again only one time in seven, one that is known already (under .3) half the time. On fifty takes of the
+older sets (words it never read), its own free writing: 57.0 units wrong in 100 before, 50.7 after 2,300 lines, 47.1 after
+5,500, 44.1 after 15,700, 43.0 at the end. A fifth of those takes hold no line at all as the page has it (line times that are off);
+on the 79 of 101 takes in which the line is there: 34.4 after 6,300 lines, 30.1 at the end (the middle take 28.6).
+
+**What is asked of it** (`sungear.py`). The line is laid over the sound, any sound allowed before and after it, and each word is held against
+a free place (`lr`: the best any symbols could do there, or nothing) and against its own absence (`need`). Other ways were tried on
+a hundred takes of the older sets and told less: the consonants alone, any vowel allowed, a chain in which every word may be sung or not, the
+hazzan's own score taken off. One thing had to be added: in a line with a word cut out, that word's units have to go somewhere and
+its neighbours paid for it (23 of 48 fell under the bar); so the word that falls furthest steps out and the others are asked again (2 of 48).
+
+**The test's own scissors, once more.** The takes are cut where the words are sung, and the first plan let the v6.61 head say where. Of
+33 words of right takes the new ear did not find in lines it hears, ten were there in the recording and not in the take: cut off by the
+plan. The takes were cut again with the help of both (the wider of the two, the new one only where it hears the word; looked for up
+to 4 s before the line's time and 3 s after its end), and a word is cut out or replaced only where both ears put it at the same
+place. 42 of the 301 takes moved, then 28 more.
+
+**The rule, frozen on the two older sets (Dec 26, 05:05), before a take of the third set is looked at.** Two logistics for a sung line that this ear
+has heard, over everything the old one read plus `lr` and `need` of the word and of the take's other words: the tick (`sungs`; its bar lets
+2 not-sung words in 100 through) and "missing" (`sgone`; its bar calls 3 sung words in 1,000), and the same pair for a line with no hazzan.
+"Missing" is said only where the ear hears the line (the middle of the other words' `lr` at -1.5 or more), and such a take is never called one
+that could not be heard. The bars were chosen from a small grid; stricter and looser ones move the words told and the words called for nothing
+together (.1%: 50% of the cut words told and 4 right words called; .5%: 72% and 17). Each pizmon judged by a rule fitted without it, page marks, words of
+two consonants or more:
+
+| the older sets (words this ear never read) | v6.7 | with the sung ear | v6.7, no hazzan | with the ear, no hazzan |
+|---|---|---|---|---|
+| words sung right (1,016): ticked | 83.9% | **89.1%** | 80.2% | 88.4% |
+| ... called missing | 2 | 10 | 3 | 11 |
+| ... in a take called unusable | 7.3% | 5.9% | 8.2% | 5.7% |
+| a word cut out (230): told | 26.5% | **66.5%** | 23.5% | 43.0% |
+| ... ticked | 3.0% | 2.6% | 2.6% | 2.2% |
+| its neighbours, sung: ticked | 64.6% | **78.5%** | 57.3% | 74.4% |
+| another word in its place (239): told | 15.1% | **45.2%** | 13.0% | 20.9% |
+| ... ticked | 4.6% | 4.6% | 7.5% | 4.6% |
+| another line's words (200 takes): ticked | 2.8% | 2.2% | 2.2% | 2.6% |
+
+The ten right words called missing were gone through one by one, with what the ear itself wrote there. Six are the last words of five lines of one
+recording (42 Archives, lines 0, 4, 6, 7, 8): what it writes stops before them; the takes end too soon. In 153's third line it writes
+"ushme'i" where the page has "ebyon". The other three are first words (58 line 0, 389 line 0, 4 line 47) of lines it hears from the second
+word on. As far as reading what the ears wrote can say, none of the ten is in its take. (I cannot listen; the takes are named, and a
+person can.)
+
+**The third set, once (Dec 26, 07:42), with the rule as it was frozen.** 656 takes of second recordings; the same answers rated by v6.7's rule and by the
+new one, words of two consonants or more; the spread is that of 2,000 draws of the pizmonim.
+
+| the third set | v6.7 | v6.8 as frozen | change (95%) | no hazzan: v6.7 → v6.8 |
+|---|---|---|---|---|
+| words sung right (2,117): ticked | 90.5% | **95.8%** | +5.3 (3.5 to 7.4) | 88.9 → 95.6% |
+| ... "couldn't hear" | 7.2% | 2.7% | | 8.3 → 3.1% |
+| ... in a take called unusable | 1.9% | 0.8% | | 2.5 → 0.9% |
+| ... called missing | 9 | 16 | +.3 (−.0 to .8) | 8 → 9 |
+| a word cut out (330): told | 26.1% | **64.2%** | +38 (31 to 46) | 24.2 → 42.1% |
+| ... ticked | 3.6% | 2.1% | −1.5 (−4.0 to .6) | 2.1 → 2.4% |
+| its neighbours, sung (349): ticked | 62.5% | 75.9% | | 57.0 → 77.9% |
+| ... called missing | 7 | 7 | | 7 → 7 |
+| another word in its place (330): told | 22.7% | **46.4%** | +24 (18 to 29) | 20.0 → 20.6% |
+| ... ticked | 6.7% | 5.2% | −1.5 (−3.6 to .6) | 6.1 → 5.5% |
+| its neighbours, sung (359): ticked | 77.2% | 91.4% | | 73.8 → 92.8% |
+| another line's words (200 takes, 606): ticked | 3.1% | 2.1% | −1.0 (−2.0 to .0) | 2.1 → 2.5% |
+
+The two singers the ear never heard (Menaged and Sayegh, 607 words): ticked 83.7 → 92.1%, a cut word told 16.3 → 46.7%, a replaced one 9.8 → 32.6%. Everyone
+else: 93.2 → 97.3%, 29.8 → 71.0%, 27.7 → 51.7%.
+
+**The plan's condition, held to its letter, is not met**: words of right takes are called missing 16 times and not 9. So each of the 22 words that either rule calls
+missing, with the hazzan or without, was looked for in the take and in a wider cut of the recording (2.5 s before, 2 s after), by the new ear and by the
+v6.61 head on the untaught model, beside Whisper's opinion (`badwords.py`):
+
+- **Fifteen of the 16 are not in the take.** What the ears write there, both of them, is the line without the word: 200 line 11 "el habib gale" and then
+  nothing (ידידי); 300 line 15 begins at "el nora" (בך אשמח יחיד); 302 line 6 "retzeni, retzeni habibi ... habibi" (יסד זבולי); 302 line 8 "garesh ben ... garesh ben
+  hagar" (ועמך רחם); 515 line 11 "hamtzi lehaye besarim" (למזון); 205:12, 274:8, 360:0, 522:8 and 602:9 end before their last word or begin after their first; in 314 line 9 he
+  sings other words. In the wider cut the words are not there either. Whisper adds .8 nats or less to every one of them (2.5 to a sung word).
+- **One was sung: גלה of 200 line 11**, which the server itself was sure of (.998) and the page turned red all the same: the old test for two swapped neighbours
+  spoke, because the word AFTER it is missing.
+- v6.7's nine hold the same fault, and one more word that was sung: נטה of 70 line 1 ("nete aleinu", Whisper +1.9), ticked now.
+
+**Whisper, left to write what it hears** (`whisper_free.py`; it had no part in cutting the takes and was never taught on this archive), writes the same lines without the same words: "אל חביב
+גלה" (200:11); "איבן ונורא, נזרבן ובורה" (300:15, which begins at "el nora ne'ezar"); "רסל, רסל, חביב, איוחבי" (302:6); "יגרס מן, יגרס מן אגה" (302:8, garesh ben hagar, sung twice); "עמסי לי
+חייבשרים" (515:11); "איש אל עני" (602:9, esh'al aneni); "פדמה בורש המייק" (360:0, [a]dama bore shamayim); "שיר אושבחה הלב זמרה" (314:9: he sings "shir ushvaha hallel vezimra"). Only 522:8 it cannot make out at all.
+
+So by what three ears can say, words called missing that were in the take: v6.7 two of 2,117, v6.8 one, and with the repairs below none that we know of. (No person
+has listened. The takes are named.)
+
+**After the third set was seen, three repairs** — none moves a bar of the rule; they are shown apart from the frozen numbers above.
+
+1. *The swap test does not outvote the server.* It compares the line with two neighbours changing places. Beside a word that was left out, the neighbour seems to gain by moving
+   into the hole. On the OLDER sets' sung takes it spoke six times, each time beside a word that had been cut out, never at a real swap. In a line that the sung ear hears,
+   a word the server is sure of now stays as it is (`rule.marks_of`, both pages). Neighbours of a cut word called missing: older sets 7 → 4 of 246; third set 7 → 2 of 349; right
+   words 16 → 15. Pointed lines (Tehillim), where the test was measured on real swaps, keep it as it was.
+2. *The Name, sung "Hashem".* Somebody who is only practicing says "Hashem", and every ear was asked for "Adonai". The line is now asked both ways (`pznikud.hashem`,
+   `app.sung_facts`). On the 30 lines of the older and the third set that hold the Name and are heard: sung "Adonai", the other way is never taken; with "hashem" as
+   other singers sing it in the archive (7 of them) in its place, it is taken 27 times of 30, and the word is ticked 17 times and left "couldn't hear" 10 (as "Adonai" it stood under
+   −3 a unit in all 30: "missing", or near it); with the Name cut out it is never taken, and the word is missing as before. The joins in these made takes are rough; nobody who really
+   practices that way has been heard yet.
+3. *Half of its letters.* "Missing" is not said of a word half of whose letters the sung ear itself WROTE where the word should be (`sungear.wrote`): it was begun and cut off, or sung another
+   way, and that is "couldn't hear". On the older sets the guard costs 1 of the 147 cut words told and 5 of the 104 replaced ones; a word that is not there has on average 4 letters in 100
+   written in its place, a sung one 61. It came from a phone take of 356 line 12, whose "dukhano" ends in the middle ("dukhu").
+
+**As phones send it.** All of the above is archive sound. 200 of the third set's right takes and 165 with a word cut out were asked again as a phone in a room sends them
+(`degrade.py`: early echoes, noise 20 dB under the singing, Opus 24k), with the noise at 10 dB, and with the voice four semitones higher. There the gain is larger still, but the rule, fitted on clean sound,
+called a word or two in each set missing that was there (171 line 3 "ye'erav" in the noise). So the older sets were asked the same way (each take in one of the three), and **the rule was fitted a second
+time on both**, with the same settings and with what the ear wrote among its facts (`refit.py`, `freeze2.py`; chosen on the older sets by rules fitted without the pizmon judged: ticks on phones 80.5 → 82.7%, neighbours of a cut
+word 61.5 → 68.0%, cut words told 49.8 → 50.2%). That second fit is what ships. The third set had been seen when it was made, though nothing in it was chosen by the third set.
+
+| the third set, v6.7 → v6.8 as it ships | as recorded | a phone in a room | ... much noise | ... a higher voice |
+|---|---|---|---|---|
+| words sung right: ticked | 90.5 → **96.1%** | 80.7 → **94.4%** | 63.5 → **89.9%** | 63.5 → **87.9%** |
+| ... in a take called unusable | 1.9 → 0.8% | 6.8 → 0.4% | 22.2 → 3.1% | 21.0 → 3.5% |
+| ... called missing | 9 → 13 of 2,117 | 1 → 2 of 680 | 0 → 3 of 680 | 0 → 3 of 680 |
+| ... of those, in the take | 2 → **0** | 0 → 1 unclear (555:1) | 0 → 1 (171:3) | 0 → 2 (171:3; 356:12, half) |
+| a word cut out: told | 26.1 → **60.6%** | 9.7 → **58.8%** | 3.0 → **46.7%** | 3.6 → **49.7%** |
+| ... ticked | 3.6 → 1.8% | 0.6 → 0.0% | 0.0 → 0.6% | 0.0 → 0.6% |
+| its neighbours: ticked | 62.5 → 81.4% | 50.3 → 72.8% | 32.9 → 62.4% | 33.5 → 55.5% |
+| another word in its place: told / ticked | 22.7 → 41.8% / 6.7 → 5.5% | | | |
+| another line's words: ticked | 3.1 → 2.6% | | | |
+
+(With no hazzan for the line, as recorded: ticked 88.9 → 95.9%, called missing 8 → 6, a cut word told 24.2 → 35.2%, a replaced one 20.0 → 17.0%.) All 13 words still called missing as recorded are among those that three ears do not find in
+the take. The older sets say the same: of the 13 words of right takes that the rule calls missing there, in either sound, none is in its take (the last words of 42 Archives lines 0 and 7 are sung just AFTER the cut, where the wider cut finds them).
+
+**The real server.** Everything here ran in the bench's half-size number format. 34 takes through `app.py` as it is (full format): 126 of 127 marks the same. A check of a 6-second take on this box's two cores: 3.5 s with v6.61, 4.0 s with v6.8; a hazzan line
+asked for the first time 8.7 s and 14.1 s (4 s of the difference is v6.7's search for where he begins). Memory: 40 MB more.
+
+**A lesson for the bench.** The exam server sat at this box's 6 GB limit and read its models from the disk over and over (1.2 TB in three hours; 16 s a take). `torch.autocast(cache_enabled=False)` and
+`MALLOC_ARENA_MAX=1` brought it to 4.2 GB and 6.5 s a take.
+
+## 65. The vowel hint with the sung ear in it — "we will be turning them back on if this make it way better" (Dec 26)
+
+David, Dec 10, when the vowel notes on sung lines went off (three of four were wrong, §52): "turn them off but we will be turning them back on ifx this
+make it way better". Since v6.6 the lab page shows ONE hint a take at most, made by four ears, which told 47% of a simulated wrong vowel at one false hint in
+330 right words. The site's page never asked for it.
+
+**The sung ear hears vowels far better than the four.** Asked the same way (§59's table: 656 right takes of the third set, 2,318 ticked words; each vowel of the line scored five ways):
+
+| | vowel as the page's | its family | of the two singers never heard: family |
+|---|---|---|---|
+| sung head (v6.61) | 85.9% | 92.2% | 89.9% |
+| Arabic model, layer 9 | 85.2% | 92.5% | 90.2% |
+| phone model, layer 18 | 86.8% | 92.7% | 90.3% |
+| Whisper, layer 6 | 87.1% | 93.0% | 91.0% |
+| **the sung ear** | **93.3%** | **96.5%** | **94.1%** |
+
+| the hint, false ones (per 100 ticked right words) and simulated mistakes told | at 3 | at 4 | at 5 |
+|---|---|---|---|
+| the four ears of v6.61 | 20 (.86), 61% | **5 (.22), 49%** | 2 (.09), 31% |
+| the sung ear in the sung head's place | **5 (.22), 65%** | 4 (.17), 50% | 2 (.09), 30% |
+| all five | 7 (.30), 64% | 3 (.13), 54% | 2 (.09), 36% |
+| the sung ear alone | 22 (.95), 79% | 10 (.43), 73% | 4 (.17), 56% |
+
+**What is built** (branch `v69`, on v6.8). The sung ear takes the place of the sung head: same rule, same three other ears, every ear must hear it so on both sides. Its scores are flatter, so the bar moves from
+4 to 3: the lowest whole bar that lets no more false hints through than v6.61's does on that table. (So the bar was chosen on the table that measures it; one number, by a rule that looks at false hints only.) It
+costs nothing on the take (the ear has heard it already) and one more listen on the hazzan's line, once.
+
+**Through the server** (`HINT=1 planned_run.py`, `DK_HINT_ALL=2`; `hint_srv.py`): 330 of the third set's right takes, 324 with the hint asked, 1,274 ticked words: at the bar of 3 **no false hint**, 65% of 15,156 simulated
+mistakes told (at 2: 3 and 72%; at 4: 0 and 50%). On 165 of them as a phone in a room sends them:
+none in 642 words, 62%; with much noise: none in 602, 54%. Together 2,518 right words and no false hint; the bench's own table (all 656 takes, its windows cut a little otherwise) has 5 in 2,318, so one in 500 is the safer thing to say.
+
+**On the site's page.** `embed.js` asks for the hint on a sung line with a hazzan when the person has the vowel notes on, and shows it as the lab page does: one soft line under the notes, on a word that is ticked, with a button
+that plays the word (`data-hint="0"`: never). It is a hint and not a mark, and it is not in the score. Whether it goes on is David's to say: v6.8 without it, v6.9 with it.
+
+**The new pages before the server that runs today** (6.52, on the Mac and the Space, until they are updated): a merge changes the Space's pages at once and its server only at a rebuild, so 50 real answers of 6.52 (as recorded and through the
+telephone) were put before both pages in a browser, beside the pages of its own time: the same marks and the same sentence in 50 of 50, on the lab page and in the embed, no error; it is asked for the hint and does not mind.
+
+## 66. A whole recording laid over its words, with nobody tapping (Dec 26, afternoon)
+
+**Where it came from.** §63 found that the site's line times are taps and come late, and that some are plain wrong. The question was which lines to repair. The sung ear answers a larger one: given a whole recording and
+the pizmon's words, it can say by itself which line is being sung, from when to when, and when each word is.
+
+**How** (`linesync.py`, numpy; `sungear.Alone`, the ear with no server around it). The ear writes the recording in windows of 24 s (3 s of each end thrown away). One walk over that writing then takes every line of the pizmon, in any order: a line costs
+what its letters and vowels are worse than what the ear itself wrote; sound that is nobody's costs .02 nats a frame and, for each letter the ear wrote in it, what any letter at all costs (3.3: ln 27); going back to a line costs 12, singing one again 4.
+A minute of sound takes about ten seconds of one core.
+
+Two things had to be learned on the way (30 older recordings, their words never read by the ear):
+- *Nobody's sound is priced by the letter.* Priced by the second, lines that were heard poorly were skipped: 34 of 100 tapped lines found. By the letter: 56.
+- *Somebody who sings a pizmon sings its lines.* Where the ear hears badly it writes little, and nobody's sound was still the cheaper reading: whole lines were left out that Whisper hears. A premium of 1.5 nats for each unit of any line, and .5 more for the line
+  after the last one: 97 lines more on 388, and of the 134 that are new or moved, Whisper hears 99%. (The whole premium on the next line alone finds as many and drops the refrains: a made-up song with a refrain, in `tools/t_linesync.py`, showed it.)
+  Around these numbers nothing moves: the others tried (some fifty) are within a few lines.
+
+**Parts of a line** (v7.0). Two things that singers do, and the walk at first could not: the second half of a line sung again, and a refrain that is written in every line and not sung each time (74, "ISM": twenty lines that end in the same four words, sung in the first; every line was stretched over three). So each
+line is in the walk twice, once to be left after two of its words or more, once to be come into before its last two or more; a part costs 18 nats, and is trusted to 1.5 nats a unit (Whisper hears the words of all 28 such parts in the 30 older recordings; of those that cost more, of five in eight. At a lower price, 12, lines
+that are heard badly in one place were cut in two). A line's beginning and then its end, with a word between them that was not heard, is the line, sung once. A middle alone is not a thing that is sung.
+
+**On whole recordings it had never heard** (99 of the third set, four and a half hours, with everything above settled on others; three of these had been opened on the way, to see what goes wrong). 1,745 lines are tapped in them; it finds 2,123 lines it can stand behind, and 1,387 of the tapped ones (79%) where they are tapped (from 2.5 s before the
+tap to 1 s after it: the first letter is .1 s before the tap in the middle, within half a second of it 72% of the time, within a second 92%; one tap in six is more than half a second late). In 55 of the 99 it finds lines that have no tap at all (185 of them). Who is right about the rest? Whisper was asked, which had no part in the
+ear and knows nothing of taps, on 24 of the recordings drawn by chance: does the sound of this window add to the words of this line (2.6 nats a word when it does, −.1 for another line; under .5 the line is not there)?
+
+| lines of 24 recordings | the line is there |
+|---|---|
+| the site's taps, each to the next (368) | 89% |
+| the lines the ear stands behind (441) | **96%** |
+| ... of them sung in part (21) | 95% |
+| ... of them where the site has no such line (98) | 92% |
+| the lines it is not sure of (39) | 13% |
+
+And the other way round: of the 327 lines that Whisper hears at their tap, the ear has 313 there (96%). So a recording that nobody has tapped can be timed by itself, better than the taps we have. What it cannot do: tell a line from another with the same words (it goes by the order), times inside a choir singing over each
+other, words that are not in the text. (The first walk, with no premium: 98% and 85%; with it and no parts: 97% and 96%.)
+
+The site's earlier automatic timer was held against the taps by two numbers (its notes, Nov 6: 60 recordings; lines found within one second .42, F1 within half a second .354; the archive's own word timings, on 28 of them, .53 and .370). By the same two, on these 99: **.73 and .52**.
+Not the same recordings, and the taps are no truth (above); but the bar that timer missed is behind us.
+
+**The words' times** inside a line: the phone model, aligning the hazzan's lines for the checker, puts a word's beginning within .1 s of the sung ear's 56% of the time, within .5 s 82%, neither early nor late in the middle. Two ears that disagree by that much on held notes: good enough to light a word, not to cut one out.
+
+**A page to look at it** (`tools/bench/sing_page/`, private to David): six of those recordings, drawn by lot among the old texts, 75 seconds of each, the words lighting up as they are sung, a switch to the site's own times, and yes / mostly / no under each.
+In two of the six the taps are plainly off (448: 7 taps for 11 lines sung; 74: 6 for 10, two of them 6 and 11 seconds early, where the found lines come every 7.2 to 8.2 seconds, as the tune does). His answers are the first of a person's.
+
+**The tool.** `python tools/autosync.py <recording> --pid 313` (or `--text lines.txt`, any song with pointed lines) → the site's own `t` string, and for every line its words' times, what it cost, and whether to trust it.
+Nothing of the site is changed by it.
+
+## 67. One ear alone: a whole song checked word by word with one model (Dec 26, afternoon)
+
+The word check needs three models, and the server 4 to 5 GB. How much of it is the sung ear? A rule of its own facts alone (nine numbers a word: `lr`, `need`, what it wrote, the same of the line's other words, how many consonants), fitted on the older sets as recorded
+and as phones send them, on the third set:
+
+| words of two consonants or more | v6.7, three models | **the sung ear alone** | v6.8, all of them |
+|---|---|---|---|
+| sung right, as recorded (2,117): ticked | 90.5% | **94.2%** | 96.1% |
+| ... called missing | 9 | **3** | 13 (none of them in the take) |
+| a word cut out: told / ticked | 26 / 3.6% | **39 / 1.8%** | 61 / 1.8% |
+| another word in its place: told / ticked | 23 / 6.7% | 2 / **3.9%** | 42 / 5.5% |
+| another line's words: ticked | 3.1% | 1.7% | 2.6% |
+| on a phone in a room: ticked, called missing | 80.7%, 1 of 680 | **91.8%, 1** | 94.4%, 2 |
+| ... in much noise | 63.5%, 0 | **84.7%, 1** | 89.9%, 3 |
+| ... a higher voice | 63.5%, 0 | **84.0%, 1** | 87.9%, 3 |
+
+One model, no hazzan, no line times: better than everything the checker had until yesterday, but for a word sung in another's place, which it leaves "couldn't hear" (the hazzan and Whisper tell that one). With §66 it takes a WHOLE song: `tools/one_ear.py`
+finds the lines and marks every word of each.
+
+**On a telephone** (the band of a phone line, its codec, §60's degrade): sung right 92.9% ticked, 1 of 674 missing, a word cut out 38% told and 1.8% ticked (the checker of §60 with its three models ticked 83% of the same takes' words). The same with a voice raised by five semitones, a room and noise, as near to a child on a phone as can
+be imitated: 71.8% ticked, **none** missing, the rest "could not hear"; a word cut out 18% told, never ticked.
+
+**Memory, measured** (`tools/one_ear.py` on a recording of 85 seconds, the whole program): 1.6 GB at the peak; with `--half` (its numbers in the half-size format) 1.25 GB, the same marks, 0.6 GB between recordings. (An earlier line of these notes, and v6.9's README, said 0.7 GB: those were
+the model's own numbers on paper, not the program.)
+
+Grown singers all; no child's voice was in it.
+
+## 68. The hazzan's line cut where the ear found it, not where somebody tapped (v7.0; Dec 26, afternoon)
+
+**The question.** §49: one in eighteen of the checker's own clips of the hazzan holds another line, or is too short. §63: the taps come late. The cure for the first was to be a human ear on 343 lines, and no ear came. §66's walk gives every line a place without one: does
+the student get a better hazzan from it?
+
+**How.** `tools/ear_times.py` (the walk over every recording the site has times for) → `ear_times.json`: one place a line in each recording (`linesync.places`) — where it is sung whole, the time the ear is surest of, from .15 s before its first letter to the beginning of
+the next line, or 2.5 s after its last letter. Over 1.5 nats a unit the ear's place does not take a tap's: found on one recording (74, "ISM"), where the refrain that is written in every line is sung once: a walk that did not know parts of a line stretched each over three (§66). A tapped line
+with no such place keeps its tap, unless the ear is sure of another line there: then it has no hazzan. Two lines of the same words share a place. And a line that he breaks off for more than eight seconds in the
+middle (an instrument plays, or he sings something else there) is not the one to hear: the longest lines, listed at the end, were such (one of twelve words was 97 s long); the next surest time he sings it is taken, or the tap: 61 lines moved by that and 17 lost
+their place. `eartimes.py` puts the strings into what `/lyrics` gives the pages, in the site's own format, and only while the site's own
+string is still the one they were held beside (its mark): times that somebody mends on the site are the site's. No page changes; `DK_EAR_TIMES=off` brings the taps back; `/health` says how many recordings have them.
+
+**Is the line there?** Whisper, on forty main recordings drawn by lot (963 lines of words, 589 of them with a tap). 335 lines have the place they had (within .7 s where they begin, 1.5 s where they end). 248 moved: at the site's place the line is there for 92% of them (21 are not), at the ear's **for all but one**, and what the sound adds to
+its words goes from 2.6 to 3.2 nats a word. 117 lines have a place that had no tap: 116 are there. Six lost their hazzan (four of the six were there). So of the 589 lines a student could hear, 21 were played from a place where the hazzan sings something else: one in 28.
+
+**What a student gets.** In the 445 main recordings 6,782 of the 9,492 lines have a hazzan to hear; 6,063 had one. 785 are new and 66 have lost theirs; 175 pizmonim have one for every line (109). (What is left is mostly not sung: many recordings have a few of a pizmon's stanzas.)
+
+**The marks do not move.** Sixty takes of the third set whose hazzan's line is now cut elsewhere (twenty of them at another place altogether), through the server with the site's cut and with the ear's: 188 and 187 of 197 words ticked, 0 and 1 "missing" (206 line 11, whose word is not in the
+take: §64); with a word cut out, 41 and 40 of 60 told, 2 and 2 ticked. Since v6.8 the marks lean on the ear, not on the hazzan. What changes is what he HEARS when he taps ▶, and that more lines have somebody to hear.
+
+**The first check of a line** makes the hazzan's analysis anew, once a line (its times are another's): the seconds that every line's first check takes.
+
+**His words light up.** The same walk knows when each word begins, so the file carries that too, and `/him` hands it to the page when a line is picked (2 ms, no model): 1,720 of 1,854 lines of 120 main recordings have it, every one in order and inside its line. While he sings, the words turn gold one after another; when he is done
+the line is as it was (`tools/t_him_ui.py`, both pages). How well it fits is §66's word times: good enough to follow, not checked by a person. On the way: nothing had ever stopped the hazzan when the student tapped Record. A student who did not wait had him in his take. Now Record stops him.
+
+**Held against the pages and the real server.** Both pages opened on every line of five pizmonim (248 openings; two lines of the same words among them, and lines with no hazzan): the place they ask the server for is the file's, every time. The server itself, in its full format, on eight takes with
+the places its own `/lyrics` gives: 31 of 31 words ticked; with a word cut out, 6 of 8 told and none ticked.
+
+**Every recording.** By 18:12 the ear had heard all 1,121 recordings that have times (the main ones first): 16,090 lines have a place where 14,014 had a tap, and `tools/site_times.json` holds 20,543 line times (the site: 16,649) and 81,984 words' beginnings.
+
+**On an Apple chip.** The Mac mini runs the server on its graphics chip, and v6.8's ear had never been on one. GitHub lends Macs to a public repository, so the branch `mactest` (never to be merged: `mactest/both.py`, a workflow that runs on that branch only) ran the
+real server there, torch 2.4.1 on an Apple M1 with its graphics (MPS), and then on the same machine's processor: ten lines sung by another singer than the hazzan, Whisper and the vowel hint with them. **The same marks on all ten (40 words), the same hints, and the sung ear's
+numbers the same to the third digit.** No error in the log, and `mac/ears.py` says all three ears are ready. Its seconds say nothing (a shared machine with 7 GB of memory: 26 s a check on its graphics, 7.5 on its processor; the mini itself read a pasuk in .4 s when it was measured, before this ear). To run it again
+before a new version goes to the Mac: merge the version into `mactest` and push.
+
+## 69. Sing the whole pizmon (v7.1, branch `v71`; Dec 26, evening)
+
+**The question.** The checker asks for one line at a time: pick it, hear it, sing it, read it. Nobody sings a pizmon that way. §66's walk finds by itself which line is being sung. Can somebody sing the whole of it into the phone, and be told word by word?
+
+**How.** `POST /sing` takes one recording of eight minutes at the most. The sung ear hears it window by window, the walk (`linesync.track`) finds the lines, and each line that was found is cut out (from .25 s before its first letter to .45 after its last, never into a
+neighbour's letters) and goes through the whole check as a line does: every ear, and the hazzan's line beside it. The page shows what was sung, in the order in which it was sung (`sing.py`; `embed.js`: "Sing the whole pizmon"; a page of its own at `/sing`). The recording
+is not kept.
+
+**What it does not claim.** Four rules, each from something the first twenty recordings showed:
+- A line that was not found is not called left out. People sing a few of a pizmon's stanzas, and the ear loses a line now and then. The page names the lines between the first and the last that it did not find: "If you did sing them, I lost them."
+- Half a line can be a refrain. When the walk found only the end of a line (or only its beginning) and the check hears no word of the rest either, that half is what was sung, and the rest is not judged. When the check does hear a word of the rest, the line has a hole in it, and the hole
+  is told. The end of the line that was just sung, sung once more, and a line broken off and begun again, are shown and not judged.
+- A stretch in which the ear wrote eight letters or more in four seconds or more and no line was found is said as "I could not follow you here", with a button to hear it.
+- **A short line that lost a word can be lost altogether** (14 of the first 60 holes): what is left of it explains too little for the walk. But its place is known, between its neighbours: where something is written there, the line that belongs there is tried (`sing.holes`), and taken when half
+  of its words stand in the sound. That brought back 7 of 11, and added no line to the same twenty recordings as they were.
+
+**Twenty whole recordings** by singers the ear had never heard in them (the test side of §66, 45 s to 7 minutes, drawn by lot), sent as a student's recording with the pizmon's main recording as the hazzan. In each, up to three lines had one word cut out of the sound.
+
+| | as recorded, 20 recordings, 60 minutes | as a phone in a room sends it, 14 recordings, 44 minutes |
+|---|---|---|
+| lines checked | 418 | 289 |
+| words that were sung | 1,567 | 1,026 |
+| ticked | **95.2%** | 91.7% |
+| "couldn't hear" | 4.7% | 8.0% |
+| called missing | **2 (.13%)** | 3 (.29%) |
+| words cut out | 60 | 42 |
+| told as missing | 52% | 45% |
+| "couldn't hear" | 9 | 10 |
+| in half a line, or a line, that was not found (the page says which) | 14 | 8 |
+| ticked all the same | 6 | 5 |
+
+(One line at a time, §64: 96.1% ticked, 13 of 2,117 called missing, 61% of holes told.) Of the six holes that were ticked, three are no mistake: the word is sung twice there (448 line 0, 208 line 0), or the hole was in the line's end sung once more (575 line 1).
+The two words called missing have not been listened to by a person.
+
+**What it takes.** On this box's two cores .41 s for a second of singing once the hazzan's lines are known to the server (.6 to .7 the first time); the lines are on the page after a tenth of the recording's length, and fill in one by one. The Mac's graphics chip should do it several times faster
+(not measured). The work is cut into pieces (a minute of hearing, or one line), and between two pieces whoever is waiting with a single line goes first. Three whole pizmonim at most are in work at once on a processor, six on a graphics chip; a new recording from the same page takes the place of the one before it.
+
+**Not tested**: a student, a child, a real phone's own recording, two people singing together.
+
+**Where the hazzan's recordings come from.** The old site refuses programs that do not call themselves a browser (406), and the server has always asked with a browser-like name that says what it is. The project's other chats treat that as closed, and rightly ask that nobody lean on it. `DK_ARCHIVE` (v7.1) lets
+the server read them from another address, or from a folder on its own disk, as soon as there is one: Sam's new site, or the files themselves. Nothing is changed until it is set.
+
+*(David, Dec 26, in the evening, on a card that named both: "Merge both, 7.0 and 7.1". v6.7, v6.8, v6.9, v7.0 and v7.1 went into `main` together. The Space's pages change with that; its server at its next Factory rebuild; the Mac when his agent runs the steps he was given.)*
+
+*(The merge, and what it taught. The lab page of v7.1 looked for its new link by a wrong name (`$('wholeP')` for `$('#wholeP')`), and the error it threw was read as "Server not reachable". Every browser test passed: the lab page still worked once a pizmon was opened by hand, and no test looked at the word beside the
+title, or opened the page by its address. The built-in browser on the Mac showed it on the live Space two minutes after the merge; mended and live on both servers eight minutes after it (826b1f3). `t_sing_ui.py` and `t_him_ui.py` now look. And: the Mac's pages, too, come from `main` at once, not only the Space's.)*
+
+## 70. A read of the whole project, and v6.62: the pages mended first (Dec 25 and 26)
 
 David asked for the whole project to be read once more. Every file was read, the pages and the server were tried on
-this bench (the v6.5.2 that runs today, and v6.61), and each finding was given to somebody else to disprove. **103
-faults stood; 61 of them can reach a singer today, 5 are serious.** The list, with what was seen for each, is a page of
+this bench (the v6.5.2 that ran then, and v6.61), and each finding was given to somebody else to disprove. **103
+faults stood; 61 of them could reach a singer then, 5 were serious.** The list, with what was seen for each, is a page of
 David's, not a file here. The 59 that sit in the pages are mended in v6.62; `app.py` is untouched, so they need no
 update of the Mac or the Space. What is left is below.
 
@@ -3942,13 +4377,13 @@ sound at once or while the microphone is open. In Safari's engine the first tap 
 to .2 seconds of the start of the file before the place is set again; before, it played on from there. **Not tried: a real
 iPhone.**
 
-**Left for the server** (the next version; each of these can be met today): a line begun again, or a recording that runs
-into the next one, gets false vowel notes on words read well; a similar word passes as right; stopping half-way, doubled
-words and two skipped words are told badly; an error page can be kept as a hazzan's recording; a few pesukim are held to
-slightly wrong vowels (39:3–4 and 150:5 also run into the next pasuk's sound); of two hazzanim who answer one question the later one
-replaces the first; the words, times and vowels are read from
-the site's preview address (**this one first, before any line time is corrected on the site**); learned voices lose
-unfinished work at a restart; and tighter limits on odd or oversized uploads. **Left in the guides and scripts**: an
-update that puts the last good version back when it fails, a check that really starts the server, a watch that reads
-everything `/health` reports, and several sentences that are out of date. **For David**: one line of credits on the pages,
-the doubtful clips by ear, and whether `~/dikduk/cache` (the booth's recordings) is in the Mac's Time Machine.
+**Left for the server** (mended in v7.2, §71): a line begun again, or a recording that runs into the next one, gets false vowel
+notes on words read well; a similar word passes as right; stopping half-way, doubled words and two skipped words are told badly;
+an error page can be kept as a hazzan's recording; a few pesukim are held to slightly wrong vowels (39:3–4 and 150:5 also run
+into the next pasuk's sound); of two hazzanim who answer one question the later one replaces the first; the words, times and
+vowels are read from the site's preview address (**this one first, before any line time is corrected on the site**); and learned
+voices lose unfinished work at a restart. **Left in the guides and scripts**
+(mended in v7.2): an update that puts the last good version back when it fails, a check that really starts the server, a watch
+that reads everything `/health` reports, and several sentences that are out of date. **For David**: one line of credits on the
+pages (it came with v7.2), the doubtful clips by ear, and whether `~/dikduk/cache` (the booth's recordings) is in the Mac's Time
+Machine.

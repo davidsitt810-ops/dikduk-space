@@ -10,14 +10,20 @@ pinned: false
 
 # Pizmonim dikduk fit-score server
 
+**Use it:** https://dikduk.thepizmonim.com/try — pick a pizmon or a perek and a line, tap Record, sing or read it into
+the phone, then tap "Check my singing". The letters one by one: `/letters`; the recording booth: `/record`. It runs on
+David's Mac mini (`mac/README_MAC.md`); the backup, slower, is a Hugging Face Space,
+https://davidsitt-pizmonim-dikduk.hf.space/try (`tools/SPACE_SETUP.md`). Which version a server runs is in its `/health`.
+For the site: `tools/SITE_HANDOFF.md`. Every experiment and number: `tools/LAB_NOTES.md`; tests and exams: `tools/README.md`.
+
 Answers one question about a recording of a pizmon line: **how well does the audio fit the sounds the hazzan
-makes, word by word, and were the throat letters said from the throat?** Three ears, all deterministic (the same
-bytes always give the same numbers): a phone recognizer (wav2vec2-xlsr-53-espeak-cv-ft) for the words, an
-Arabic-letter recognizer (wav2vec2-large-xlsr-53-arabic) that writes ع / ح when it hears the throat, and a small
-Hebrew-letter head (`letter_head.pt`) trained on the archive's own hazzanim, on the Arabic model's hidden features,
-so ע/א and ח/כ are sounds it learned from them. Classifiers on the same features (`throat_models*.json`) add a
-vote; "from the throat" needs two votes and none against. The hazzan's own archive recording is the yardstick,
-not a dictionary.
+makes, word by word, and were the throat letters said from the throat?** Three ears (and on sung lines two more:
+Whisper since v6.4, and since v6.8 one taught on singing), all deterministic (the same bytes always give the same numbers): a phone recognizer
+(wav2vec2-xlsr-53-espeak-cv-ft) for the words, an Arabic-letter recognizer (wav2vec2-large-xlsr-53-arabic) that writes
+ع / ح when it hears the throat, and a small Hebrew-letter head (`letter_head.pt`) trained on the archive's own
+hazzanim, on the Arabic model's hidden features, so ע/א and ח/כ are sounds it learned from them. Classifiers on the
+same features (`throat_models*.json`) add a vote; "from the throat" needs two votes and none against. The hazzan's own
+archive recording is the yardstick, not a dictionary.
 
 v4 adds Rabbi Alouf's Tehillim (144 perakim, 5 hours, every pasuk aligned to its pointed text): the letter head
 and the classifiers retrained with him, a vowel head (`full_head.pt`: letters + the five vowel classes A E I O U
@@ -438,7 +444,8 @@ in v6.5.1.
   running), a plain check, an uncached `/ref` or a voice being learned (a booth grading may run beside it); a plain
   check or `/letter` waits (a minute at most) while a page's check waits or runs, and a booth grading waits behind every
   page check (20 anonymous booth takes made the next page check wait 31 s; 4 plain checks from one sender, 44–168 s);
-  one sender has at most `DK_JOB_PER` page checks waiting or running; a line has at most 60 words (and 60 rival
+  one sender has at most `DK_JOB_PER` page checks waiting or running; a line has at most 60 words and, v7.2, 600
+  letters, at every door and in the booth's grading (and 60 rival
   lines); `/ref?emb=1` needs the key, and `/check` ignores `emb` without it; the hazzan
   analyses kept are capped (`DK_REF_KEEP`, and `DK_REF_MB` in all: the caller picks an entry's size), an analysis and
   the files beside it (his frames, v6.3; Whisper's, v6.4) counted and removed as one, the least used first, and so are
@@ -475,8 +482,8 @@ in v6.5.1.
   `/health` lists it in `caps`, never by the version number (v5.2's pages asked for `version >= 5.2`, and 6.4 and 5.5
   have no header meta, no remove and no hazzan key). The v6.5.2 server works with main's pages of before (it still
   reads `?meta=`). The server part needs `bash ~/dikduk/app/mac/update.sh` on the Mac and a Factory rebuild of the
-  Space with the repo's Dockerfile, which bakes Whisper in (`tools/SPACE_SETUP.md`); until then `/health` says 6.4 on
-  the Mac and 5.5 on the Space, with no `caps`.
+  Space with the repo's Dockerfile, which bakes Whisper in (`tools/SPACE_SETUP.md`); both were done on Dec 13
+  (`/health` says which version a server runs).
 
 Settings (environment variables) new in v6.5.2, beside `DK_KEY`, `DK_PUBLIC`, `DK_DURABLE`, `DK_JOB_MAX`, `DK_GRADE_MAX`:
 - `DK_HAZZAN_KEY` — a key for the hazzan who answers on `/hazzan`: it opens `/reviews`, a question and its audio, the
@@ -507,7 +514,8 @@ Settings (environment variables) new in v6.5.2, beside `DK_KEY`, `DK_PUBLIC`, `D
   leave a day without the key (429); `DK_SUBMIT_MB` (default 2000): from every sender together a day (503). Counted in
   memory, as the sender caps above.
 - `DK_STUDENT_NEW` (default 5) — new student voices (`/check?student=…&enroll=1` for an id with no folder yet) one
-  sender may start a day; past it the take is checked but not kept for the voice.
+  sender may start a day, counted when a voice's first take is really kept (v7.2); past it the take is checked but not
+  kept for the voice.
 - The `x-dk-meta` request header (on `/submit`, `/feedback`, `/review`): the meta JSON, URI-encoded
   (`encodeURIComponent(JSON.stringify(meta))`), in place of the `?meta=` query, which every version still reads. The
   pages send it only to a server whose `/health` `caps` has `meta_header` (the 6.4 Mac and the 5.5 Space read only the
@@ -517,10 +525,9 @@ Settings (environment variables) new in v6.5.2, beside `DK_KEY`, `DK_PUBLIC`, `D
   `hazzan_key` (`DK_HAZZAN_KEY` is read), `review_token_header` (`x-dk-token` is read). A page tests these, e.g.
   `SRV && Array.isArray(SRV.caps) && SRV.caps.includes('meta_header')`, never `version`.
 
-v6.62 (Dec 26; pages only, a pull request for David to merge): **the pages mended after a read of the whole project**
-(LAB_NOTES §63). The read found 103 faults; the 59 that sit in the pages are mended here, and what nine readings of the
-mending found. `app.py` is untouched: a server's `/health` keeps saying 6.61 (6.52 on the Mac and the Space until they
-are updated), and the pages were tried against both. They are live about a minute after the merge; nothing has to be run.
+v6.62 (Dec 26; made on v6.61, pages only; it came to `main` with v7.2): **the pages mended after a read of the whole project**
+(LAB_NOTES §70). The read found 103 faults; the 59 that sit in the pages are mended here, and what nine readings of the
+mending found. The pages were tried against the servers 6.5.2 and 6.61, and once more with v7.2 (above).
 The word marks and the score's sum are what they were; two lines of the rule changed, in all three copies (`rule.py`,
 `index.html`, `embed.js`): a take that is another line gets no letter, vowel or shva notes, and noise is blamed for
 unchecked vowels only where vowels were to be checked.
@@ -567,12 +574,132 @@ unchecked vowels only where vowels were to be checked.
   mounted twice or again without two checkers getting in each other's way, words light up by default on Tehillim only,
   29 new strings.
 - Screen readers and keyboards: messages and results are announced, Upload can be reached, every button has its name.
-- **Not here:** what sits in the server (LAB_NOTES §63 lists it), and a line of credits. Not tried: a real iPhone
+- **Not here:** what sits in the server, and a line of credits: both came with v7.2. Not tried: a real iPhone
   (Safari's engine was, on Linux, where it has no microphone: recording there was tried with a stand-in), and nobody has
   listened to the doubtful clips yet.
 - Tests: new, `t_hazzan_ui.py` (the hazzan's page in random order, no server needed); `t_static.py` also compares the
   two lists; `t_vlost_ui.py` and `t_learn_ui.py` were behind the pages and say what is true now; `t_fallback.py` runs
   from a clean checkout (`tools/bench/demo_site.sh` makes its pages).
+
+v7.1 (Dec 26; on `main` since that evening, with v6.7 to v7.0 under it): **sing the whole pizmon** (LAB_NOTES §69; `sing.py`, `POST /sing`). One recording of as much of a pizmon as somebody knows, up to eight minutes, and no line to pick. The checker follows it line by
+line, checks every line that was sung as it checks a line, and shows what was sung, in the order in which it was sung, word by word.
+
+- **On the site's page** (`embed.js`): a button, "Sing the whole pizmon", above the lines of a pizmon, on a server that can follow one (`/health` `caps`: `sing`). The words to sing from; the lines as they are found and checked; then each word: missing is red, "couldn't hear" is grey; a tap plays the hazzan's word and then
+  the singer's; "Practice" opens the line by itself. A page of its own: `/sing` (`/sing?pz=313`).
+- **Twenty whole recordings** by singers it had never heard in them (60 minutes, 418 lines, 1,567 words): 95.2% of the words ticked, 2 called missing; of 60 words cut out of the sound 52% told as missing (one line at a time: 96.1%, 13 of 2,117, 61%). As a phone in a room sends it (14 of them): 91.7% ticked, 3 of 1,026 missing.
+- **It claims only what it knows.** A line it did not find is not called left out; half a line sung as a refrain is not called missing; a stretch it could not follow is said to be that.
+- `POST /sing?pid=<pizmon>&ref=<recording>` with the sound as the body gives a job. `GET /job/<id>` gives its `part` while it goes on (`lines`, `done`, `todo`), and at the end the same with `count`. The recording is not kept. The work is done in pieces: whoever is waiting with a single line goes first.
+- `DK_SING_MAX` (480): seconds of singing at most. `DK_ARCHIVE`: where the hazzan's recordings are read from (the address of a folder of mp3s, or a folder on this machine; default: the old site's).
+- Tests: `tools/t_sing.py` (no models, in the automatic checks), `tools/t_sing_ui.py` (the page in a browser).
+
+v7.0 (Dec 26, on top of v6.9): **the hazzan's line is cut where the ear found it, not where somebody tapped** (LAB_NOTES §68; `eartimes.py`, `ear_times.json`). The site's line times are taps: for one
+line in 28 ▶ played a place where the hazzan sings something else, and one line in nine that he sings had no tap at all.
+
+- The ear that v6.8 brought went over every recording that has times (1,121: the 445 main ones and 676 others; `linesync.py`: the whole recording laid over the pizmon's words, nobody tapping) and wrote down one place for each line. `/lyrics` gives these
+  times to the pages in the site's own format, and only while the site's own are still the ones they were held beside: whatever is mended on the site wins. Nothing of the site is changed; `DK_EAR_TIMES=off`: the taps, as before.
+- **On forty main recordings, with Whisper as the judge:** of the 248 lines whose place moved, the line was there for 92% and is there for all but one; of 117 lines that had no tap, 116 are there. 12% more lines have a hazzan to hear
+  (6,782 of 9,492 in the main recordings; 6,063 before).
+- **The line's words light up as he sings them**, when ▶ is tapped, on both pages (`GET /him`: when each word of a line begins, from the ear that found the line; no model is run). Nine main lines in ten have it. A line with the site's own time plays as before.
+- Tapping Record stops the hazzan: until now he could go on singing into the student's take.
+- The marks do not move (60 takes whose hazzan's line moved: 188 and 187 of 197 words ticked). The first check of each line analyses him anew, once.
+- The walk itself follows half a line sung again, and a refrain that is written in every line and sung once (`tools/autosync.py`, `tools/one_ear.py`).
+- Tests: `tools/t_eartimes.py` (the file that is shipped, and how it is put in), `tools/t_linesync.py`; `tools/t_him_ui.py` (both pages in a browser: the words, his end, an older server, the Record button).
+
+v6.9 (Dec 26, on top of v6.8): **the vowel hint back on, with the sung ear in it** (LAB_NOTES §65). Vowel notes on sung lines went off in v6.5 because three of four
+were wrong; since v6.6 the lab page has shown at most ONE soft hint a take ("One vowel to listen for in ⟨word⟩: the hazzan sings “oh” there, and yours sounded more like “ah”").
+
+- **Better.** The ear that v6.8 brought hears a sung vowel as the page has it 93 times in 100 (the four ears of the hint: 85 to 87). It takes the sung head's place among them; the
+  rule is the same (every ear must hear it so, in the take and in the hazzan's line, on a ticked word, one a take), its bar is 3 and not 4 (`DK_HINT_BAR`). Through the server, on 330 takes of second recordings
+  sung right: **no false hint in 1,274 words** (the bench's fuller table: 5 in 2,318; v6.61: 7), and **65% of simulated wrong vowels told** (v6.61: 48%). On an imitated phone in a room none in 642 words and 62%; in much noise
+  none in 602 and 54%. A real singer's real
+  mistake has still not been measured. Within a family (oh/oo, eh/ee) it says nothing, on purpose.
+- **On the site's page too.** `embed.js` asks for it (`hint=1`) on a sung line with a hazzan when the person has the vowel notes on, and shows it under the notes, as the lab page does, with a button that plays the word.
+  `data-hint="0"` (or `hint: false`): never. It is not a mark and not in the score.
+- It costs nothing more on the take; the first check of a hazzan line with the hint takes about 3 seconds longer, once.
+- Tests: `tools/t_sunghint.py`, `tools/t_hint_ui.py` (both pages in a browser).
+- **Two tools beside the server**, made of the sung ear alone (`sungear.Alone`: no Whisper, no phone model; a run peaks at 1.6 GB of memory, 1.25 with `--half`, where the server takes 4 to 5):
+  - `python tools/autosync.py <recording> --pid 313` times a WHOLE recording with nobody tapping (`linesync.py`; LAB_NOTES §66): the site's own `t` string, and when each word is. On 99 recordings it had never heard, with Whisper as
+    the judge: of the lines it stands behind **96 in 100** are where it says (the site's taps: 89), and 4 in 100 of the lines that are sung are left out. `--text song.txt`: any song whose words are written with vowels, a line a row.
+  - `python tools/one_ear.py <recording> --text song.txt` checks a whole song word by word, with no hazzan and no line times (§67): words sung right ticked 94%, 3 of 2,117 called missing, a word left out told 39% (the server: 96%, 61%); through a telephone line 93%.
+    For a machine that cannot hold the server. Grown singers all: no child's voice was in the test.
+
+v6.8 (Dec 26, on top of v6.7): **an ear taught on singing** (LAB_NOTES §64; `sungear.py`, `sung_ear.pt`). Every ear the
+word check had was taught on speech, and a sung word reached it half heard (a middle score of .5 where a read word gets
+.9). So a word that was sung was often left "couldn't hear", and a word that was NOT sung was seldom told.
+
+- **The ear.** The Arabic model's first twelve layers again (the ones the letter head and the vowel head read), with a small
+  matrix beside each of their big ones and a head of its own, taught on 12,057 timed lines of the pizmonim archive (852
+  recordings, 388 pizmonim): each line's letters and vowels, as the site's nikud says them. Lines were also taken apart
+  while it was taught (a word left out, two halves joined), so that it writes what is SUNG and does not finish a pizmon it knows.
+  `sung_ear.pt` (19 MB) holds the small matrices and the head; the big ones are the model's own, already in memory.
+- **What it is asked.** For a line of a pizmon — a check with a pizmon id (`pid`) whose words are a line of the site's
+  `nikud.json` — two things of each word: does anything explain its place in the sound better than the word does (`lr`), and
+  does the line lose or gain when the word is left out of it (`need`); of the take, and of the hazzan's line (once, kept beside
+  his analysis). The answer carries them in `se`, or says in `se_off` why there are none.
+- **What changes on the page** (656 takes of second recordings, 2,117 words of two consonants or more; the same takes with a word cut out, or
+  another word sung in its place; and as a phone sends them; v6.7 → v6.8):
+
+  | | as recorded | on a phone in a room | ... in much noise |
+  |---|---|---|---|
+  | a word sung right: ✓ | 90.5 → **96.1%** | 80.7 → **94.4%** | 63.5 → **89.9%** |
+  | a word left out: "missing" | 26 → **61%** | 10 → **59%** | 3 → **47%** |
+  | ... ✓ all the same | 3.6 → 1.8% | 0.6 → 0% | 0 → 0.6% |
+  | another word in its place: "missing" | 23 → **42%** | | |
+  | ... ✓ all the same | 6.7 → 5.5% | | |
+  | "missing" said of a word of a right take | 9 → 13 of 2,117 | 1 → 2 of 680 | 0 → 3 of 680 |
+
+  Each of those 13 was looked for by three ears apart, one of them (Whisper) never taught on this archive: **none is in its recording** (the
+  take begins after it or ends before it, or the singer sings something else). Of v6.7's 9, two were. In much noise one of the 3 is a real mistake.
+
+- "Missing" is said only in a line that this ear hears, and never of a word half of whose letters it wrote down itself (`se.wrote`). A take
+  it hears is never called one that could not be made out (`lheard` on its words), and a word the server is sure of no longer turns red beside a
+  left-out one (the test for swapped neighbours did that). Where the ear has no say (Tehillim, words typed in, no `nikud.json`) everything is
+  as in v6.7.
+- **The Name.** Somebody who is only practicing says "Hashem". The line is asked for both ways, and the one that fits the sound
+  is the one that was sung; it is ticked like any other word, or left "couldn't hear", never "missing". Tried with the word "hashem" of
+  other singers put in the Name's place in 30 lines (27 heard, 17 ticked); nobody who really practices that way has been heard yet.
+- **What it costs**: half a second more a check on two processor cores (a 6-second take: 3.5 → 4.0 s; far less on the Mac's GPU), 40 MB of
+  memory. A hazzan line asked for the first time took 14 s there and not 9 (most of that is v6.7's), once, while the person records.
+- Settings: `DK_SUNG_EAR` — a path to another ear, or `off` (the server then answers as v6.7). `/health`: `ears.sung_ear` is the
+  file's fingerprint, or `{"why": …}`.
+- Tests: `tools/t_sungear.py` (its arithmetic against every path there is, no models), `tools/t_words.py`, `tools/t_pznikud.py`,
+  `tools/t_parity.py`, `tools/review/fuzz3.py`. The word rule in the pages changes in two places (`lheard`): a site with its own
+  copy of `embed.js` needs it copied again.
+- To have it: `bash ~/dikduk/app/mac/update.sh` on the Mac; a Factory rebuild of the Space.
+
+v6.7 (Dec 25): **where the singing really begins** (LAB_NOTES §63; `edges.py`). David's standing complaint is a
+word called missing that was sung. Of the 18 the checker still called missing on 656 right takes, at least 13 had been cut
+off by the test itself, at the line's time — and the server cuts the HAZZAN's line at that same time.
+
+- **What is not in the recording is never called missing.** `take.edge` = `{lead, tail, hot}`: does the take begin or end in
+  the middle of the singing (`hot`: `start` | `end` | `both`: the person sang before the microphone was open, or tapped Stop
+  on the last word)? Then the words of that edge that no ear heard get `gone` 0 and `cut` (`start` | `end`): "couldn't
+  hear", and the page says that the recording is cut there, and what to do. With the first .4 s of the first word missing
+  from the recording (110 takes) that word was called missing 14 times; now 3. Whole takes: nothing changes.
+- **The hazzan's line is cut where he sings it.** The site's line times are taps, and a tap comes after the sound: on about
+  half the lines both ears can place, his first letter is sung .1 s or more before the time, on one in five .3 s or more,
+  on one in eight a whole second. The server now listens from up to 4 s before the time (never from before the line before
+  it began), lays the line's words over the sound with both ends left free, on the phone ear and on the letter head
+  apart, and moves the cut only where the two put its first (or last) words' letters at the same moments. To a third ear
+  that had no part in it (Whisper) his first word is then in his clip on 94% of the lines moved by up to .3 s (78% before),
+  98% by .3 to .6 s (72%) and 76% by more (29%). Once a line, kept beside his analysis (`ref_<hash>.span.json`); Tehillim keeps
+  its own times. The marks of words that were sung right do not change with it (90.4% ticked both ways on 188 takes); a
+  first word that was left out is ticked by mistake 2 times in 117 instead of 5.
+  `GET /ref` and the answer's `ref` carry `from` and `till`; the words' times in `ref` still count from the site's time
+  (`t0 + word.t0` is where he sings the word; the first can be under 0).
+- **The pages** (the lab page and `embed.js`): Record says "Wait…" until the microphone is really open, then "Sing now";
+  Stop keeps listening .35 s more; ▶ plays the hazzan from where he begins the line to where he ends it, and a tap on the
+  first word plays that word (it used to play what came after it).
+- **What it costs**: a hazzan line asked for the first time takes two more passes of the two ears over it (on the bench's two
+  cores 2 to 8 s, on a GPU well under a second), while the person records; after that nothing. His recording is decoded
+  once now, not three or four times.
+- `mac/update.sh` needs no password any more, and says so when the Mac's disk is nearly full.
+- Settings: `DK_LINE_FROM` — unset: both ends; `start`: the beginning only; `off`: the site's times, as before (the bench).
+- Tests: `tools/t_edges.py` (50 checks, no models, in the automatic ones), `tools/t_edge_ui.py` (both pages walked through in a
+  browser with a stand-in server and microphone). Bench: `tools/bench/exam_edges.py` (the sung exam with its takes cut where
+  the words were sung, a first word left out, a recording cut at either end), `tools/bench/line_starts.py` (the same question
+  for every timed line of the archive).
+- To have it: `bash ~/dikduk/app/mac/update.sh` on the Mac; a Factory rebuild of the Space.
 
 v6.61 (Dec 21; merged into main Dec 22 on David's word): **the hint's ears taught again** (LAB_NOTES §62). §61 found that the bench had
 placed every teaching clip's vowels with the placing head's dropout on. The 3,500 teaching clips were made again with
@@ -669,10 +796,11 @@ word in its place told 38.0% → 51.3% (ticked 7 → 9 of 150); another pasuk to
 
 - `GET /` — the lab page (record on the phone, see the word-by-word result, keep a scorecard).
 - `GET /letters` — the letter checker; `POST /letter?c=<letter>[&want=…][&strict=1]` with a short take as the body; `GET /letters.json`, `GET /letters/audio/<name>.mp3` — Rabbi Alouf's example words.
-- `GET /health`, `GET /info`, `GET /lyrics` (the site's lyrics.json + the Tehillim perakim, with CORS).
+- `GET /health`, `GET /info`, `GET /lyrics` (the site's lyrics.json + the Tehillim perakim, with CORS). In `/health`, v7.2: `pages_failed` — the pages that could not be fetched from GitHub, and why; `lyrics` — where the site's words were read from (`url`, `err`, `read`, `pizmonim`); `jobs_taken` — how many checks the queue has taken up since the start (a whole pizmon counts once for each piece it is done in).
+- `GET /job/<id>` — a check sent with `job=1`: `state` (`queued`, `running`, `done`, `error`, `gone`), `queued` — v7.2: how many checks come before this one, also as `ahead` (until then everybody who waited, those behind it too).
 - `GET /ref?f=<archive mp3 | tehillim-NNN.mp3>&t0=&t1=&words=<line>` — the hazzan's line, analysed and cached.
-- `POST /check?words=<line>[&ref=<f>&t0=&t1=][&nikud=<pointed line>][&pid=<text id>][&job=1][&drill=throat|plain&key=][&student=<id>[&enroll=1]]` with the audio as the body — the take (v5.7: `take.snr`, the noise estimate; with `student`, heard with his own vowel head when it is made, and kept for it while `enroll=1`; v6.0: each note in `vowels` / `vowels_nikud` carries `ph`, `phc`, `phd` — the phone ear's vowel in the same syllable, its confidence, its distance in seconds — and, on a line with nikud, `p`, its trust; `vowels_trust` says the notes are rated; v6.1: each word of `take.words` carries `said` and `gone`, 0–1 — how sure the server is that the word was there, and that it was not — and `words_said` says the words are rated).
-- `GET /student?id=`, `POST /student/train?id=`, `POST /student/use?id=&on=0|1`, `POST /student/forget?id=` — a student's own vowel ear (v5.7, `student.py`): how far it is, make it, switch it, forget all of it.
+- `POST /check?words=<line>[&ref=<f>&t0=&t1=][&nikud=<pointed line>][&pid=<text id>][&job=1][&drill=throat|plain&key=][&student=<id>[&enroll=1]]` with the audio as the body — the take (v5.7: `take.snr`, the noise estimate; with `student`, heard with his own vowel head when it is made, and kept for it while `enroll=1`; v6.0: each note in `vowels` / `vowels_nikud` carries `ph`, `phc`, `phd` — the phone ear's vowel in the same syllable, its confidence, its distance in seconds — and, on a line with nikud, `p`, its trust; `vowels_trust` says the notes are rated; v6.1: each word of `take.words` carries `said` and `gone`, 0–1 — how sure the server is that the word was there, and that it was not — and `words_said` says the words are rated; v7.2, on a line with nikud: `take.left` — runs `[i, j)` of words that were left out, each of them with `left`; `take.more` — what was said beside the line: `at`, how many of its words come before it, `t0`, `t1`, and `twice` `[i, j)` when it is the line's own words once more; a word's `twin` — the word of a pasuk nearly the same that fits better in its place: `w`, `at`, `gain`, `of`; `take.name` — the places where the Name was said "Hashem"; `score.score` is null for a line that was not sung whole; with `student`, `student_kept` — whether a take taught the voice, `student_why` and `student_say` — why not).
+- `GET /student?id=`, `POST /student/train?id=`, `POST /student/use?id=&on=0|1`, `POST /student/forget?id=` — a student's own vowel ear (v5.7, `student.py`): how far it is, make it, switch it, forget all of it. v7.2: `room` / `room_why` — may this voice keep a take here, and why not; `interrupted` — a stop of the server broke the learning off; `learn_again` — why a learned voice should be learned again (null: it need not be).
 - `GET /drill?key=`, `GET /drill/export?key=` — the throat-drill recordings kept here (features, audio, labels) for the next classifier.
 - `GET /record?set=<name>`, `POST /submit`, `GET /takes?key=`, `GET /score` — the recording booth and its scoreboard.
 - `GET /tehillim/audio/<file>` — a Rabbi Alouf recording (when present).

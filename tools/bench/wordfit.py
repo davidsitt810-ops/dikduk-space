@@ -86,7 +86,7 @@ def word_rows(spec):
         if kind == 'wrongline': P = set(range(len(TW)))   # another line was read: none of the page's words was said
         rw = (r.get('repl') or {}).get('w')   # the word said instead (a replaced word): its consonants against the page's word's
         rv = out['take'].get('rival'); gain = rv.get('gain') if isinstance(rv, dict) else rv
-        for i, (t, fc) in enumerate(zip(TW, take_facts(TW, F, out.get('vowels_nikud'), out.get('like') or None, gain, out.get('wh') or None))):
+        for i, (t, fc) in enumerate(zip(TW, take_facts(TW, F, out.get('vowels_nikud'), out.get('like') or None, gain, out.get('wh') or None, out.get('se') or None))):
             T.append({'src': spec, 'take': f"{r['per']}:{r['ps']}", 'i': i, 'w': t.get('w'), **({'repl_w': rw, 'near': near(he_read_w(t), rw)} if (rw and i in P) else {}), 'bad': int(i in P) if kind != 'right' else 0,
                       **({'agree': r['agree']} if (r.get('agree') is not None and i in P and kind in ('skip', 'replace')) else {}),   # (a sung plant: do the two placements of the word agree — exam_pizmon.agree_of)
                       'kind': kind, 'mark': sm['marks'][i], 'why': sm['why'][i],
@@ -191,8 +191,8 @@ if __name__ == '__main__':
         M = json.load(open(sys.argv[2])); P = os.path.join(os.path.dirname(TOOLS), 'words.py'); src = open(P, encoding='utf-8').read()
         i0 = src.index('# >>> MODEL'); i0 = src.index('\n', i0) + 1; i1 = src.index('# <<< MODEL')
         def lit(m): return "{'names': " + repr(m['names']) + ",\n              'w': " + repr([round(float(v), 4) for v in m['w']]) + '}'
-        more = ''.join(f", '{k}': {M[k]}" for k in ('rival', 'floor', 'lkgone', 'lkhole', 'whmin', 'ghmin') if M and M.get(k) is not None)
-        sung = ''.join(",\n         '" + k + "': " + lit(M[k]) for k in ('sung', 'sungw', 'sungn') if M and M.get(k))
+        more = ''.join(f", '{k}': {M[k]}" for k in ('rival', 'floor', 'lkgone', 'lkhole', 'whmin', 'ghmin', 'sline', 'swrote') if M and M.get(k) is not None)
+        sung = ''.join(",\n         '" + k + "': " + lit(M[k]) for k in ('sung', 'sungw', 'sungn', 'sungs', 'sgone', 'sungsn', 'sgonen') if M and M.get(k))
         block = ("MODEL = {'said': " + lit(M['said']) + ",\n         'gone': " + lit(M['gone']) + sung + f",\n         'hear': {M['hear']}, 'line': {M['line']}{more}}}\n") if M else 'MODEL = None\n'
         open(P, 'w', encoding='utf-8').write(src[:i0] + block + src[i1:]); print('words.py: MODEL written')
     elif cmd == 'sung':

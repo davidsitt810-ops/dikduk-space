@@ -19,8 +19,8 @@ nothing; what is kept, and where (updated Dec 11, v6.5.2):
   is). The lab page's "Learn my voice" keeps a student's takes when he turns it on; the booth keeps its recordings.
 
 It runs on David's Mac mini at home (`https://dikduk.thepizmonim.com`, behind a Cloudflare Tunnel; the server to
-list first). The Hugging Face Space David owns (`davidsitt/pizmonim-dikduk`, PRO account, CPU) is a backup: as of
-Dec 11 it still runs v5.5 (with temporary storage) until David rebuilds it (`tools/SPACE_SETUP.md`). The site needs
+list first). The Hugging Face Space David owns (`davidsitt/pizmonim-dikduk`, PRO account, CPU) is a backup (with
+temporary storage). On Dec 26 both run v6.5.2; the Mac changes when its `update.sh` is run, the Space's server at a Factory rebuild (`tools/SPACE_SETUP.md`), its pages with GitHub's `main`. The site needs
 no server work and no keys.
 
 ## Addresses
@@ -28,8 +28,9 @@ no server work and no keys.
 | | |
 |---|---|
 | Public page (use this one) | `https://dikduk.thepizmonim.com/try` (the Mac) |
-| The backup (the Space: v5.5 until rebuilt) | `https://davidsitt-pizmonim-dikduk.hf.space/try` |
+| The backup (the Space) | `https://davidsitt-pizmonim-dikduk.hf.space/try` |
 | Open on a pizmon | `…/try?pz=200` |
+| The whole pizmon in one recording (from v7.1 on) | `https://dikduk.thepizmonim.com/sing?pz=200` |
 | Open on a pizmon **and a line** | `…/try?pz=200&line=3` (1-based line of the site's lyrics for that pizmon) |
 | Open on a Tehillim pasuk | `…/try?th=23&line=1` |
 | Pick which hazzan recording to compare with | `…&rec=200%20Dodi.mp3` (an archive file name; default = the site's main recording `b`) |
@@ -122,7 +123,7 @@ button goes and how it looks: yours.
 ## Appendix — the brain's API (for a site-written page; `embed.js` is the reference)
 
 Base: `https://dikduk.thepizmonim.com` (the Mac; the Space, `https://davidsitt-pizmonim-dikduk.hf.space`, is the
-backup and runs v5.5 until rebuilt). All JSON, CORS `*`. No keys.
+backup). All JSON, CORS `*`. No keys.
 
 - `GET /health` → `{ok, version, ears:{letter_head, vowel_head, whisper, tehillim_audio, tehillim_perakim:[…]}, storage,
   reviews, caps, …}`. `caps` (v6.5.2) lists what a server can do beyond v6.5.1 — test it, never `version`. On the
@@ -284,6 +285,81 @@ ears, each asked: do the words of THIS line fit this clip better than the words 
   for "another line" is the event's line index (`k` → `like`), not its time; for "too short", the time of the event
   after it.
 - This replaces the short list under v6.3 below (those 32 pizmonim were the first look).
+
+## v7.1 (Dec 26; on `main` since that evening) — sing the whole pizmon
+
+- **What a visitor notices**: in a pizmon, above its lines, a button *Sing the whole pizmon*. He sees the words, taps Record, sings as much as he knows (up to 8 minutes) and taps Stop. The lines he sang appear, are checked one by one, and every word is there to see: missing in red, *couldn't hear* in grey, the rest plain.
+  A tap on a word plays the hazzan and then him; *Practice* opens the line by itself.
+- **Nothing to do for it**: the button is `embed.js`'s own, and is there only on a server that has it (`caps`: `sing`) and in a pizmon, not in Tehillim. `data-whole="1"` (or `whole: true`): a pizmon opens on it. `onWhole(result, {pid, rec})`: what came of it, for the site's own progress marks. New strings: `whole`, `wholeNo` and
+  those that begin with `sw`.
+- **How long it takes**: the lines are found within a tenth of the singing's length, and then come one by one. On the Mac a pizmon of four minutes should be done in well under a minute, on the backup in two or three (the first time a pizmon is sung there, longer). A visitor with a single line is not kept waiting.
+- **What it does not say** is on purpose (LAB_NOTES §69): it never says that a line was left out, only that it did not find it.
+- **The hazzan's recordings**: the checker's server reads them from pizmonim.org's MP3 folder, which refuses programs that do not call themselves a browser. When the new site has them, set `DK_ARCHIVE` on the server to that folder's address (and `data-archive` in the page), or to a folder on the Mac.
+
+## v7.0 (Dec 26; on `main` since that evening) — the hazzan's line from the ear's own times
+
+- **What a visitor notices** on a pizmon line: ▶ plays the line he is asked to sing (the site's taps play another one for about one line in 28), it ends where the line ends, and 12% more lines have a hazzan to hear.
+- **And the line's words light up as he sings them**, in the colour the follow-along has (class `dk-fw`, `on`). Tapping Record stops him, so that his voice is not in the take.
+- **`embed.js` changes** (a copy on the site needs copying again; loaded from jsDelivr `@main` it updates by itself once merged; `Dikduk.version` says `7.0`). No new string. An older server is not asked for what it does not have (`caps` in `/health`: `him`).
+- The times come from the checker's server (`/lyrics`); a page of yours that hands its own `lyrics` to `mount` goes on with the site's taps. `GET /him?f=<recording>&t0=<the line's beginning there>&words=<the line>` → `{"him": [0.1, 1.4, null, 2.3]}`: seconds from `t0`, null for a word that was
+  not heard; `{"him": null}` where the line has the site's own time.
+- **If you mend times on the site**, yours win at once: the ear's string for a recording is used only while the site's is letter for letter the one it was held beside.
+- The same times, line by line and word by word and with every repeat, are what "Line times without tapping" below can give the SITE.
+
+## Line times without tapping (Dec 26; `tools/autosync.py` and `tools/site_times.json`, on the branch of v7.0)
+
+A whole recording and the pizmon's pointed words go in; the site's own `t` string comes out (`"28,0;64,1;112,2;…;849,-1"`: tenths of a second, line, `-1` nobody sings a line), and the time of every word. No server, no tapping.
+- **How right** (99 recordings it had never heard; Whisper, which had no part in it, as the judge of 24 of them): the line is there for 96 in 100 of the lines it stands behind; for the site's own taps, 89 in 100. It leaves out 4 in 100 of
+  the lines that are sung. Half a line sung again, or a refrain that is written and not sung, is followed as it is sung. In 55 of the 99 it found lines that the site has no time for. A line's time is its first letter; the taps come .1 s after it in the middle, more than half a second late one time in six and early one time in eight.
+  Words: the time is good enough to light a word up; no person has checked them.
+- **What it needs**: words with vowels (`nikud.json`, line for line with `lyrics.json`), any sound file ffmpeg reads, about a sixth to a third of the recording's length on one processor core, 1.6 GB of memory (1.25 with `--half`).
+- **What it is for**: the recordings of the typed pizmonim that have no times, the main recordings whose times are late or on another line (the scan above), word-by-word lighting where there is none.
+- **What it cannot do**: a pizmon with no typed words; words that the singer adds; a choir whose voices cross.
+- **What is ready**: `tools/site_times.json`, every recording that has times now (1,121: the 445 main ones and 676 others; 20,543 lines, 81,984 words with a time; the site has 16,649 lines for the same recordings): for each, its new `t` (every line each time it is sung) and `w`, the beginnings of the words of each of those lines (tenths of a second; null: not sung there), and `m`, the mark (the first 8 of the
+  SHA-1) of the site's string of Dec 25 that it was held beside.
+- Nothing on the site was changed with it. Whether and where to use it is David's to say.
+
+## v6.9 (Dec 26; on `main` since that evening) — the vowel hint back on
+
+- **What a visitor notices** on a pizmon line with a hazzan: now and then one soft line under the result, *One vowel to listen for in ⟨word⟩: the hazzan sings “oh” there, and yours sounded more like “ah”. Hear him, then
+  you. A hint, not a mark: listen and judge for yourself.* At most one a take, only on a word that is ticked, never in the score.
+- **`embed.js` asks for it by itself** (`hint=1`, when the person has the vowel notes on) and shows it. A site that does not want it: `data-hint="0"`, or `hint: false` in `mount`. New strings: `vhint` (`{w}` the word, `{h}`
+  the hazzan's vowel, `{y}` the singer's), `vhintPlay`, `vhintSoft`; new class `dk-vhint`. A copy on the site needs copying again; `Dikduk.version` says `6.9`.
+- A server before v6.6 ignores the question; a v6.6 or v6.61 server answers it with the older, less sure ears.
+- How sure it is: no false hint in 1,274 words sung right (none in 1,244 more on imitated phones), and 65 in 100 simulated wrong vowels told. A real singer's real mistake has not been measured yet.
+
+## v6.8 (Dec 26; on `main` since that evening) — an ear taught on singing
+
+- **What a visitor notices** on a pizmon line: far fewer words "couldn't hear", and a word that was left out, or another word sung
+  in its place, is told about twice as often (on a phone, five times). Somebody who is only practicing and says "Hashem" for the Name is heard as he
+  sang. The words and the look of the page do not change.
+- **`embed.js` changes by one rule** (which takes it calls "couldn't make out", and that a word the server is sure of never turns red
+  beside a left-out one): a copy on the site needs copying again; loaded from jsDelivr `@main` it updates by itself once merged. No
+  new string; `Dikduk.version` says `6.8`. The rest is in the server.
+- **It leans on two things the site already does.** A check must carry the pizmon's id (`pid`: `embed.js` sends it), and `nikud.json` must
+  stay beside `lyrics.json`, line for line: the new ear is asked for the line's letters and vowels, and reads them there (once an hour).
+  A line that has no pointed copy, or one whose letters differ, is checked as before — nothing breaks, and nothing is gained.
+- For a page of your own: `result.se` = `{ear, lr, need, line, lrh, needh, lineh, wrote, name}`, or `result.se_off` with the reason. `lr` a word: near 0,
+  nothing explains its place in the sound better than the word does; under −2 or so, something else does, or nothing was sung there.
+  `result.take.words[].lheard` = 1: this ear hears the line in the take. Go by `said` and `gone`, as before: they already hold all of this.
+
+## v6.7 (Dec 25; on `main` since Dec 26, evening) — where the singing really begins
+
+- **`embed.js` changes** (a copy on the site needs copying again; loaded from jsDelivr `@main` it updates by itself once
+  merged; `Dikduk.version` says `6.7`). What a visitor notices: Record says "Wait…" until the microphone is really open,
+  then the line under it says "Sing now. Tap Stop when you are done."; Stop keeps listening a third of a second more; ▶ plays the
+  hazzan's whole line (it used to begin after his first word on one line in five); a tap on the first word plays that word;
+  and when a recording begins or ends in the middle of the singing, one line under the result says so, and the word there
+  is "couldn't hear" instead of "missing".
+- New strings (for a site that rewords them): `wait`, `opening`, `cutStart`, `cutEnd`, `cutBoth`; `recording` now reads "Sing now.
+  Tap Stop when you are done." The three `cut…` lines mention “Sing now”: reword them together.
+- For a page of your own: `GET /ref` and `result.ref` carry `from` and `till` (seconds in the recording: where he really begins
+  and ends the line; `from` ≤ `t0`, `till` ≤ `t1`), and `result.ref.words[].t0` still counts from `t0` — the first word's can be
+  under 0. `result.take.edge.hot` (`start` | `end` | `both` | null) and `result.take.words[].cut`.
+- **The site's own line times come late** (they are taps): on about half the lines the first letter is sung before the time,
+  on one in five .3 s or more before, on one in eight a second or more. In the sing-along that is a highlight that comes
+  after the word, and a tapped line that plays without its first word. `tools/bench/line_starts.py` can list every such
+  event of the archive with the time it should be; David decides whether the site's data is changed from it.
 
 ## v6.6 (Dec 20; merged Dec 21) — one vowel hint on a sung line
 

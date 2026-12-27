@@ -1,0 +1,140 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Sing-along check</title>
+<meta name="claude:search" content="A listening page for six pizmonim. A recording plays and its Hebrew words light up one by one, like karaoke, by times that a computer ear found with nobody tapping; a switch shows the archive's present line times instead. Under each one the listener says whether the words light up at the right moment. Deep wine ground, large pointed Hebrew.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=EB+Garamond:wght@600&family=Frank+Ruhl+Libre:wght@500;700&family=Libre+Franklin:wght@400;600;700&display=swap">
+<style>
+:root{color-scheme:dark;--bg:#5a0f2d;--deep:#430920;--band:#73193d;--ink:#fdf1f4;--dim:#e3b9c6;--lit:#fff;--on:#5a0f2d;--sky:#9fd3e6}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "Libre Franklin",system-ui,-apple-system,"Segoe UI",sans-serif;overflow-x:clip}
+h1{font:600 clamp(32px,8vw,44px)/1.05 "EB Garamond",Georgia,serif;margin:0 0 8px;text-wrap:balance}
+p{margin:0}
+button{font:inherit;color:inherit;border:0;background:none;cursor:pointer;min-height:44px}
+button:focus-visible,input:focus-visible,.ln:focus-visible{outline:3px solid var(--sky);outline-offset:2px}
+main{max-width:760px;margin:0 auto;padding:22px max(16px,env(safe-area-inset-right,0px)) 40px max(16px,env(safe-area-inset-left,0px))}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<main>
+<h1>Sing-along check</h1>
+<p>Nobody tapped these times. The checker’s ear found every line and word by itself, in recordings it had never heard. Press play and watch the words.</p>
+
+<style>
+.six{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:8px;margin:18px 0 12px}
+.six button{background:var(--deep);border-radius:10px;font-weight:700;font-size:17px}
+.six button[aria-pressed=true]{background:var(--ink);color:var(--on)}
+.six button.done::after{content:" ✓"}
+.what{display:flex;justify-content:space-between;gap:12px;align-items:baseline;font-size:15px;color:var(--dim)}
+</style>
+<div class="six" id="six" role="group" aria-label="The six recordings"></div>
+<p class="what"><span id="pz"></span><span id="rec"></span></p>
+
+<style>
+.stage{background:var(--deep);margin:8px calc(-1*max(16px,env(safe-area-inset-right,0px))) 0 calc(-1*max(16px,env(safe-area-inset-left,0px)));height:min(46vh,420px);min-height:250px;overflow-y:auto;overscroll-behavior:contain;padding:18vh 0;direction:rtl;scrollbar-width:none}
+.stage::-webkit-scrollbar{display:none}
+.ln{display:block;width:100%;text-align:right;font:500 clamp(27px,7.4vw,38px)/1.62 "Frank Ruhl Libre","SBL Hebrew","Times New Roman",serif;color:var(--dim);padding:2px 16px;min-height:0;transition:background-color .15s}
+.ln.now{background:var(--band);color:var(--ink)}
+.ln span{padding:0 .12em;border-radius:.18em;box-decoration-break:clone;-webkit-box-decoration-break:clone}
+.ln span.sung{color:var(--lit)}
+.ln span.on{background:var(--lit);color:var(--on)}
+.ln span[data-no]{opacity:.4}
+@media (min-width:640px){.stage{margin-inline:0;border-radius:14px}}
+</style>
+<div class="stage" id="stage" lang="he"></div>
+
+<style>
+.play{display:grid;grid-template-columns:64px minmax(0,1fr) 52px;gap:12px;align-items:center;margin:14px 0 12px}
+#go{width:64px;height:64px;border-radius:50%;background:var(--ink);color:var(--on);display:grid;place-items:center}
+#go svg{width:28px;height:28px;fill:currentColor}
+#seek{width:100%;accent-color:var(--ink);height:44px;margin:0}
+#clock{font-variant-numeric:tabular-nums;text-align:right;font-size:15px;color:var(--dim)}
+.two{display:grid;grid-template-columns:1fr 1fr;background:var(--deep);border-radius:12px;padding:4px;gap:4px}
+.two button{border-radius:9px;font-weight:600;padding:6px 8px;line-height:1.25}
+.two button[aria-pressed=true]{background:var(--ink);color:var(--on)}
+.hint{font-size:15px;color:var(--dim);margin-top:8px;min-height:3em}
+</style>
+<div class="play">
+  <button id="go" type="button" aria-label="Play"></button>
+  <input id="seek" type="range" min="0" max="1000" value="0" aria-label="Place in the recording">
+  <span id="clock">0:00</span>
+</div>
+<div class="two" role="group" aria-label="Whose times">
+  <button id="m-auto" type="button" aria-pressed="true">The ear’s times</button>
+  <button id="m-taps" type="button" aria-pressed="false">The site’s times now</button>
+</div>
+<p class="hint" id="hint"></p>
+
+<style>
+.ask{margin-top:14px;border-top:1px solid var(--band);padding-top:14px}
+.ask b{display:block;font-size:17px;margin-bottom:8px}
+.three{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.three button{background:var(--band);border-radius:10px;font-weight:600;padding:8px 6px;line-height:1.25}
+.three button[aria-pressed=true]{background:var(--ink);color:var(--on)}
+.note{font-size:15px;color:var(--dim);margin-top:10px}
+</style>
+<div class="ask">
+  <b>With the ear’s times: do the words light up at the right moment?</b>
+  <div class="three" id="ask">
+    <button type="button" data-v="yes">Yes</button>
+    <button type="button" data-v="mostly">Mostly</button>
+    <button type="button" data-v="no">No</button>
+  </div>
+  <p class="note" id="note"></p>
+</div>
+</main>
+<audio id="au" preload="metadata"></audio>
+<script type="application/json" id="data">/*DATA*/</script>
+<script>
+{
+  const D = JSON.parse(document.getElementById('data').textContent), $ = i => document.getElementById(i), au = $('au'), P = {play: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4l13 8-13 8z"/></svg>', stop: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 4h4v16H6zM14 4h4v16h-4z"/></svg>'};
+  let cur = 0, mode = 'auto', rows = [], at = -2, wat = -2, M = {}, db = null, busy = {}, dragging = false;
+  const clock = t => Math.floor(t / 60) + ':' + String(Math.floor(t % 60)).padStart(2, '0');
+  const calm = matchMedia('(prefers-reduced-motion:reduce)').matches;
+  D.forEach((d, i) => { const b = document.createElement('button'); b.type = 'button'; b.textContent = i + 1; b.setAttribute('aria-label', 'Recording ' + (i + 1)); b.onclick = () => { open(i); play(); }; $('six').append(b); });
+  // the rows of the words: the ear's lines with a time for every word, or the site's lines with one time each
+  function build() {
+    const d = D[cur], S = $('stage'); S.textContent = ''; at = wat = -2; rows = [];
+    const L = mode === 'auto' ? d.auto.map(e => ({a: e.w.find(w => w[1] != null)[1], b: e.e, w: e.w})) : d.taps.filter(t => t[1] >= 0).map(t => ({a: t[0], w: t[2].split(' ').map(w => [w, null])}));
+    if (mode === 'taps') L.forEach((r, i) => { const next = d.taps.filter(t => t[0] > r.a).map(t => t[0]); r.b = next.length ? Math.min(...next) : d.len; });
+    L.forEach(r => { const b = document.createElement('button'); b.type = 'button'; b.className = 'ln'; b.s = r.w.map(([w, t]) => { const s = document.createElement('span'); s.textContent = w; if (mode === 'auto' && t == null) s.dataset.no = 1; b.append(s, ' '); return s; });   /* (a word that is not sung this time stays faint) */ b.onclick = () => { au.currentTime = Math.max(0, r.a - .15); play(); }; S.append(b); r.el = b; rows.push(r); });
+    S.scrollTop = 0; paint();
+  }
+  function paint() {
+    const t = au.currentTime; let i = -1; rows.forEach((r, j) => { if (r.a <= t + .02) i = j; });
+    const live = i >= 0 && t < (mode === 'auto' ? Math.max(rows[i].b + .5, 0) : rows[i].b);
+    const k = live ? i : -1; if (k !== at) { rows.forEach((r, j) => { r.el.classList.toggle('now', j === k); if (j !== k) r.el.s.forEach(s => s.className = ''); }); at = k; wat = -2; if (k >= 0) center(rows[k].el); }
+    if (k >= 0 && mode === 'auto') { let w = -1; rows[k].w.forEach((x, j) => { if (x[1] != null && x[1] <= t + .02) w = j; }); if (w !== wat) { rows[k].el.s.forEach((s, j) => s.className = j === w ? 'on' : j < w ? 'sung' : ''); wat = w; } }
+    if (!dragging) $('seek').value = Math.round(1000 * t / D[cur].len); $('clock').textContent = clock(t);
+  }
+  function center(e) { const S = $('stage'); S.scrollTo({top: e.offsetTop - S.offsetTop - (S.clientHeight - e.offsetHeight) / 2, behavior: calm ? 'auto' : 'smooth'}); }
+  function tick() { paint(); if (!au.paused) requestAnimationFrame(tick); }
+  function play() { au.play().then(() => {}, () => {}); }
+  function button() { const p = !au.paused; $('go').innerHTML = p ? P.stop : P.play; $('go').setAttribute('aria-label', p ? 'Pause' : 'Play'); }
+  function open(i) {
+    cur = i; const d = D[i]; au.pause(); au.src = d.src; $('pz').textContent = 'Pizmon ' + d.pz; $('rec').textContent = d.rec; [...$('six').children].forEach((b, j) => b.setAttribute('aria-pressed', j === i)); setMode('auto'); verdict(); button();
+  }
+  function setMode(m) {
+    mode = m; $('m-auto').setAttribute('aria-pressed', m === 'auto'); $('m-taps').setAttribute('aria-pressed', m === 'taps'); const d = D[cur], n = d.auto.length, k = d.taps.filter(t => t[1] >= 0).length;
+    $('hint').textContent = m === 'auto' ? n + ' lines found by the ear in these ' + Math.round(d.len) + ' seconds. Tap a line to jump to it.' : 'The site has ' + k + ' line' + (k === 1 ? '' : 's') + ' timed here, and only when a line begins, not its words.'; build();
+  }
+  function say(t) { $('note').textContent = t; }
+  function verdict() { const v = M[D[cur].id]; [...$('ask').children].forEach(b => b.setAttribute('aria-pressed', b.dataset.v === v)); [...$('six').children].forEach((b, j) => b.classList.toggle('done', !!M[D[j].id])); const n = D.filter(d => M[d.id]).length; if (n) say(n < D.length ? n + ' of 6 answered.' : 'All six answered. Tell Claude you are done.'); }
+  $('go').onclick = () => { if (au.paused) { if (au.currentTime >= D[cur].len - .3) au.currentTime = 0; play(); } else au.pause(); };
+  au.onplay = () => { button(); requestAnimationFrame(tick); }; au.onpause = button; au.onended = button; au.onseeked = paint; au.onerror = () => { $('hint').textContent = 'This recording did not load. Reload the page to try again.'; };
+  $('seek').oninput = e => { dragging = true; au.currentTime = e.target.value / 1000 * D[cur].len; paint(); }; $('seek').onchange = () => { dragging = false; };
+  $('m-auto').onclick = () => setMode('auto'); $('m-taps').onclick = () => setMode('taps');
+  [...$('ask').children].forEach(b => b.onclick = () => {
+    const d = D[cur], was = M[d.id]; if (busy[d.id]) return; M[d.id] = b.dataset.v; verdict(); if (!db) { say('This answer is not saved in this view. Tell Claude in the chat.'); return; }
+    busy[d.id] = 1; db.doc('verdicts/' + d.id).set({v: b.dataset.v, pz: d.pz, rec: d.rec, at: new Date().toISOString()}).then(() => { delete busy[d.id]; verdict(); }, () => { delete busy[d.id]; if (was) M[d.id] = was; else delete M[d.id]; verdict(); say('That answer was not saved. Try again in a moment.'); });
+  });
+  open(0);
+  if (window.claude && window.claude.use) window.claude.use('db').then(d => { if (!d) return; db = d; d.collection('verdicts').onSnapshot(s => { s.docs.forEach(x => { const v = x.data(); if (v && typeof v.v === 'string' && !busy[x.id]) M[x.id] = v.v; }); verdict(); }, () => { db = null; }); }, () => {});
+}
+</script>
+</body>
+</html>

@@ -37,6 +37,15 @@ def hint(h):
     return f"Vowel hint (sung lines): not loaded ({str(s.get('why') or 'no reason given')[:160]})"
 
 
+def singing(h):
+    """(v6.8, v7.0) a /health answer -> a line about the ear that was taught on singing (sungear.py) and the hazzan's line times it made (ear_times.json), or None for a server before v6.8"""
+    e = (h or {}).get('ears') or {}
+    if 'sung_ear' not in e: return None
+    t = (h.get('ear_times') or {}).get('recordings'); times = '' if t is None else f"; the hazzan's line times: {t} recordings" if t else "; the hazzan's line times: the site's own (ear_times.json was not read)"
+    if isinstance(e['sung_ear'], str): return 'Ear for singing: ready' + times
+    why = (e['sung_ear'] or {}).get('why'); return ('Ear for singing: switched off (DK_SUNG_EAR=off)' if why == 'off' else f"Ear for singing: NOT loaded ({str(why or 'no reason given')[:160]})") + times
+
+
 def watch(url, seconds=90.0, every=5.0, read=read, sleep=time.sleep, clock=time.monotonic, out=print):
     """look until the ear is loaded, off or failed, or `seconds` have passed; the last (state, line)"""
     t0 = clock(); state, line, last = 'down', 'Whisper: the server does not answer', None
@@ -55,8 +64,9 @@ def main(argv):
     state, line = watch(url, seconds)
     print(line)
     try:
-        hl = hint(read(url))
-        if hl: print(hl)
+        h = read(url)
+        for x in (singing(h), hint(h)):
+            if x: print(x)
     except Exception: pass
     if state == 'trying': print(f'  the first load fetches 1 GB and can take a while; the server keeps at it by itself. {LOOK}')
     elif state == 'failed': print(f'  {AGAIN}')

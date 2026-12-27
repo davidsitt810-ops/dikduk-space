@@ -210,7 +210,7 @@ $('#rec').onclick=async()=>{if(MR&&MR.state==='recording'){MR.stop();return;}
   mr.onstop=()=>{BUSY=false;st.getTracks().forEach(t=>t.stop());clearInterval(tk);$('#hear').disabled=false;if(MR===mr)$('#rec').textContent='● Record';if(MR!==mr||T!==forT)return;
    SECS=(Date.now()-t0)/1000;setTake(new Blob(ch,{type:mr.mimeType||'audio/mp4'}),SECS*1000<max?'':SECS*1000>max+(long?65000:1500)?null:long?' (it stopped by itself: 15 minutes is the longest)':' (it stopped by itself: 40 seconds is the longest)');};
   const long=T.do==='perek',max=long?15*60*1000:39500;   /* the server hears 40 s of a line; a whole perek (89: 384 words) takes a slow reader over 8 minutes */
-  hush();mr.start(250);$('#hear').disabled=true;$('#after').hidden=true;$('#rec').textContent='■ Stop · 0.0 s';$('#note').textContent='Recording… tap Stop when you are done.';if(long)$('#text').scrollIntoView({behavior:'smooth',block:'start'});
+  hush();if(/^The microphone/.test($('#err').textContent))$('#err').textContent='';mr.start(250);$('#hear').disabled=true;$('#after').hidden=true;$('#rec').textContent='■ Stop · 0.0 s';$('#note').textContent='Recording… tap Stop when you are done.';if(long)$('#text').scrollIntoView({behavior:'smooth',block:'start'});
   tk=setInterval(()=>{if(T!==forT){clearInterval(tk);if(mr.state==='recording')mr.stop();return;}if(mr.state!=='recording'){clearInterval(tk);return;}
    relabel($('#rec'),'■ Stop · '+((Date.now()-t0)/1000).toFixed(1)+' s');if(Date.now()-t0>max)mr.stop();},200);}
  catch(e){BUSY=false;$('#err').textContent='The microphone could not be used: '+e.message;}};

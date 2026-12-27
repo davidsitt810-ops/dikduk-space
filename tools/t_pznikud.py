@@ -50,6 +50,11 @@ need(got.count(QK) == 2 and 'יְהֹוָה.' in got and len(got.split()) == len
 pv = NK.parse_verse(NK.clean_verse(got)); need(len(pv) == 7 and pv[3][1].endswith('אדני'), 'nikud.py parses it into the line\'s 7 words, the Name read Adonai', [p[1] for p in pv])
 need(PZ.mend('') == '' and PZ.mend(None) == '', 'an empty line is an empty line')
 
+print('(v6.8) the same line as somebody sings it who says "Hashem" (hashem):')
+q, at = PZ.hashem(got); pq = NK.parse_verse(NK.clean_verse(q)); need(at == [3] and len(pq) == 7 and pq[3][1] == 'השמ' and [p[1] for i, p in enumerate(pq) if i != 3] == [p[1] for i, p in enumerate(pv) if i != 3], 'the Name alone changes, and the line keeps its words', q)
+q, at = PZ.hashem(PZ.mend('לַייָ הַמְּלוּכָה וּמֵייָ חַסְדִּי')); need(at == [0, 2] and [p[1] for p in NK.parse_verse(NK.clean_verse(q))][0] == 'להשמ' and [p[1] for p in NK.parse_verse(NK.clean_verse(q))][2] == 'ומהשמ', 'after a prefix, and twice in a line', q)
+need(PZ.hashem(PZ.mend('חַיֵּי עוֹלָם')) == (None, []) and PZ.hashem('') == (None, []) and PZ.hashem(None) == (None, []), 'a line without the Name has no second way')
+
 print('the file')
 doc = {'v': 1, 's': {'7': ['כָּל הָעוֹלָם', '', 'יְיָ מֶלֶךְ'], '34.9': ['שִׁיר חָדָשׁ']}}; raw = json.dumps(doc, ensure_ascii=False).encode('utf-8')
 for name, data in (('plain JSON', raw), ('gzip', gzip.compress(raw)), ('a str', raw.decode('utf-8')), ('a dict', doc)):

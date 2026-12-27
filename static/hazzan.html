@@ -68,7 +68,7 @@ function card(q){try{const rp=q.reply||{};
   <div class="k">What the machine told them</div><p class="q">${esc(q.say||'')}</p>${(Array.isArray(q.notes)&&q.notes.length)?`<ul class="notes">${q.notes.map(n=>`<li>${esc(n)}</li>`).join('')}</ul>`:''}
   <audio controls preload="none" src="${esc(API+'/review/'+encodeURIComponent(q.id)+'/audio?key='+encodeURIComponent(KEY))}"></audio>
   ${q.state==='answered'?`<div class="k">Your answer</div><p class="ans" dir="auto">${esc(rp.text)}</p><div class="small"><bdi>${esc(rp.by||'')}</bdi> · ${esc(when(rp.t))}</div>`
-   :`<div class="k">Your answer</div><textarea rows="3" dir="auto" placeholder="What was right, what to fix, how to say it"></textarea>
+   :`<div class="k">Your answer</div><textarea rows="3" maxlength="4000" dir="auto" placeholder="What was right, what to fix, how to say it"></textarea>
      <div class="row"><input type="text" class="by" dir="auto" placeholder="Your name (shown to them)" style="flex:1"><button class="btn gold send" type="button">Send answer</button></div>`}<p class="err msg"></p>
  </div>`;}
  catch(e){return `<div class="card" data-id="${esc(q&&q.id)}"><div class="row" style="justify-content:space-between"><p class="small" style="margin:0">One question could not be shown (${esc(e.message)}).</p>${rm(q)}</div><p class="err msg"></p></div>`;}}
@@ -92,7 +92,7 @@ async function load(c){if(!c)$('#err').textContent='';
   if(g!==x.classList.contains('gone')){x.classList.toggle('gone',g);x.querySelector('.msg').textContent=g?'This question has been removed.':'';}});
  for(const q of items){const x=q&&q.state==='answered'&&at[q.id],t=x&&x.querySelector('textarea');if(!t||x.querySelector('.send').disabled)continue;   /* .disabled: his own, still being sent */
   const rp=q.reply||{},own=t.value.trim();if(x.sent&&own===rp.text){done(x,own,rp.by);continue;}   /* his own, sent from this card: it had arrived, only the server's word for it was lost */
-  const say='Answered meanwhile'+(rp.by?' by '+rp.by:'')+'. Yours would take its place.';x.classList.add('other');if(own)x.querySelector('.msg').textContent=say;else t.placeholder=say;}
+  const say='Answered meanwhile'+(rp.by?' by '+rp.by:'')+'. Yours would take its place.';x.over=rp.text;x.classList.add('other');if(t.value)x.querySelector('.msg').textContent=say;else t.placeholder=say;}
  offer(c);}
 /* the new questions are offered in the card just answered. If that card has been removed: after the next Send (put on top at once, they would push away the box that he is writing in) */
 function offer(c){const b=c.querySelector('.lnk'),n=NEW.length,t=`Show ${n} new question${n>1?'s':''}`,on=document.contains(c);wait();if(n&&b&&on){if(b.textContent!==t)b.textContent=t;return;}
@@ -110,7 +110,8 @@ document.addEventListener('keydown',e=>{if(e.key===' '&&e.target.readOnly)e.prev
 function wire(root){const by=ls('dk.hazzan.name')||'';root.querySelectorAll('.by').forEach(i=>{i.value=by;});
  root.querySelectorAll('.send').forEach(b=>b.onclick=async()=>{const c=b.closest('.card'),id=c.dataset.id,m=c.querySelector('.msg'),text=c.querySelector('textarea').value.trim(),who=c.querySelector('.by').value.trim();
   if(!text){m.textContent='Write an answer first.';return;}ls('dk.hazzan.name',who);m.textContent='';c.sent=true;lock(c,b,true);
-  try{const r=await fetch(API+'/review/'+encodeURIComponent(id)+'/reply?key='+encodeURIComponent(KEY),{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({text,by:who})});const j=await r.json();if(!r.ok||j.err)throw new Error(j.err||r.status);
+  try{const r=await fetch(API+'/review/'+encodeURIComponent(id)+'/reply?key='+encodeURIComponent(KEY),{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({text,by:who,over:c.over||''})});const j=await r.json();   /* over: the answer of another hazzan that he has been told of. A server from v7.2 on puts his in its place only then */
+   if(j.answered)c.over=j.answered;if(!r.ok||j.err)throw new Error(j.err||r.status);
    done(c,text,who);document.querySelectorAll('#list .by').forEach(i=>{if(!i.value)i.value=who;});offer(c);load(c);}
   catch(e){m.textContent='Not sent: '+plainNet(e);lock(c,b,false);}});
  root.querySelectorAll('.rm').forEach(b=>b.onclick=async()=>{const c=b.closest('.card'),id=c.dataset.id,l=c.querySelector('.line');

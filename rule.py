@@ -128,7 +128,12 @@ def marks_of(TW, F, gap, clean, rival=None):
     # half-well); with this, none, and of Rabbi Alouf's 156 truly swapped words 153 are still told (the test alone: 155).
     # The tick the rule of v6.0 gives a word does not count here: the swap test always overrode that one.
     srv_sure = lambda t: (t.get('said') or 0) >= RULE['said']
-    pair_ok = lambda j, na, nb: not rated or ((clean or min(na, nb) >= 2) and not (srv_sure(TW[j]) and srv_sure(TW[j + 1])))
+    # (v6.8) ... and in a line that the sung ear heard ('lheard'), not when the server is sure of ONE of the two: beside a word that was left out
+    # its neighbour seems to gain by changing places with it. On the sung takes of the older sets the test spoke six times, each time next to a
+    # word that had been cut out, and turned the word that WAS sung red with it (§64)
+    sung = any(t.get('lheard') for t in TW)
+    both = lambda j: (srv_sure(TW[j]) or srv_sure(TW[j + 1])) if sung else (srv_sure(TW[j]) and srv_sure(TW[j + 1]))
+    pair_ok = lambda j, na, nb: not rated or ((clean or min(na, nb) >= 2) and not both(j))
     if clean and TW:
         ds = [t['drop'] if t.get('drop') is not None else -1e9 for t in TW]; top = int(np.argmax(ds)); second = max([d for i, d in enumerate(ds) if i != top], default=-1e9)
         dropped = (TW[top].get('n') or 0) >= 2 and ds[top] >= RULE['drop'] and ds[top] - second >= RULE['margin']
@@ -171,6 +176,8 @@ def marks_of(TW, F, gap, clean, rival=None):
         # pizmon archive's 30 right takes under this bar 8 have half their words ticked or more; of its 51 takes of
         # ANOTHER line under the bar, 1 (the tick's number is given only where the rest of the line was heard: words.rate)
         heard_half = rated and 2 * sum(x == 'ok' for x in marks) >= sum(1 for x in marks if x)
+        # (v6.8) ... or the ear that was taught on singing heard the LINE (words.rate_words sets 'lheard' on its words): what this head cannot make out it can
+        heard_half = heard_half or any(t.get('lheard') for t in TW)
         if m is not None and m < RULE['hear'] and not heard_half: cant_hear = True; marks = ['unsure' if x == 'off' else x for x in marks]; why = [None if w in ('dropped', 'swapped') else w for w in why]
     return marks, why, line_wrong, cant_hear
 

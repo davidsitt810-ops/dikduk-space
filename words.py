@@ -69,12 +69,16 @@ def _wh(WH, k, i):
     v = (WH or {}).get(k)
     return v[i] if isinstance(v, list) and i < len(v) else None
 
-def take_facts(TW, F=None, VN=None, LK=None, gain=None, WH=None):
+def _se(SE, k, i, n):
+    v = (SE or {}).get(k); return v[i] if isinstance(v, list) and len(v) == n else None
+
+def take_facts(TW, F=None, VN=None, LK=None, gain=None, WH=None, SE=None):
     """TW: the take's words as analyse() gives them (n, skel, hskel, vskel, kept, drop, drop_ph, t0, t1 — or dur);
        F: the hazzan's fit per word, or None; VN: the answer's vowel notes against the nikud ({word: [note]}; None where
        the line has no nikud); LK (v6.3): the word against the hazzan's own sound (like.against: like, c, st), or None;
        gain: the rival-line test's number for the take (take.rival.gain), or None; WH (v6.4): Whisper's facts for the
-       take (wh.facts: g, gh, lp per word and like = its frames against the hazzan's), or None
+       take (wh.facts: g, gh, lp per word and like = its frames against the hazzan's), or None; SE (v6.8): the sung ear's
+       (sungear.facts: lr, need per word of the take; lrh, needh: of the hazzan's own line), or None
        -> the facts of each word: its own, and the take's without it"""
     # the vowels count where the line has nikud. Against a hazzan alone they are not used: on read Tehillim his notes
     # fall like the nikud's (a note on 2.3 said words in 100, on 72 replaced ones), but on a SUNG line, two voices and
@@ -89,6 +93,7 @@ def take_facts(TW, F=None, VN=None, LK=None, gain=None, WH=None):
     lk = [_lk(LK, i) for i in range(n)]
     if WH and (WH.get('size') or WH_SIZE) != WH_SIZE: WH = None   # (a server run with another Whisper: its numbers are on another scale)
     wg = [_wh(WH, 'g', i) for i in range(n)]; wl = [_lk((WH or {}).get('like'), i) for i in range(n)]
+    sl = [_se(SE, 'lr', i, n) for i in range(n)]; sn = [_se(SE, 'need', i, n) for i in range(n)]; sw = [_se(SE, 'wrote', i, n) for i in range(n)]
     out = []
     for i, t in enumerate(TW):
         oth = [j for j in range(n) if j != i and (TW[j].get('n') or 0) >= 2] or [j for j in range(n) if j != i]
@@ -108,6 +113,7 @@ def take_facts(TW, F=None, VN=None, LK=None, gain=None, WH=None):
                     'lk': lk[i], 'lkc': _lk(LK, i, 'c'), 'lkst': _lk(LK, i, 'st'), 'm_lk': med([lk[j] for j in oth]), 'gain': gain,
                     'wg': wg[i], 'm_wg': med([wg[j] for j in oth]), 'wgh': _wh(WH, 'gh', i), 'wlp': _wh(WH, 'lp', i),
                     'wl': wl[i], 'm_wl': med([wl[j] for j in oth]), 'wlc': _lk((WH or {}).get('like'), i, 'c'), 'wlst': _lk((WH or {}).get('like'), i, 'st'),
+                    'sl': sl[i], 'm_sl': med([sl[j] for j in oth]), 'sn': sn[i], 'm_sn': med([sn[j] for j in oth]), 'slh': _se(SE, 'lrh', i, n), 'snh': _se(SE, 'needh', i, n), 'sw': sw[i], 'm_sw': med([sw[j] for j in oth]),
                     'nw': n, 'first': i == 0, 'last': i == n - 1})
     return out
 
@@ -156,6 +162,12 @@ FEATS = {
     'wg': lambda x: clip(nz(x.get('wg')), -8, 8) / 4, 'm_wg': lambda x: clip(nz(x.get('m_wg')), -8, 8) / 4, 'wgh': lambda x: clip(nz(x.get('wgh')), -8, 8) / 4,
     'wlp': lambda x: clip(nz(x.get('wlp')), -12, 0) / 4,
     'wl': lambda x: nz(x.get('wl')), 'm_wl': lambda x: nz(x.get('m_wl'), .4), 'wlc': lambda x: nz(x.get('wlc')), 'wlst': lambda x: min(2.0, nz(x.get('wlst'), 1.0)),
+    # (v6.8) the sung ear's facts (sungear.py), nats a unit of the word: how much better anything else explains the word's place
+    # (0: nothing does), what the line loses without the word; the same for the take's other words, and in the hazzan's own line
+    'sl': lambda x: clip(nz(x.get('sl')), -8, 0) / 4, 'm_sl': lambda x: clip(nz(x.get('m_sl')), -8, 0) / 4, 'slh': lambda x: clip(nz(x.get('slh')), -8, 0) / 4,
+    'sn': lambda x: clip(nz(x.get('sn')), -8, 4) / 4, 'm_sn': lambda x: clip(nz(x.get('m_sn')), -8, 4) / 4, 'snh': lambda x: clip(nz(x.get('snh')), -8, 4) / 4,
+    'sw': lambda x: nz(x.get('sw')), 'm_sw': lambda x: nz(x.get('m_sw')),   # ... and the share of the word's letters that it wrote there itself
+    'sl2': lambda x: max(0.0, -clip(nz(x.get('sl')), -8, 0) - 2) / 4,   # (what is under -2: the far end has a slope of its own)
     'sure': lambda x: max(min(nz(x['skel']), clip(-nz(x['drop_ph']) / (3.0 * (x['n'] + 1)), 0.0, 1.0)), min(nz(x['hskel']), clip(-nz(x['drop']) / (6.0 * (x['n'] + 1)), 0.0, 1.0))),
 }
 # the two logistics and the two guards, as tools/bench/wordfit.py fitted them (None: the server rates no word, and the
@@ -171,7 +183,15 @@ MODEL = {'said': {'names': ['bias', 'best', 'm_best', 'skel', 'hskel', 'vskel', 
               'w': [-1.9218, -2.1162, 1.2821, 0.0776, 1.6921, -0.1971, -0.6561, 0.4683, 0.5843, -1.4979, -0.2689, 2.5623, -2.4949, 2.9981, -0.903, 4.0173, 0.7452, -1.393, -0.2273, 4.052, -1.7057, 3.0715, 0.1333]},
          'sungn': {'names': ['bias', 'best', 'm_best', 'vskel', 'ph', 'hd', 'drop', 'drop_ph', 'n', 'xtra', 'gain', 'wg', 'm_wg', 'wlp'],
               'w': [2.0697, -1.8926, -3.581, 1.4371, 1.6544, -0.0477, -0.9018, 0.1121, 0.9328, -1.2952, -0.5252, 3.568, 1.1712, 0.859]},
-         'hear': 0.4, 'line': 0.6, 'rival': -0.05, 'floor': 0.4, 'lkgone': 0.4, 'lkhole': [0.4, 0.15], 'whmin': 1.0, 'ghmin': 0.5}
+         'sungs': {'names': ['bias', 'best', 'vskel', 'fit', 'ph', 'hd', 'drop', 'drop_ph', 'n', 'xtra', 'gain', 'lk', 'm_lk', 'lkc', 'lkst', 'wg', 'm_wg', 'wgh', 'wlp', 'wl', 'm_wl', 'wlc', 'wlst', 'sl', 'm_sl', 'sn', 'm_sn', 'sl2', 'sw', 'm_sw'],
+              'w': [1.5873, -0.4473, -0.4443, 0.862, 1.6068, 0.3817, -0.301, 0.9667, 1.1399, -0.5868, 0.52, 3.1901, -1.3436, 2.0767, -0.1504, 3.3255, -0.8263, -1.6138, 0.1254, 3.0057, -0.3344, 1.0206, 0.1746, 3.7363, 0.0377, 1.468, 1.8226, 0.7227, 1.4614, -0.6499]},
+         'sgone': {'names': ['bias', 'best', 'vskel', 'fit', 'ph', 'hd', 'drop', 'drop_ph', 'n', 'xtra', 'gain', 'lk', 'm_lk', 'lkc', 'lkst', 'wg', 'm_wg', 'wgh', 'wlp', 'wl', 'm_wl', 'wlc', 'wlst', 'sl', 'm_sl', 'sn', 'm_sn', 'sl2', 'sw', 'm_sw'],
+              'w': [2.7564, -0.133, 0.0347, 0.2035, 1.6726, 0.2401, -0.1643, 1.0944, 0.4212, -0.4059, 0.1436, 2.5242, -1.1656, 2.051, 0.1059, 2.3995, -0.7698, -1.3917, 0.5612, 3.1586, -0.1761, 1.1333, 0.0856, 3.061, 0.1869, 1.0528, 1.3777, 0.5765, 0.9522, 0.0557]},
+         'sungsn': {'names': ['bias', 'best', 'm_best', 'vskel', 'ph', 'hd', 'drop', 'drop_ph', 'n', 'xtra', 'gain', 'wg', 'm_wg', 'wlp', 'sl', 'm_sl', 'sn', 'm_sn', 'sl2', 'sw', 'm_sw'],
+              'w': [4.9232, 0.0641, -2.5708, -0.6295, 1.9078, 0.2937, -0.3291, 0.7383, 1.2251, -0.7952, 0.0032, 2.766, 0.0137, 0.981, 3.9791, 0.0263, 1.657, 1.6611, 0.8753, 1.5045, -0.2705]},
+         'sgonen': {'names': ['bias', 'best', 'm_best', 'vskel', 'ph', 'hd', 'drop', 'drop_ph', 'n', 'xtra', 'gain', 'wg', 'm_wg', 'wlp', 'sl', 'm_sl', 'sn', 'm_sn', 'sl2', 'sw', 'm_sw'],
+              'w': [6.6005, 0.076, -1.9109, 0.2048, 2.3917, 0.3636, -0.184, 1.1336, 1.243, -0.8193, -0.4738, 2.174, -0.0426, 1.0936, 3.5659, 0.3542, 0.8636, 1.2306, 1.0051, 1.0238, -0.0201]},
+         'hear': 0.4, 'line': 0.6, 'rival': -0.05, 'floor': 0.4, 'lkgone': 0.4, 'lkhole': [0.4, 0.15], 'whmin': 1.0, 'ghmin': 0.5, 'sline': -1.5, 'swrote': 0.5}
 # <<< MODEL
 
 def logit(x, m):
@@ -223,6 +243,16 @@ def rate(x, model=None, fits=False):
     # the 18 cut words v6.2 called missing on the sung exam, 17 are under .35 of likeness; of the 9 said words, 3 are
     # at .45 or more
     if gone and m.get('lkgone') is not None and x.get('lk') is not None and x.get('vslots') is None and x['lk'] >= m['lkgone']: gone = 0.0
+    # (v6.8) a SUNG line that the sung ear heard (sungear.py): the tick and "missing" each have a logistic of their own over everything above and
+    # that ear's two facts, fitted on sung lines (§64) — with the hazzan ('sungs', 'sgone'), and without one ('sungsn', 'sgonen')
+    if x.get('sl') is not None and x.get('vslots') is None and x['best'] is not None and x.get('wg') is not None:
+        z = '' if (x.get('lk') is not None and x.get('wl') is not None) else 'n' if x.get('lk') is None else None
+        if z is not None and m.get('sungs' + z): said = max(said, logit(x, m['sungs' + z])) if m.get('keep') else logit(x, m['sungs' + z])
+        # "missing" is said only in a line that this ear hears: the middle of the take's other words at 'sline' or more
+        if z is not None and m.get('sgone' + z): gone = (1.0 - logit(x, m['sgone' + z])) if (x['n'] >= 2 and x.get('m_sl') is not None and x['m_sl'] >= m.get('sline', -1.5)) else 0.0
+        # ... and never of a word half of whose letters this ear itself wrote where the word should be (sungear.wrote): something of it is there (cut off, or
+        # sung another way), and that is "couldn't hear". On the older sets it costs 3 of the 147 cut words told and 5 of the 104 replaced ones (§64)
+        if gone and x.get('sw') is not None and m.get('swrote') is not None and x['sw'] >= m['swrote']: gone = 0.0
     return said, gone
 
 def line_fits(take, model=None):
@@ -255,9 +285,11 @@ def no_hazzan(out, doubt=None):
        the bench reads kept answers through it: replay.no_hazzan)"""
     for k in HAZZAN_KEYS: out.pop(k, None)
     if out.get('wh'): out['wh'] = {k: v for k, v in out['wh'].items() if k in ('size', 'g', 'lp')}
+    if out.get('se'): out['se'] = {k: v for k, v in out['se'].items() if not k.endswith('h')}
     if doubt: out['ref_doubt'] = doubt
     return out
 
+NAME_SAID = 0.9
 def rate_words(out, model=None):
     """the server's last step on a take's words (app.run_check; the bench replays answers through the same lines):
        'said' and 'gone' on every word that has letters to hear"""
@@ -265,8 +297,36 @@ def rate_words(out, model=None):
     if m is None or not TW: return out
     fits = line_fits(out['take'], m); rv = out['take'].get('rival')
     gain = rv.get('gain') if isinstance(rv, dict) else rv
-    for t, x in zip(TW, take_facts(TW, out.get('fit') or None, out.get('vowels_nikud'), out.get('like') or None, gain, out.get('wh') or None)):
+    for t, x in zip(TW, take_facts(TW, out.get('fit') or None, out.get('vowels_nikud'), out.get('like') or None, gain, out.get('wh') or None, out.get('se') or None)):
         if (t.get('n') or 0) >= 1 and t.get('skel') is not None:
             sd, gn = rate(x, m, fits); t['said'] = round(sd, 4); t['gone'] = round(gn, 4)
+    # (v6.8) the Name, sung "Hashem" by somebody who is only practicing (app.sung_facts found that this way the line fits the sound better): the
+    # other ears were asked for "Adonai", so the sung ear alone speaks for it, and where the word stands well in its place it was said
+    sl = (out.get('se') or {}).get('lr') or []
+    for i in (out.get('se') or {}).get('name') or []:
+        if i < len(TW) and i < len(sl) and sl[i] is not None and TW[i].get('said') is not None:
+            if sl[i] >= m.get('sline', -1.5): TW[i]['said'] = max(TW[i]['said'], NAME_SAID)
+            TW[i]['gone'] = 0.0
+    # (v6.8) does the sung ear hear this LINE in the take (the middle of its words' lr)? Then the page does not call the take one it could not hear
+    for t in TW: t.pop('lheard', None)
+    lr = [v for v, t in zip((out.get('se') or {}).get('lr') or [], TW) if v is not None and (t.get('n') or 0) >= 2]
+    if m.get('sungs') and len(lr) >= 2 and med(lr) >= m.get('sline', -1.5):
+        for t in TW: t['lheard'] = 1
+    edge_guard(out)
     out['words_said'] = True
     return out
+
+HEARD = 0.5   # 'said' at the page's tick (rule.RULE['said']: tools/t_edges.py holds the two together)
+def edge_guard(out):
+    """(v6.7) the recording begins, or ends, in the middle of the singing (take['edge'], edges.take_edges): the person sang
+       before the microphone was open, or tapped Stop on the last word. The words of that edge which no ear heard, up to
+       the first one that was heard, may simply not be in the recording, and what is not in it is never called missing:
+       their 'gone' is 0, and 'cut' says which edge ('start' | 'end'), for the page's own line about it"""
+    TW = out['take']['words']; hot = (out['take'].get('edge') or {}).get('hot')
+    for t in TW: t.pop('cut', None)
+    for side in ('start', 'end'):
+        if hot not in (side, 'both'): continue
+        for t in (TW if side == 'start' else TW[::-1]):
+            if t.get('said') is None: continue   # (a word with no letters to hear: היא)
+            if t['said'] >= HEARD: break
+            t['cut'] = side; t['gone'] = 0.0

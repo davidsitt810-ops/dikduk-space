@@ -42,6 +42,14 @@ def name_word(w):
     pre = b[:-2]
     return ''.join('וְ' if (c == 'ו' and n < len(pre) - 1) else NAME_PRE[c] for n, c in enumerate(pre)) + ('יְהֹוָה' if pre[-1] == 'מ' else 'יהֹוָה') + tail
 
+HASHEM = 'הַשֵּׁם'
+def hashem(nik):
+    """(v6.8) a mended line as somebody sings it who is only practicing, and says "Hashem" for the Name (after a prefix: לְהַשֵּׁם)
+       -> (that line, which of its words are the Name); (None, []) for a line without it. Never shown: another target for the ear"""
+    W = (nik or '').split(); at = [i for i, w in enumerate(W) if bare(w).endswith('יהוה') and len(bare(w)) <= 6 and all(c in NAME_PRE for c in bare(w)[:-4])]
+    for i in at: W[i] = ''.join(c + ('ֵ' if c == 'מ' else 'ֶ' if c == 'ש' else SH) for c in bare(W[i])[:-4] if c != 'ה') + HASHEM
+    return (' '.join(W), at) if at else (None, [])
+
 # ---------------------------------------------------------------- the kamats katan
 KOL_PRE = {'', 'ו', 'ב', 'ל', 'מ', 'כ', 'ש', 'וב', 'ול', 'ומ', 'וכ', 'וש', 'שב', 'של', 'שמ', 'ושב', 'ושל'}
 STEMS = ('קדש', 'מרדכ', 'חכמ', 'חפש', 'קרבנ', 'עני', 'אזנ', 'ארח', 'יפי', 'ערל', 'מתנ', 'שרש', 'חדש', 'אמנ', 'יחנ')

@@ -28,7 +28,7 @@ h3{font:500 14px/1.3 var(--ui);color:var(--mute);margin:14px 0 6px}
 .sum .txt .he,.he{font-family:var(--he);direction:rtl;unicode-bidi:isolate}
 .link{font:500 14px var(--ui);color:var(--gold);background:none;border:0;padding:4px 2px;cursor:pointer;text-decoration:underline;text-underline-offset:3px}
 .row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
-.hint{font-size:13px;color:var(--mute);margin:8px 0 0}
+.hint{font-size:13px;color:var(--mute);margin:8px 0 0}.cred{font-size:12px;margin:26px 0 8px}.cred a{color:inherit}
 input[type=text],input[type=url],select{font:inherit;color:var(--fg);background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:11px 12px;min-width:0;min-height:46px}
 select{padding-right:28px}
 .seg{display:flex;border:1px solid var(--line);border-radius:999px;padding:3px;margin-bottom:10px}
@@ -52,13 +52,14 @@ select{padding-right:28px}
 .ptitle{margin:0 0 10px;font-size:14px;color:var(--mute)}.ptitle .he{font-size:17px;color:var(--fg)}
 .hero{margin:4px 0 12px;font-family:var(--he);font-size:30px;line-height:1.35;direction:rtl;text-align:right;font-weight:500}
 .hero .th{color:var(--gold)}
+.fw{transition:color .25s}.fw.on{color:var(--gold)}
 .took{font-size:14px;color:var(--mute)}
 .busy{margin:10px 0 0;font-size:14px;color:var(--mute);display:flex;align-items:center;gap:8px}
 .spin{display:inline-block;width:14px;height:14px;border:2px solid var(--line);border-top-color:var(--gold);border-radius:50%;animation:sp .8s linear infinite;flex:none}
 @keyframes sp{to{transform:rotate(360deg)}}
 @media (prefers-reduced-motion: reduce){.spin{animation:none}}
 .prac{color:var(--gold);font-size:14px;white-space:nowrap;text-decoration:none;border-bottom:1px solid currentColor}
-#noisy,#vlost{margin:2px 0 14px}
+#noisy,#edge,#vlost{margin:2px 0 14px}
 .strict{display:flex;align-items:center;gap:8px;font-size:14px;color:var(--mute);margin:-4px 0 12px;cursor:pointer}.strict input{width:18px;height:18px;accent-color:var(--gold);margin:0}
 .say{font-size:17px;line-height:1.4;margin:0 0 12px}.say .he{font-size:20px}.say.ok{color:var(--good)}.say.bad{color:var(--bad)}.say.warn{color:var(--warn)}.say.dim{color:var(--fg)}
 .words{display:flex;flex-wrap:wrap;gap:8px;direction:rtl;justify-content:flex-start}
@@ -96,7 +97,7 @@ textarea{width:100%;min-height:80px;font:12px/1.4 ui-monospace,Menlo,monospace;c
 </style>
 <div class="wrap">
  <header class="top">
-  <div><h1 id="h1">Dikduk check</h1><p class="lede">Pick a line, hear the hazzan, sing it, and see word by word how it went.</p></div>
+  <div><h1 id="h1">Dikduk check</h1><p class="lede">Pick a line, hear the hazzan, sing it, and see word by word how it went.</p><p class="lede" id="wholeP" hidden><a href="/sing" style="color:inherit">Or sing a whole pizmon in one go ›</a></p></div>
   <span class="pill wait" id="srv">Waking the server…</span>
  </header>
  <p class="err" id="err" role="alert"></p><p class="vh" id="live" role="status"></p>
@@ -145,6 +146,7 @@ textarea{width:100%;min-height:80px;font:12px/1.4 ui-monospace,Menlo,monospace;c
    <h2><span class="n">4</span>How it went</h2>
    <p class="say" id="say"></p>
    <p class="hint" id="noisy" hidden></p>
+   <p class="hint" id="edge" hidden></p>
    <p class="hint" id="vlost" hidden></p>
    <label class="strict"><input type="checkbox" id="strict"><span>Strict check: only what is clearly right counts</span></label>
    <label class="strict"><input type="checkbox" id="learn"><span>Learn my voice: my clear takes of lines with nikud (Tehillim, or a line pasted with nikud) teach the checker how I sound. Their sound features are kept on the server</span></label>
@@ -191,6 +193,7 @@ textarea{width:100%;min-height:80px;font:12px/1.4 ui-monospace,Menlo,monospace;c
    <p class="hint" id="drillSay"></p>
   </div>
  </details>
+ <p class="hint cred">Credits. The text of Tehillim: <a href="https://www.sefaria.org/Psalms?vhe=Miqra_according_to_the_Masorah" target="_blank" rel="noopener">Miqra according to the Masorah</a>, through Sefaria (CC BY-SA). The checker learned from the recordings of pizmonim.com, from <a href="https://archive.org/details/Tanakh_Cantillation_Beeri_14Psalms" target="_blank" rel="noopener">Rabbi Dan Be’eri’s Tehillim</a> (<a href="https://creativecommons.org/licenses/by-sa/3.0/" target="_blank" rel="noopener">CC BY-SA 3.0</a>) and from <a href="https://huggingface.co/datasets/google/fleurs" target="_blank" rel="noopener">FLEURS</a> (<a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a>). It was tested with the recordings of <a href="https://www.learntefillah.com/" target="_blank" rel="noopener">LearnTefillah</a> and with <a href="https://archive.org/details/HebBible_AShmuelof" target="_blank" rel="noopener">Abraham Shmuelof’s Hebrew Bible</a> (<a href="https://creativecommons.org/licenses/by-nc-nd/4.0/" target="_blank" rel="noopener">CC BY-NC-ND 4.0</a>).</p>
 </div>
 <script>
 /* ---------- settings ---------- */
@@ -213,7 +216,7 @@ let SRV=null,HT=null;const DOWN='The server did not answer. It may be waking up:
 const LINK=(()=>{const q=new URLSearchParams(location.search),t=q.get('th'),z=q.get('pz');return t?'th'+t.replace(/\D/g,''):'pz'+(z||'').replace(/[^\dA-Za-z.]|\.(?!\d)/g,'');})();
 async function health(quiet){const el=$('#srv');clearTimeout(HT);if(!API){el.className='pill bad';el.textContent='No server address';return;}
  if(quiet!==true){el.className='pill wait';el.textContent='Waking the server…';}   /* quiet: the question every 30 s (below); the server is there, only not all of its words */
- try{const r=await fetch(url('/health'),{cache:'no-store'});const j=await r.json();SRV=j;await loadLyrics();if(!LY)throw new Error('no words yet');el.className='pill ok';el.textContent='Ready';if(SAID===DOWN)err('');kindHint();if(!P&&!WANT&&['pz',LINK].includes(KIND+$('#pid').value.trim()))fromUrl();
+ try{const r=await fetch(url('/health'),{cache:'no-store'});const j=await r.json();SRV=j;await loadLyrics();if(!LY)throw new Error('no words yet');el.className='pill ok';el.textContent='Ready';$('#wholeP').hidden=!(Array.isArray(j.caps)&&j.caps.includes('sing'));if(SAID===DOWN)err('');kindHint();if(!P&&!WANT&&['pz',LINK].includes(KIND+$('#pid').value.trim()))fromUrl();
   if(!P&&LY._fallback&&/[?&]pz=/.test(location.search)){const was=$('#pid').value;HT=setTimeout(()=>{if(!P&&$('#pid').value===was)health(true);},30000);}}   /* a link to a pizmon's line, and the server has only its own Tehillim so far: it asks the site every 30 s, so ask it again then (not once the visitor types something else) */
  catch(e){el.className='pill bad';el.textContent='Server not reachable';if(!P&&SAID!==DOWN)err(DOWN);HT=setTimeout(health,8000);}}   /* !P: with a text open the pill says it; the message pulled the page up, away from Stop */
 /* a link can open the page on a text, and on a line: /try?pz=200&line=3 (pizmon 200, line 3), /try?th=23&line=1
@@ -290,7 +293,7 @@ function openP(pid){WANT=null;P=null;const s=LY&&LY.s[String(pid)];if(!s){err(!L
  const L=recLines(P.id,REC||recs[0]||null);if(noAudio)L.forEach(l=>{l.t0=null;l.t1=null;});
  $('#lines').innerHTML=L.map(l=>`<div class="lnrow"><button class="hear" data-hear="${l.k}" ${l.t0==null?'disabled':''} aria-label="Hear the hazzan sing line ${l.k+1}">▶</button><button class="ln" data-k="${l.k}" lang="he">${esc(l.text)}</button></div>`).join('');
  $('#lines').querySelectorAll('.ln').forEach(b=>b.onclick=()=>pickLine(L[+b.dataset.k]));
- $('#lines').querySelectorAll('[data-hear]').forEach(b=>b.onclick=()=>{const l=L[+b.dataset.hear];playHim(l.t0,l.t1);});
+ $('#lines').querySelectorAll('[data-hear]').forEach(b=>b.onclick=()=>{const l=L[+b.dataset.hear];playHim(fromOf(l),tillOf(l));});
  openStep('s2');$('#s2').scrollIntoView({behavior:'smooth',block:'start'});}
 $('#go').onclick=async()=>{const v=$('#pid').value.trim(),kind=KIND;$('#hits').innerHTML='';if(!v)return;err('');REC=null;const w=WANT=kind+v;
  if(kind==='any'){openAny(v);return;}
@@ -358,9 +361,9 @@ const PREF=new Set();
 /* the hazzan's line is analysed on the server the moment a line is picked (and cached there), so by the time the
    person has recorded, the check only has to listen to the take */
 function prefetchRef(l){if(!REC||l.t0==null)return;const nk=P&&P.s.ln&&P.s.ln[l.k];const k=REC+'|'+l.t0+'|'+l.t1+'|'+l.text+'|'+(nk||'');if(PREF.has(k))return;PREF.add(k);
- const q=new URLSearchParams({f:REC,words:l.text,t0:l.t0,t1:l.t1});if(nk)q.set('nikud',nk);fetch(url('/ref?'+q),{cache:'no-store'}).then(r=>{if(!r.ok)PREF.delete(k);}).catch(()=>PREF.delete(k));}   /* refused (busy): a later pick tries again */
+ const q=new URLSearchParams({f:REC,words:l.text,t0:l.t0,t1:l.t1});if(nk)q.set('nikud',nk);fetch(url('/ref?'+q),{cache:'no-store'}).then(r=>{if(!r.ok){PREF.delete(k);return;}return r.json().then(j=>{if(typeof j.from==='number'&&j.from<l.t0)l.from=j.from;if(typeof j.till==='number'&&j.till<l.t1)l.till=j.till;});}).catch(()=>PREF.delete(k));}   /* refused (busy): a later pick tries again. (v6.7) from, till: where he really begins and ends the line (the site's times are taps, and come after it) */
 const hiTh=(w,cls)=>esc(w).replace(/[עח]/g,c=>`<span class="th${cls?' '+cls(c):''}">${c}</span>`);
-function pickLine(l){LINE=l;TAKE=null;RESULT=null;prefetchRef(l);$('#lines').querySelectorAll('.ln').forEach(b=>b.classList.toggle('on',+b.dataset.k===l.k));
+function pickLine(l){LINE=l;TAKE=null;RESULT=null;prefetchRef(l);askHim(l);$('#lines').querySelectorAll('.ln').forEach(b=>b.classList.toggle('on',+b.dataset.k===l.k));
  foldStep('s2','Line '+(l.k+1)+' · '+he(l.text));
  $('#lineWords').innerHTML=hiTh(l.text);$('#hearLine').disabled=l.t0==null;$('#takeRow').hidden=true;if(canRec)$('#recBtn').hidden=false;
  const extra=P&&P.any&&heWords(l.text).length>heWords(l.words).length?' The words in brackets are not part of the check: leave them out.':'';   /* read aloud, they came out as a mistake in the word before */
@@ -377,7 +380,16 @@ function part(a,t0,t1,then){const k=PK,end=()=>{if(k!==PK)return;if(a===HIM&&a.e
  a.ontimeupdate=()=>{const x=a.currentTime;if(!again&&x>.1&&x<t0-.3){again=true;a.currentTime=t0;}else if(t1!=null&&x>=t1-.02)end();};a.onended=a.onerror=end;a.play().catch(end);}
 function him(){const src=himSrc(REC);if(!HIM||HIM.error||HIM.dataset.src!==src){if(HIM&&HIM.error)err('');HIM=new Audio(src);HIM.dataset.src=src;HIM.preload='auto';}return HIM;}   /* .error: one that failed to load never plays again, so a new one */
 function playHim(t0,t1){if(!REC||t0==null)return;hush();part(him(),Math.max(0,t0),t1);}
-$('#hearLine').onclick=()=>LINE&&playHim(LINE.t0,LINE.t1);
+/* (v7.0) the line's words light up as he sings them: askHim gets their times when the line is picked, from the ear that found the line in his recording (server: /him, eartimes.py), lightHim follows his recording while it plays */
+let HTK=0;
+const fromOf=l=>l.from==null?l.t0:l.from,tillOf=l=>l.till==null?l.t1:l.till;   /* (v6.7) his line from where he begins it to where he ends it, once the server has listened (prefetchRef) */
+function askHim(l){if(!REC||l.t0==null||l.him!==undefined||!(SRV&&Array.isArray(SRV.caps)&&SRV.caps.includes('him')))return;l.him=null;
+ fetch(url('/him?'+new URLSearchParams({f:REC,t0:l.t0,words:l.text}))).then(r=>r.ok?r.json():null).then(j=>{if(j&&Array.isArray(j.him))l.him=j.him;}).catch(()=>{delete l.him;});}
+function lightHim(){cancelAnimationFrame(HTK);const l=LINE,w=String(l.text).trim().split(/\s+/);let was=-1;
+ const tick=()=>{if(LINE!==l)return;if(!HIM||HIM.paused){if(was)$('#lineWords').innerHTML=hiTh(l.text);return;}
+  if(l.him&&l.him.length===w.length){const t=HIM.currentTime-l.t0+.05;let n=0;l.him.forEach((s,i)=>{if(s!=null&&s<=t)n=i+1;});if(n!==was){was=n;$('#lineWords').innerHTML=w.map((x,i)=>`<span class="fw${i<n?' on':''}">${hiTh(x)}</span>`).join(' ');}}
+  HTK=requestAnimationFrame(tick);};tick();}
+$('#hearLine').onclick=()=>{if(!LINE)return;playHim(fromOf(LINE),tillOf(LINE));lightHim();};
 /* ---------- the take: record on the phone, or upload a file ---------- */
 /* one recorder at a time, as in the booth: BUSY from the tap until its stop is handled (two taps while the mic opened made two
    recorders on one chunk list: Stop stopped one, the mic stayed on and every later take was undecodable); chunks and stream per take */
@@ -387,15 +399,20 @@ const canRec=!!(navigator.mediaDevices&&navigator.mediaDevices.getUserMedia&&win
 const NOMIC='This browser cannot record. Open this page in Safari or Chrome, or record with Voice Memos and upload the file here.';
 let NOTE=canRec?'':NOMIC;   /* what stands under Record for the line that is picked: it comes back with Record, after a take (why the hazzan's button is off was gone by then) */
 if(!canRec)$('#recBtn').hidden=true;
-$('#recBtn').onclick=async()=>{if(MR&&MR.state==='recording'){MR.stop();return;}if(BUSY)return;BUSY=true;hush();const k=++RK;let st=null;   /* hush: with no echo cancelling the open mic hears the hazzan, and his words count as the singer's */
+/* (v6.7) a first word sung before the microphone was open, or a last one under the tap on Stop, is not in the recording: the button says when to sing
+   (the recorder's own start event), and Stop keeps listening TAIL ms more */
+const TAIL=350,stopAfter=m=>{if(m.ending||!m.on)return;m.ending=true;setTimeout(()=>{if(m.state==='recording')m.stop();},TAIL);};   /* on: "Sing now" is there, and Stop on the button; a second tap on Record, still "Wait…", ended the recording before it began */
+$('#recBtn').onclick=async()=>{if(MR&&MR.state==='recording'){stopAfter(MR);return;}if(BUSY)return;BUSY=true;hush();const k=++RK;let st=null;   /* hush: with no echo cancelling the open mic hears the hazzan, and his words count as the singer's */
+ $('#recBtn').textContent='Wait…';$('#recNote').textContent='Opening the microphone…';
  try{st=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:false,noiseSuppression:false,autoGainControl:false}});
-  if(k!==RK){st.getTracks().forEach(t=>t.stop());BUSY=false;return;}
+  if(k!==RK){st.getTracks().forEach(t=>t.stop());BUSY=false;$('#recBtn').textContent='● Record';return;}
   const mt=['audio/mp4','audio/webm;codecs=opus','audio/webm',''].find(t=>!t||MediaRecorder.isTypeSupported(t));
   const mr=new MediaRecorder(st,mt?{mimeType:mt}:undefined),ch=[];MR=mr;mr.ondataavailable=e=>{if(e.data.size)ch.push(e.data);};
-  mr.onstop=()=>{BUSY=false;st.getTracks().forEach(t=>t.stop());clearInterval(TK);$('#recBtn').textContent='● Record';$('#hearLine').disabled=!LINE||LINE.t0==null;if(k===RK)setTake(new Blob(ch,{type:mr.mimeType||'audio/mp4'}),'rec',(Date.now()-T0)/1000);};
-  hush();mr.start(250);T0=Date.now();$('#hearLine').disabled=true;$('#takeRow').hidden=true;$('#recBtn').textContent='■ Stop · 0.0 s';$('#recNote').textContent='Recording… tap Stop when you are done.';
-  TK=setInterval(()=>{relabel($('#recBtn'),'■ Stop · '+((Date.now()-T0)/1000).toFixed(1)+' s');if(Date.now()-T0>39500&&mr.state==='recording')mr.stop();},200);}
- catch(e){BUSY=false;if(st)st.getTracks().forEach(t=>t.stop());err(e.name==='NotAllowedError'?'The microphone is blocked for this page. Allow it in the browser’s settings, or record with Voice Memos and upload the file here.':'The microphone could not be used: '+e.message);}};
+  mr.onstop=()=>{BUSY=false;st.getTracks().forEach(t=>t.stop());clearInterval(TK);$('#recBtn').textContent='● Record';$('#hearLine').disabled=!LINE||LINE.t0==null;if(k===RK)setTake(new Blob(ch,{type:mr.mimeType||'audio/mp4'}),'rec',(Date.now()-s0)/1000);};
+  hush();const s0=T0=Date.now(),go=()=>{if(mr.on||mr.state!=='recording')return;mr.on=true;T0=Date.now();$('#recBtn').textContent='■ Stop · 0.0 s';$('#recNote').textContent='Sing now. Tap Stop when you are done.';
+   TK=setInterval(()=>{if(!mr.ending)relabel($('#recBtn'),'■ Stop · '+((Date.now()-T0)/1000).toFixed(1)+' s');if(Date.now()-s0>39500&&mr.state==='recording')mr.stop();},200);};   /* s0: the length of the recording itself; the singer's seconds count from "Sing now" */
+  mr.onstart=()=>setTimeout(go,120);$('#hearLine').disabled=true;$('#takeRow').hidden=true;if(/^The microphone/.test(SAID))err('');mr.start(250);setTimeout(go,600);}   /* (600 ms: a browser that sends no start event) */
+ catch(e){BUSY=false;if(st)st.getTracks().forEach(t=>t.stop());$('#recBtn').textContent='● Record';if(!TAKE)$('#recNote').textContent=NOTE;err(e.name==='NotAllowedError'?'The microphone is blocked for this page. Allow it in the browser’s settings, or record with Voice Memos and upload the file here.':'The microphone could not be used: '+e.message);}};
 $('#file').onchange=e=>{const f=e.target.files[0];if(f){stopRec();setTake(f,f.name,null);}e.target.value='';};
 function resetTake(){TAKE=null;$('#takeRow').hidden=true;$('#recNote').textContent=NOTE;if(canRec)$('#recBtn').hidden=false;}
 $('#again').onclick=()=>{resetTake();if(canRec)$('#recBtn').click();};
@@ -441,7 +458,7 @@ $('#check').onclick=async()=>{if(!TAKE||!LINE)return;const take=TAKE,mine=()=>TA
   if(j.job)j=await waitJob(j.job,mine);   /* an older server answers with the result itself */
   if(!mine())return;   /* not this take any more (Change, another line or file, Record again): its answer is not shown */
   if(!j.take.words.some(t=>t.n)&&(j.take.dur||0)*50<=j.words.join('').length)throw new Error('too short');   /* a slip of a recording, shorter than the line has letters (the server steps 20 ms at a time): no word was judged, and it was praised. A typed line can be all words without a letter it counts (יה הוא): that take is long enough, and is shown */
-  RESULT=j;render(j);meShow(j.student||null);}
+  RESULT=j;render(j);meShow(j.student||null,j.student_say);}
  catch(e){if(!mine())return;err('The check did not go through: '+plainErr(e));}
  $('#busy').hidden=true;$('#check').disabled=false;};
 /* the rule for a word, from the server's signals: skel = the word's own consonants found in the take, fit = the
@@ -482,13 +499,14 @@ function headMedian(TW){let hs=TW.filter(t=>(t.n||0)>=2&&t.hskel!=null).map(t=>t
 function vcleanOf(TW,gap,nik){if(CLEAN)return true;if(!nik)return false;const m=headMedian(TW);return m!=null&&m>=RULE.vhead&&gap!=null&&gap<=RULE.vgap;}
 /* v6.0: each vowel note of a line with nikud comes with its own trust (d.p, 0..1, from the server: how well the heads heard the note's word, how much of the slot the vowel holds, whether the phone ear — another network — wrote the same vowel there) and shows at RULE.vp or more (RULE.vpu, a higher bar, on a take under the gate) — so a word heard well is checked also in a take that is not clear overall. No d.p (a server before v6.0) or no nikud: the take's gate, as before. Server: rule.note_shown */
 function noteShown(d,vclean,nik){return (d.p==null||!nik)?!!vclean:d.p>=(vclean?RULE.vp:RULE.vpu);}
-function ratedMark(y,old){const sd=y.said,gn=y.gone,n=y.n||0;if(sd==null||!old)return old;if(sd>=RULE.said)return 'ok';if(gn!=null&&gn>=RULE.gone&&n>=2)return 'off';   /* a word of one consonant is never called missing: there is too little of it to know */
- return old==='ok'?'ok':'unsure';}
+/* v7.2: left = the whole line says that this word was left out; twin = the word of a pasuk that is nearly this one fits better in its place: no tick (server: rule.rated_mark) */
+function ratedMark(y,old){const sd=y.said,gn=y.gone,n=y.n||0;if(y.left)return y.cut?'unsure':'off';if(sd==null||!old)return old;if(sd>=RULE.said&&!y.twin)return 'ok';if(gn!=null&&gn>=RULE.gone&&n>=2)return 'off';   /* a word of one consonant is never called missing: there is too little of it to know */
+ return old==='ok'&&!y.twin?'ok':'unsure';}
 function marksOf(TW,F,gap,rival){const marks=TW.map((t,i)=>markOf(t,F&&F[i]));const why=TW.map(()=>null);let lineWrong=false,cantHear=false;
  const rated=TW.some(t=>t.said!=null);   /* v6.1: the server rated the words (ratedMark, after the drop test below) */
  /* ... and a swapped pair must not contradict the words' own numbers: not when the server is sure of both words in their places (both 'said' at the tick's bar), and on a take heard only half-well not with a word of one consonant (server: rule.marks_of) */
  const srvSure=t=>(t.said||0)>=RULE.said;
- const pairOk=(j,na,nb)=>!rated||((CLEAN||Math.min(na,nb)>=2)&&!(srvSure(TW[j])&&srvSure(TW[j+1])));
+ const pairOk=(j,na,nb)=>!rated||((CLEAN||Math.min(na,nb)>=2)&&!(TW.some(t=>t.lheard)?srvSure(TW[j])||srvSure(TW[j+1]):srvSure(TW[j])&&srvSure(TW[j+1])));   // (v6.8) in a line the sung ear heard: not when the server is sure of one of them
  if(CLEAN){const ds=TW.map(t=>t.drop==null?-1e9:t.drop);const top=ds.indexOf(Math.max(...ds));const second=Math.max(...ds.filter((d,i)=>i!==top),-1e9);
   const dropped=top>=0&&(TW[top].n||0)>=2&&ds[top]>=RULE.drop&&ds[top]-second>=RULE.margin;const heard=dropped&&(TW[top].skel||0)>=.8&&(TW[top].kept||0)>=.6;   /* consonants found in place, most letters kept: doubtful at most */
   if(dropped&&!heard){marks[top]='off';why[top]='dropped';}else if(dropped&&marks[top]==='ok')marks[top]='unsure';
@@ -502,7 +520,7 @@ function marksOf(TW,F,gap,rival){const marks=TW.map((t,i)=>markOf(t,F&&F[i]));co
  const rg=rival&&rival.gain!=null?rival.gain:null,rh=rival&&rival.head!=null?rival.head:null;   /* rh: is the other line itself heard (its head median)? */
  if(TW.length&&gap!=null&&rg!=null&&rg>=RULE.rival&&(gap-rg)<=RULE.altFit&&(rh==null||rh>=RULE.hear)){lineWrong=true;for(let i=0;i<marks.length;i++)if(marks[i]==='ok')marks[i]='unsure';}
  /* (v6.1) ... unless the server rated the words and half of them or more were heard all the same (ticked): then the words it could not hear are said one by one */
- if(TW.length&&!CLEAN&&!lineWrong){const m=headMedian(TW),heardHalf=rated&&2*marks.filter(x=>x==='ok').length>=marks.filter(x=>x).length;if(m!=null&&m<RULE.hear&&!heardHalf){cantHear=true;for(let i=0;i<marks.length;i++)if(marks[i]==='off')marks[i]='unsure';}}
+ if(TW.length&&!CLEAN&&!lineWrong){const m=headMedian(TW),heardHalf=(rated&&2*marks.filter(x=>x==='ok').length>=marks.filter(x=>x).length)||TW.some(t=>t.lheard);if(m!=null&&m<RULE.hear&&!heardHalf){cantHear=true;for(let i=0;i<marks.length;i++)if(marks[i]==='off')marks[i]='unsure';}}
  return {marks,why,lineWrong,cantHear};}
 /* strict: on a clean take every 'not sure' word counts as not clearly right (Alouf exam, Rabbi Alouf against his own recording: wrong words
    caught 76% -> 89%, good words ✕ 0 -> 0.4%). That 0.4% is not general: clean takes by other voices give about 20% of good words ✕
@@ -523,6 +541,17 @@ const SHVA_WHY={start:'a shva at the start of a word is said',second:'the second
  dagesh:'a shva under a doubled letter (dagesh) is said',short:'after a short vowel the shva closes the syllable',first:'the first of two shvas in a row is silent',
  final:'a shva at the end of a word is silent',hazzan:'listen to the hazzan here'};
 const prac=c=>` <a class="prac" href="${API||''}/letters?c=${encodeURIComponent(c)}" target="_blank" rel="noopener">practice ${esc(c)} ›</a>`;
+/* v7.2: what the recording holds beside the line's own words (server: order.read_as): something before the line, after it or inside it, or some of it sung twice — not judged, and said here; and a line that stops early. Said, not blamed: a pasuk is doubled by custom */
+function besideText(j,marks){const W=j.words,TW=j.take.words,N=W.length,out=[],L=j.take.left||[],name=X=>X.length>5?he(X[0])+' to '+he(X[X.length-1]):he(X.join(' '));const cut=r=>TW.slice(r[0],r[1]).some(t=>t.cut);let end=L.length&&!cut(L[L.length-1])?L[L.length-1]:null;   /* cut: the recording begins or stops there in the middle of the singing, which has a line of its own (#edge) */
+ (j.take.more||[]).forEach(m=>{const t=m.twice,g=!t&&L.find(r=>m.at>=r[0]&&m.at<=r[1]);let a=m.at-1,b=m.at;while(a>=0&&TW[a].left)a--;while(b<N&&TW[b].left)b++;
+  if(g&&cut(g))return;
+  if(g){if(!TW.slice(g[0],g[1]).some(t=>t.twin))out.push('In place of '+name(W.slice(g[0],g[1]))+' I heard something else.');if(g===end)end=null;}   /* another word in its place (which one, is said with its twin), or another pasuk from there on */
+  else if(t){const X=W.slice(t[0],t[1]).filter((w,k)=>!TW[t[0]+k].left);if(X.length)out.push('I heard '+(t[1]-t[0]>=N?'this line':name(X))+' more than once, and checked it once.');}
+  else if(a<0)out.push('I heard something before this line, and checked only the line.');
+  else if(b>=N)out.push('I heard you go on after '+he(W[a])+', and checked only this line.');
+  else out.push('Between '+he(W[a])+' and '+he(W[b])+' I heard something more, and left it out.');});   /* not "something that is not in this line": whoever skips a word and goes back for it says the line's own words there */
+ let last=end&&end[1]>=N?end[0]-1:-1;while(last>=0&&marks[last]!=='ok')last--;if(last>=0)out.push('I heard you up to '+he(W[last])+': sing the rest of the line too.');
+ return out.length?' '+out.join(' '):'';}
 function render(j){const W=j.words,TW=j.take.words,RW=j.ref?j.ref.words:null,F=(j.fit&&j.fit.length)?j.fit:null;   /* an empty fit list is no fit */
  const HM=headMedian(TW);CLEAN=HM!=null&&HM>=.7;const NIK=j.vowels_nikud!=null,VCLEAN=vcleanOf(TW,j.take.gap,NIK);
  let {marks,why,lineWrong,cantHear}=marksOf(TW,F,j.take.gap,j.take.rival);
@@ -532,6 +561,7 @@ function render(j){const W=j.words,TW=j.take.words,RW=j.ref?j.ref.words:null,F=(
  /* M0: the marks before strict — the throat colours, notes and panel, the vowel and shva notes follow it, so a word strict newly
     flags keeps its evidence; the word's colour, label and the summary follow the strict marks */
  const M0=marks.slice();let SON=false;if(STRICT&&!noSpeech){const st=strictOf(marks,why,CLEAN,cantHear);marks=st.marks;why=st.why;SON=st.on;}
+ const mute=i=>M0[i]==='off'||!!TW[i].twin;   /* v7.2: no letters, vowels or shvas to speak of: the word was not there, or another one seems to have been said for it (rule.summarize) */
  const strictUnclear=STRICT&&!CLEAN&&!noSpeech&&!cantHear&&!lineWrong;
  /* (v6.5.2) strict counts a 'not sure' ע/ח as not from the throat (red, a note, ✕ in the rows) — but not where the hazzan's own verdict on
     that letter (same k) is not 'throat' either: whoever sounds as he does is not told to fix it, as with 'plain' (audit NL-6; no hazzan: as before; embed.js the same) */
@@ -540,10 +570,10 @@ function render(j){const W=j.words,TW=j.take.words,RW=j.ref?j.ref.words:null,F=(
  /* (v6.1) "missing" is the word of a server that rates its words (a hole in a line that is otherwise heard). A server before v6.1 sends no numbers: its red keeps the wording of its own evidence, "not heard" */
  const RATED=TW.some(t=>t.said!=null);
  const VOW=NIK&&(VCLEAN||!!j.vowels_trust)&&!noSpeech&&!cantHear&&!lineWrong,vowOnly=i=>VOW&&!marks[i]&&(TW[i].vow||[]).length>0;   /* the vowels of this take were checked, or some of them: also in הוא, which has no letter to hold on to. Not where no vowel was heard in it: that word may have been left out */
- const LABEL={ok:'✓',unsure:'couldn’t hear',off:RATED?'missing':'not heard','':'too short to check'};const lab=i=>vowOnly(i)?'only its vowels checked':why[i]==='unclear'?'not clear':why[i]==='swapped'?'out of order':LABEL[marks[i]];   /* (v6.1) two swapped words were said: not "missing" */
+ const LABEL={ok:'✓',unsure:'couldn’t hear',off:RATED?'missing':'not heard','':'too short to check'};const twin=i=>marks[i]&&marks[i]!=='ok'&&TW[i].twin||null,lab=i=>vowOnly(i)?'only its vowels checked':why[i]==='swapped'?'out of order':twin(i)?'another word?':why[i]==='unclear'?'not clear':LABEL[marks[i]];   /* (v6.1) two swapped words were said: not "missing" */
  /* the words: colour = was the word there; the ע/ח inside each word coloured by its own verdict */
  $('#res').innerHTML=W.map((w,i)=>{const t=TW[i];let n=0;const ths=(t.throat||[]);
-  const cls=c=>{const th=ths[n++];if(!th||M0[i]==='off'||cantHear||noSpeech||lineWrong)return '';if(th.v==='plain'){const r=RW&&RW[i]&&(RW[i].throat||[]).find(x=>x.k===th.k);if(r&&r.v==='plain')return '';}if(thF(th,hzOf(i,th)))return 'bad';return VCLS[th.v]||'';};
+  const cls=c=>{const th=ths[n++];if(!th||mute(i)||cantHear||noSpeech||lineWrong)return '';if(th.v==='plain'){const r=RW&&RW[i]&&(RW[i].throat||[]).find(x=>x.k===th.k);if(r&&r.v==='plain')return '';}if(thF(th,hzOf(i,th)))return 'bad';return VCLS[th.v]||'';};
   return `<button class="w ${marks[i]}" data-i="${i}" type="button" lang="he"><b>${hiTh(w,cls)}</b><small>${lab(i)}</small></button>`;}).join('');
  $('#tapHint').textContent=RW&&LINE.t0!=null?'Tap a word to hear the hazzan sing it, then you.':'Tap a word to hear yourself.';   /* as the tap below does */
  $('#res').querySelectorAll('.w').forEach(b=>b.onclick=()=>{const i=+b.dataset.i;$('#res').querySelectorAll('.w').forEach(x=>x.classList.toggle('sel',x===b));const r=RW&&RW[i],f=F&&F[i],t=TW[i];
@@ -552,23 +582,29 @@ function render(j){const W=j.words,TW=j.take.words,RW=j.ref?j.ref.words:null,F=(
   else if(mine)playYou(Math.max(0,mine[0]-.15),mine[1]+.15);});
  /* one line per word that needs work: the word, the letters not heard, its throat letters, its vowels */
  const VN=j.vowel_names||{};const vname=k=>esc((VN[k]||k).split(' ')[0]);
- const lines=[];
+ const lines=[],unsung=i=>marks[i-1]==='off'||marks[i+1]==='off'||(j.take.left||[]).some(r=>i>=r[0]&&i<r[1]&&r[1]>=W.length);   /* v7.2: "I heard the words around it" is not so where the word beside it is missing too, or none follows: the summary names them once */
  W.forEach((w,i)=>{const t=TW[i];const parts=[];if(cantHear||noSpeech||lineWrong)return;   /* the words were not made out, or are not this line's: no claims about the letters inside them */
   if(why[i]==='swapped'){if(i+1<W.length&&why[i+1]==='swapped'&&TW[i].swap!=null&&TW[i].swap>=RULE.swap)parts.push(`${he(w)} and ${he(W[i+1])} seem swapped`);}
-  else if(why[i]==='unclear')parts.push('not clearly right');else if(marks[i]==='off')parts.push(RATED?'missing: I heard the words around it, but not this one':'not heard where it belongs');   /* (v6.1) a word the checker could not hear gets no line: its tile says so, and so does the summary */
-  if(marks[i]==='off'&&t.miss&&t.miss.length&&t.miss.length<(t.n||9))parts.push(`${he(t.miss.join(' '))} not heard`);
+  else if(twin(i)){const x=twin(i),o=x.of||[i,i+1];if(o[0]===i||!twin(i-1))parts.push(`${o[1]-o[0]>1?he(W.slice(o[0],o[1]).join(' '))+' sounds':'it sounds'} more like ${he(x.w)}, as in Tehillim ${esc(x.at.replace(/^t/,''))}`);}   /* v7.2: the word of a pasuk that is nearly this one */
+  else if(why[i]==='unclear')parts.push('not clearly right');else if(marks[i]==='off'&&!unsung(i))parts.push(RATED?'missing: I heard the words around it, but not this one':'not heard where it belongs');   /* (v6.1) a word the checker could not hear gets no line: its tile says so, and so does the summary */
+  if(marks[i]==='off'&&!twin(i)&&t.miss&&t.miss.length&&t.miss.length<(t.n||9))parts.push(`${he(t.miss.join(' '))} not heard`);
   const facts=parts.length;   /* up to here what the checker knows of the word; after it, what it heard inside the word */
-  if(M0[i]!=='off')(t.throat||[]).forEach(th=>{if(th.v!=='plain')return;const r=RW&&RW[i]&&(RW[i].throat||[]).find(x=>x.k===th.k);if(r&&r.v==='plain')return;   /* the hazzan says it plain there too: not a fault */
+  if(!mute(i))(t.throat||[]).forEach(th=>{if(th.v!=='plain')return;const r=RW&&RW[i]&&(RW[i].throat||[]).find(x=>x.k===th.k);if(r&&r.v==='plain')return;   /* the hazzan says it plain there too: not a fault */
    parts.push((th.c==='ע'?'the ע was said like alef':'the ח was not from the throat')+prac(th.c));});
-  if(SON&&M0[i]!=='off')(t.throat||[]).forEach(th=>{if(thF(th,hzOf(i,th)))parts.push((th.c==='ע'?'the ע was not clearly from the throat':'the ח was not clearly from the throat')+prac(th.c));});
-  if(M0[i]!=='off')(t.notes||[]).forEach(n=>{if(n.say==='sav')parts.push('the ת sounded like a samekh'+prac('ת'));});
-  const vd=M0[i]==='off'?[]:((j.vowels&&j.vowels[i])||[]).filter(d=>noteShown(d,VCLEAN,NIK)),vn=M0[i]==='off'?[]:((j.vowels_nikud&&j.vowels_nikud[i])||[]).filter(d=>noteShown(d,VCLEAN,NIK));
+  if(SON&&!mute(i))(t.throat||[]).forEach(th=>{if(thF(th,hzOf(i,th)))parts.push((th.c==='ע'?'the ע was not clearly from the throat':'the ח was not clearly from the throat')+prac(th.c));});
+  if(!mute(i))(t.notes||[]).forEach(n=>{if(n.say==='sav')parts.push('the ת sounded like a samekh'+prac('ת'));});
+  const vd=mute(i)?[]:((j.vowels&&j.vowels[i])||[]).filter(d=>noteShown(d,VCLEAN,NIK)),vn=mute(i)?[]:((j.vowels_nikud&&j.vowels_nikud[i])||[]).filter(d=>noteShown(d,VCLEAN,NIK));
   vd.forEach(d=>parts.push(`you sang ${vname(d.you)} where the hazzan sings ${vname(d.ref)}`));
   vn.forEach(d=>{if(!vd.some(x=>x.k===d.k))parts.push(`you sang ${vname(d.you)} where the nikud says ${vname(d.ref)}`);});
-  const sv=(M0[i]==='off'||!CLEAN)?[]:((j.shva&&j.shva[i])||[]);sv.forEach(d=>parts.push((d.want==='vowel'?`say a short “e” after the ${he(d.c)} (shva na)`:`no vowel after the ${he(d.c)} — its shva is silent (shva nah)`)+' — '+(SHVA_WHY[d.rule]||SHVA_WHY.hazzan)));
+  const sv=(mute(i)||!CLEAN)?[]:((j.shva&&j.shva[i])||[]);sv.forEach(d=>parts.push((d.want==='vowel'?`say a short “e” after the ${he(d.c)} (shva na)`:`no vowel after the ${he(d.c)} — its shva is silent (shva nah)`)+' — '+(SHVA_WHY[d.rule]||SHVA_WHY.hazzan)));
   /* a note about a letter or a vowel of a word marked "couldn't hear": it stays (1 in 15 of the vowel mistakes it tells stands on such a word) but says it is a guess (where another word was said there, it is always wrong) */
   if(M0[i]==='unsure'&&parts.length>facts)parts[facts]='I could not hear this word well, so I may be wrong: '+parts[facts];   /* M0: a strict check does not make a guess a fact */
   if(parts.length)lines.push(`<li>${he(w)}: ${parts.join('; ')}.</li>`);});
+ /* (v6.7) the recording starts or stops in the middle of the singing (server: edges.take_edges, words.edge_guard): a word there that was not heard may simply
+    not be in it. Said as the recording's trouble, with the remedy; the word itself is "couldn't hear", never "missing" */
+ const cutAt=sd=>!noSpeech&&!cantHear&&!lineWrong&&TW.some((t,i)=>t.cut===sd&&M0[i]==='unsure'),cutA=cutAt('start'),cutB=cutAt('end');
+ $('#edge').hidden=!(cutA||cutB);$('#edge').textContent=!(cutA||cutB)?'':cutA&&cutB?'The recording starts and stops in the middle of your singing, so its first and last words may be cut off. Wait for “Sing now” before you sing, and tap Stop only after the last word.'
+  :cutA?'The recording starts in the middle of your singing, so its beginning may be cut off. Tap Record, wait for “Sing now”, then sing.':'The recording stops in the middle of your singing, so its end may be cut off. Finish the last word, then tap Stop.';
  const off=marks.filter(m=>m==='off').length,uns=marks.filter(m=>m==='unsure').length,say=$('#say');
  /* "came through" counts the ticked words alone; a word with no consonant the ears can hold on to (הוא, יה) is neither ticked nor missed, and the page says so instead of passing it in silence */
  /* another line of the same text: it fits the sound better than this one and as well as any text could, and is itself heard. It names the line and changes no mark
@@ -577,18 +613,21 @@ function render(j){const W=j.words,TW=j.take.words,RW=j.ref?j.ref.words:null,F=(
  const okN=marks.filter(m=>m==='ok').length,came=okN+' of '+W.length+' words came through',tooSh=(f,t)=>{const l=W.filter((w,i)=>!marks[i]&&f(i));return l.length?' Too short for me to check'+t+': '+l.map(he).join(', ')+'.':'';},short=tooSh(i=>!vowOnly(i),'')+tooSh(vowOnly,', except the vowels');
  /* a throat letter it is not sure of where the hazzan's is clearly from the throat: the rows below say so, so the headline does not say "as the hazzan sings it" */
  const thOpen=TW.some((t,i)=>(t.throat||[]).some(th=>th.v==='unsure'&&(hzOf(i,th)||{}).v==='throat'));
+ const tws=W.filter((w,i)=>twin(i)&&why[i]!=='swapped'),may=tws.length?' I may have heard another word for '+tws.map(he).join(', ')+'.':'';
+ const bt=!noSpeech&&!cantHear&&!lineWrong&&!strictUnclear?besideText(j,marks):'',odd=/something more|something else/.test(bt);
  if(noSpeech){say.className='say warn';say.textContent='I did not hear any singing in this recording. Check that the microphone picked you up (hold the phone closer), then record again.';}
  else if(lineWrong){say.className='say bad';say.textContent='This does not sound like this line.'+(other?'':' Check that you picked the right line, then try again.');}
  else if(cantHear){say.className='say warn';say.textContent='I could not make out the words of this line in the recording.'+(other?'':' Check that it is the right line, then try again a little closer to the phone, without music in the background.');}
  else if(strictUnclear){say.className='say warn';say.textContent='This take is not clear enough for a strict check. Record again in a quiet room, phone close to your mouth — or turn the strict check off.';}
- else if(!lines.length&&!uns){say.className=other?'say warn':okN?'say ok':'say dim';say.innerHTML=(!okN?'':F&&VCLEAN&&!thOpen&&!other&&!j.vowels_off&&!(j.vowel_hint&&j.vowel_hint.hint)?'Every word came through as the hazzan sings it.':'Every word came through.')+short;}   /* not "as the hazzan sings it" where his vowels were not compared, or only partly, above a hint that says otherwise, or when it sounds like another line */
- else if(off){const ow=W.filter((w,i)=>marks[i]==='off'),mw=W.filter((w,i)=>marks[i]==='off'&&why[i]!=='swapped'),sw=W.filter((w,i)=>why[i]==='swapped'),uw=W.filter((w,i)=>marks[i]==='unsure');say.className='say bad';
-  say.innerHTML=came+(SON?' clearly. Not clearly right: '+ow.map(he).join(', '):(mw.length?(RATED?'. Missing: ':'. Not heard: ')+mw.map(he).join(', '):'')+(sw.length?'. Out of order: '+sw.map(he).join(', '):''))+(uw.length?'. I couldn’t hear clearly: '+uw.map(he).join(', '):'')+'.'+short;}
- else if(lines.length){const uw=W.filter((w,i)=>marks[i]==='unsure');say.className='say warn';say.innerHTML=(uw.length?came+', with a few things to hear. I couldn’t hear '+uw.map(he).join(', ')+' clearly.':okN?'The words are there, with a few things to hear.':'')+short;}   /* "the words are there" only when no word is grey */
- else{const uw=W.filter((w,i)=>marks[i]==='unsure');say.className='say dim';say.innerHTML=came+'. I couldn’t hear '+uw.map(he).join(', ')+' clearly'+(2*uns>W.length?': try again with the phone closer to your mouth.':'.')+short;}   /* (v6.1) nothing to fix that the checker knows of: the words it could not hear are its own trouble, said plainly and not as a fault */
+ else if(!lines.length&&!uns&&!off){say.className=other?'say warn':okN?'say ok':'say dim';say.innerHTML=(!okN?'':F&&VCLEAN&&!thOpen&&!other&&!odd&&!j.vowels_off&&!(j.vowel_hint&&j.vowel_hint.hint)?'Every word came through as the hazzan sings it.':'Every word came through.')+short;}   /* not "as the hazzan sings it" where his vowels were not compared, or only partly, above a hint that says otherwise, or when it sounds like another line or something more was said */
+ else if(off){const ow=W.filter((w,i)=>marks[i]==='off'),mw=W.filter((w,i)=>marks[i]==='off'&&why[i]!=='swapped'&&!twin(i)),sw=W.filter((w,i)=>why[i]==='swapped'),uw=W.filter((w,i)=>marks[i]==='unsure'&&!twin(i));say.className='say bad';
+  say.innerHTML=came+(SON?' clearly. Not clearly right: '+ow.map(he).join(', '):(mw.length?(RATED?'. Missing: ':'. Not heard: ')+mw.map(he).join(', '):'')+(sw.length?'. Out of order: '+sw.map(he).join(', '):''))+(uw.length?'. I couldn’t hear clearly: '+uw.map(he).join(', '):'')+'.'+(SON?'':may)+short;}
+ else if(lines.length){const uw=W.filter((w,i)=>marks[i]==='unsure'&&!twin(i));say.className='say warn';say.innerHTML=(uns?came+', with a few things to hear.'+may+(uw.length?' I couldn’t hear '+uw.map(he).join(', ')+' clearly.':''):okN?'The words are there, with a few things to hear.':'')+short;}   /* "the words are there" only when no word is grey */
+ else{const uw=W.filter((w,i)=>marks[i]==='unsure');say.className='say dim';say.innerHTML=came+'. I couldn’t hear '+uw.map(he).join(', ')+' clearly'+(2*uns>W.length&&!cutA&&!cutB?': try again with the phone closer to your mouth.':'.')+short;}   /* (v6.1) nothing to fix that the checker knows of: the words it could not hear are its own trouble, said plainly and not as a fault */
  if(!F&&j.ref_err&&!/Tehillim/.test(j.ref_err)&&!noSpeech&&!cantHear&&!lineWrong&&!strictUnclear)say.append(' (The hazzan’s recording could not be used, so you were not compared with him.)');
  if(j.ref_doubt&&!noSpeech&&!cantHear&&!lineWrong&&!strictUnclear)say.append(' (I could not hear this line in the hazzan’s recording, so you were not compared with him.)');   /* the server set his clip aside */
  if(other)say.insertAdjacentHTML('beforeend',' It sounds like another line of this text: '+he(other)+'. Check that you picked the right line, then try again.');
+ if(bt)say.insertAdjacentHTML('beforeend',bt);if(odd&&say.className==='say ok')say.className='say warn';
  if((j.take.dur||0)>=40)say.append(' Only the first 40 seconds of this recording were checked.');   /* the server keeps 40 s of an upload */
  /* v5.7: background noise where the take lost its vowel check (or its words): say so, with the remedy (server: rule.summarize 'noisy') */
  const NOISY=!noSpeech&&j.take.snr!=null&&j.take.snr<RULE.noisy&&(cantHear||(!VCLEAN&&(j.vowels!=null||j.vowels_nikud!=null)));$('#noisy').hidden=!NOISY;   /* on a sung line no vowels were to be checked: noise lost him nothing */
@@ -611,7 +650,7 @@ function render(j){const W=j.words,TW=j.take.words,RW=j.ref?j.ref.words:null,F=(
   if(vh)lab.textContent='Vowel hint: '+vh.vowels+' vowels held against the hazzan (ears '+vh.ears+', bar '+vh.bar+'): '+(vh.hint?'word '+(vh.hint.i+1)+', page '+vh.hint.page+', hazzan '+vh.hint.haz+', you '+vh.hint.you+', margin '+vh.hint.margin:'nothing to say')+'.';
   else if(j.vowel_hint_off)lab.textContent='Vowel hint not made: '+j.vowel_hint_off+(j.hint_err?' ('+j.hint_err+')':'')+'.';}
  /* throat letters: the verdict per ע / ח, you and the hazzan */
- const rows=[];TW.forEach((t,i)=>{if(M0[i]==='off'||cantHear||noSpeech||lineWrong)return;(t.throat||[]).forEach(th=>{const r=RW&&RW[i]&&(RW[i].throat||[]).find(x=>x.k===th.k);rows.push({w:W[i],c:th.c,you:th,him:r});});});
+ const rows=[];TW.forEach((t,i)=>{if(mute(i)||cantHear||noSpeech||lineWrong)return;(t.throat||[]).forEach(th=>{const r=RW&&RW[i]&&(RW[i].throat||[]).find(x=>x.k===th.k);rows.push({w:W[i],c:th.c,you:th,him:r});});});
  if(rows.length){$('#th').innerHTML=rows.map(x=>{const a=thSay(x.you),b=thSay(x.him);
    return `<div class="tr"><div class="hd"><span class="lt">${esc(x.c)}</span><span>in ${he(x.w)}</span></div><div><span class="k">you</span><span class="v ${thF(x.you,x.him)?'bad':VCLS[a.v]||''}">${esc(thF(x.you,x.him)?'not clearly from the throat ✕':a.lead)}</span><span class="ears hint" style="margin:0"> · ${esc(a.ears)}</span></div><div>${P&&P.any?'':`<span class="k">the hazzan</span><span class="v">${x.him?esc(b.lead):'–'}</span>`}${x.him?`<span class="ears hint" style="margin:0"> · ${esc(b.ears)}</span>`:''}</div></div>`;}).join('');
   $('#thP').hidden=false;}else $('#thP').hidden=true;
@@ -619,7 +658,7 @@ function render(j){const W=j.words,TW=j.take.words,RW=j.ref?j.ref.words:null,F=(
  const f2=x=>x==null?'–':(+x).toFixed(2);
  $('#nums').innerHTML='<tr><th>word</th><th>cons</th><th>fit</th><th>like</th><th title="Whisper: what the sound adds to the word (nats) · its frames against the hazzan">whisper</th><th>head</th><th>kept</th><th>pw</th><th>drop</th><th>swap→</th><th>said / gone</th><th>not heard</th></tr>'+W.map((w,i)=>{const t=TW[i],f=F&&F[i];return `<tr><td class="he" lang="he">${esc(w)}</td><td>${f2(t.skel)}</td><td>${f2(f&&f.fit)}</td><td>${f2((j.like&&j.like[i]||{}).like)}</td><td>${j.wh&&j.wh.g&&j.wh.g[i]!=null?(j.wh.g[i]>=0?'+':'')+j.wh.g[i].toFixed(1)+' · '+f2((j.wh.like&&j.wh.like[i]||{}).like):'–'}</td><td>${f2(t.hskel)}</td><td>${f2(t.kept)}</td><td>${f2(t.pw)}</td><td>${t.drop==null?'–':t.drop.toFixed(0)}</td><td>${t.swap==null?'–':t.swap.toFixed(0)}</td><td>${f2(t.said)}${t.gone?' / '+f2(t.gone):''}</td><td class="he" lang="he">${esc((t.miss||[]).join(' '))}</td></tr>`;}).join('')+`<tr><td colspan="12">clean take: ${CLEAN?'yes':'no'} (head ${HM==null?'–':HM.toFixed(2)}) · line gap ${j.take.gap==null?'–':j.take.gap.toFixed(2)}${j.take.rival?` · best other line ${j.take.rival.gain>=0?'+':''}${j.take.rival.gain.toFixed(2)} (${esc(j.take.rival.line)})`:''}${j.vowels_off?` · vowel notes are off on a sung line (they cannot be trusted yet)`:''}${j.ref_doubt?` · the hazzan's clip set aside: Whisper does not find this line's words in it (${j.ref_doubt.mean>=0?'+':''}${(+j.ref_doubt.mean).toFixed(2)} over ${j.ref_doubt.n} words) — checked with no hazzan`:''} · took ${j.take.ms} ms</td></tr>`;
  /* the lab's vowel panel: the notes shown, each with its trust (v6.0), then the ones held back — heard by the ear, not sure enough to show */
- const vrows=[],vheld=[];const addV=(src,label)=>{for(const i in (src||{}))for(const d of src[i]){if(M0[i]==='off')continue;(noteShown(d,VCLEAN,NIK)?vrows:vheld).push({w:W[i],d,label});}};
+ const vrows=[],vheld=[];const addV=(src,label)=>{for(const i in (src||{}))for(const d of src[i]){if(mute(i))continue;(noteShown(d,VCLEAN,NIK)?vrows:vheld).push({w:W[i],d,label});}};
  if(!cantHear&&!noSpeech&&!lineWrong){addV(j.vowels,'the hazzan');addV(j.vowels_nikud,'the nikud');}
  const trust=d=>d.p!=null&&NIK?` <span class="ears hint" style="margin:0">· trust ${Math.round(100*d.p)}%</span>`:'';
  const vrow=(x,held)=>`<div class="tr"${held?' style="opacity:.6"':''}><div class="hd"><span class="lt">${esc(heL(x.w)[x.d.k]||'')}</span><span>in ${he(x.w)}</span>${trust(x.d)}</div><div><span class="k">you</span><span class="v ${held?'':'warn'}">${esc(VN[x.d.you]||x.d.you)}</span></div><div><span class="k">${esc(x.label)}</span><span class="v">${esc(VN[x.d.ref]||x.d.ref)}</span></div></div>`;
@@ -628,7 +667,7 @@ function render(j){const W=j.words,TW=j.take.words,RW=j.ref?j.ref.words:null,F=(
    +(vheld.length?`<p class="hint" id="vheld" style="margin:10px 0 4px">Heard, but not sure enough to show (${vheld.length}):</p>`+vheld.map(x=>vrow(x,true)).join(''):'');$('#vwP').hidden=false;}else $('#vwP').hidden=true;
  /* shva na / nah (v4.9 servers): every sheva of a pointed line — the rule, what was heard in you and in the hazzan */
  const SVH=j.shva_heard||null,SVR=(j.ref&&j.ref.shva)||{};
- if(SVH){const rows=[];W.forEach((w,i)=>{(SVH[i]||[]).forEach(s=>{const r=(SVR[i]||[]).find(x=>x.k===s.k);const note=((j.shva&&j.shva[i])||[]).find(x=>x.k===s.k);
+ if(SVH){const rows=[];W.forEach((w,i)=>{(SVH[i]||[]).forEach(s=>{const r=(SVR[i]||[]).find(x=>x.k===s.k);const note=!TW[i].twin&&((j.shva&&j.shva[i])||[]).find(x=>x.k===s.k);
    rows.push(`<tr${note?' class="bad"':''}><td class="he" lang="he">${esc(w)}</td><td class="he" lang="he">${esc(s.c)}</td><td>${s.kind} · ${esc(s.rule)}</td><td>${esc(s.heard)} <span class="hint">(${f2(s.mass)} / ${f2(s.gapmax_any!=null?s.gapmax_any:s.gapmax)})</span></td><td>${r?esc(r.heard)+` <span class="hint">(${f2(r.mass)} / ${f2(r.gapmax_any!=null?r.gapmax_any:r.gapmax)})</span>`:'–'}</td></tr>`);});});
   $('#sv').innerHTML=rows.length?`<table class="nums"><tr><th>word</th><th>letter</th><th>rule</th><th>you (e-mass / any vowel between)</th><th>the hazzan</th></tr>${rows.join('')}</table>`:'<p class="hint" style="margin:0">No sheva in this line.</p>';$('#svP').hidden=false;}else $('#svP').hidden=true;
  $('#ph').innerHTML=`<b>you:</b> ${esc(TW.map(t=>'['+t.phones.join(' ')+']').join(' '))}<br><b>hazzan:</b> ${RW?esc(RW.map(t=>'['+t.phones.join(' ')+']').join(' ')):'–'}`;
@@ -648,18 +687,20 @@ async function meCall(path,method){const k=++MEQ;try{const r=await fetch(url(pat
    button, stays when learning is switched off (it vanished with the box, and the takes stayed) */
 let ME=null,MET=0;if(ls('dk.learn')!=null&&ls('dk.kept')==null)ls('dk.kept','1');   /* touched before this was kept: the server is asked once */
 function meForgot(){ME=null;clearTimeout(MET);ls('dk.kept','0');LEARN=false;ls('dk.learn','0');$('#learn').checked=false;$('#meBtns').innerHTML='';$('#meP').hidden=false;$('#meTxt').textContent='Forgotten: nothing of your voice is kept on the server, and new takes are not kept either. Tick “Learn my voice” to start again.';}
-function meShow(st){const box=$('#meP');clearTimeout(MET);if(st&&st.id){ME=st;ls('dk.kept',st.kept||st.state==='training'||st.state==='trained'?'1':'0');}
+/* why: why the take just checked was not kept for his voice (a v7.2 server says it) */
+function meShow(st,why){const box=$('#meP');clearTimeout(MET);if(st&&st.id){ME=st;ls('dk.kept',st.kept||st.state==='training'||st.state==='trained'?'1':'0');}
  box.hidden=!LEARN&&ls('dk.kept')!=='1';if(box.hidden)return;const t=$('#meTxt'),b=$('#meBtns');b.innerHTML='';
  const btn=(lab,fn,gold)=>{const x=document.createElement('button');x.type='button';x.className='btn'+(gold?' gold':'');x.textContent=lab;x.onclick=fn;b.appendChild(x);return x;};
  if(!st){t.textContent=LEARN?'Each take of a line with nikud (Tehillim, or a line pasted with nikud) that comes through clearly, every word right, teaches the checker how you sound. After 30, it can learn your voice.':'';meCall('/student?id='+encodeURIComponent(SID));return;}
  /* what is kept for him can go at any time, not only once his voice is learned; a second tap within 5 s does it */
  const fgt=lab=>{let armed=false;const x=btn(lab,()=>{if(!armed){armed=true;x.textContent='Tap again to forget (it cannot be undone)';setTimeout(()=>{armed=false;x.textContent=lab;},5000);return;}meCall('/student/forget?id='+encodeURIComponent(SID),'POST');});};
  if(!LEARN){t.textContent='“Learn my voice” is off: new takes are not kept, and yours are heard as everyone’s. Still on the server: '+(st.state==='trained'?'your own voice model and the clear takes it was made from.':st.kept+' clear take'+(st.kept===1?'':'s')+' of yours.');fgt('Forget '+(st.state==='trained'?'my voice':'my takes'));return;}
- if(st.state==='enrolling'){t.textContent=st.room===false?'This server is not taking new voices right now.':`Learning your voice: ${st.kept} of ${st.need} clear takes kept. Only lines with nikud count (Tehillim, or a line pasted with nikud), and only when every word came through clearly.`;if(st.kept)fgt('Forget my takes');}
+ if(st.state==='enrolling'){t.textContent=(why&&st.room!==false?`This take was not kept: ${why}. `:'')+(st.room!==false||st.kept?`Learning your voice: ${st.kept} of ${st.need} clear takes kept. `:'')+(st.room===false?`New takes are not kept now: ${st.room_why||'this server is not taking new voices'}.`:'Only lines with nikud count (Tehillim, or a line pasted with nikud), and only when every word came through clearly.');if(st.kept)fgt('Forget my takes');}
  else if(st.state==='ready'){t.textContent=`${st.kept} clear takes kept: enough to learn your voice. It takes a few minutes on the server (up to a quarter of an hour the first time).`;btn('Learn my voice now',()=>meCall('/student/train?id='+encodeURIComponent(SID),'POST'),true);fgt('Forget my takes');}
  else if(st.state==='training'){t.textContent='Learning your voice: '+(st.stage||'starting')+'…';MET=setTimeout(()=>meCall('/student?id='+encodeURIComponent(SID)),6000);}
  else if(st.state==='trained'){const nl=(st.not_learned||[]).map(x=>`“${VNAME[x.page]||x.page}” heard as “${VNAME[x.heard]||x.heard}” (${x.slots} of ${x.of})`);
-  t.textContent=(st.on?'Your takes are now heard with your own voice model.':'Your own voice model is switched off: your takes are heard as everyone’s.')+(nl.length?' It did not learn '+nl.join(', ')+': that is most of the time you say that vowel, so it may be a habit to fix, and the checker will keep telling you about it.':'');
+  t.textContent=(st.on?'Your takes are now heard with your own voice model.':'Your own voice model is switched off: your takes are heard as everyone’s.')+(nl.length?' It did not learn '+nl.join(', ')+': that is most of the time you say that vowel, so it may be a habit to fix, and the checker will keep telling you about it.':'')+(st.learn_again?` It can be learned again from the takes you gave: ${st.learn_again}.`:'');
+  if(st.learn_again)btn('Learn my voice again',()=>meCall('/student/train?id='+encodeURIComponent(SID),'POST'),true);
   btn(st.on?'Switch it off':'Switch it on',()=>meCall('/student/use?id='+encodeURIComponent(SID)+'&on='+(st.on?0:1),'POST'));fgt('Forget my voice');}
  else{t.textContent='Learning your voice did not work this time'+(st.error?': '+st.error:'')+'.';btn('Try again',()=>meCall('/student/train?id='+encodeURIComponent(SID),'POST'),true);fgt('Forget my takes');}
  if(st.started===false&&st.why)t.textContent+=' (Not started: '+st.why+'.)';
