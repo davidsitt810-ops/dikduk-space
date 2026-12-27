@@ -1662,7 +1662,7 @@ def gone(): return JSONResponse({'err': 'the connection was closed'}, status_cod
 def page_busy(): return queued() > 0 or any(v['state'] == 'running' and not v.get('bg') for v in list(JOBS.values()))
 # (v6.5.2) a sender's page checks waiting or running at most (one script took every JOB_MAX place: every student got "busy")
 JOB_PER = int(os.environ.get('DK_JOB_PER', '4'))
-def jobs_of(who): return sum(1 for v in list(JOBS.values()) if v.get('who') == who and v['state'] in ('queued', 'running'))
+def jobs_of(who): return sum(1 for v in list(JOBS.values()) if v.get('who') == who and v['state'] in ('queued', 'running') and not v.get('sing'))
 def many_jobs(): return JSONResponse({'err': 'you have several checks waiting already — wait for them, then try again'}, status_code=429)
 STUDENT_NEW = int(os.environ.get('DK_STUDENT_NEW', '5'))   # (v6.5.2) new student voices a sender may start a day (/check enroll)
 MAX_WORDS = 60   # (v6.5.2) a line's words at most (a check's cost grows with them: 60 took 69 s; the longest pasuk has 43)
@@ -1729,7 +1729,8 @@ def job_worker():
         _, _, jid, fn = JOB_Q.get()
         J = JOBS.get(jid)
         if J is None: continue
-        J['state'] = 'running'; J['stage'] = 'starting'
+        if J.get('stop'): J['state'] = 'error'; J['err'] = 'a newer recording took its place'; J['t'] = time.time(); J.pop('part', None); continue   # (v7.1)
+        if J['state'] != 'running': J['state'] = 'running'; J['stage'] = 'starting'   # (a long job's next piece: it is running already)
         try:
             r = fn(lambda s: J.__setitem__('stage', s))
             if isinstance(r, More): J['part'] = r.part; JOB_Q.put((int(bool(J.get('bg'))), time.time(), jid, r.rest)); continue   # (v7.1) its next piece waits behind the checks that came meanwhile; it is 'running' until its last
@@ -1799,7 +1800,7 @@ async def check(request: Request, words: str = Query(...), ref: str = None, t0: 
     return await plain_run(work, lambda s: None, request=request) or gone()
 
 # ---- (v7.1) the whole pizmon in one recording (sing.py; LAB_NOTES §69)
-SING_MAX = int(os.environ.get('DK_SING_MAX', '480')); SING_JOBS = 3   # seconds of singing at most; whole pizmonim in work or waiting at most (each takes the server for a minute or more, in pieces)
+SING_MAX = int(os.environ.get('DK_SING_MAX', '480')); SING_JOBS = 3 if DEV == 'cpu' else 6   # seconds of singing at most; whole pizmonim in work or waiting at most (each takes the server for a minute or more, in pieces; a graphics chip a third of that)
 def sing_text(pid):
     """the pizmon's lines as they are checked -> [(its words, its units for the sung ear, each word's place in them)]; no units for a line with no pointed copy: it cannot be followed"""
     s = (lyrics().get('s') or {}).get(str(pid)); out = []
@@ -1819,7 +1820,7 @@ def sing_work(x, pid, ref):
             with LOCK: got.append(np.asarray(SEAR.hear(h))[u:v])
         return More(None, listen if win else find)
     def find(progress):
-        progress('finding the lines'); lp = np.concatenate(got); P = SI.pieces(LS.track(lp, [u for _, u, _ in L], [w for _, _, w in L]), x.shape[0] / SR)
+        progress('finding the lines'); lp = np.concatenate(got); P = SI.pieces(LS.track(lp, [u for _, u, _ in L], [w for _, _, w in L]), x.shape[0] / SR, [u for _, u, _ in L], [w for _, _, w in L]); P = SI.holes(lp, P, [u for _, u, _ in L], [w for _, _, w in L])
         s = lyrics()['s'][str(pid)]; at = {k: v for k, v in EART.places((s.get('t') or {}).get(ref) or '').items()} if ref else {}
         out = {'pid': str(pid), 'ref': ref, 'dur': round(x.shape[0] / SR, 1), 'lines': [SI.bare(p, L[p['k']][0]) for p in P], 'lost': SI.lost(lp, P), 'unheard': SI.unheard(P, [u for _, u, _ in L]), 'followed': sum(1 for _, u, _ in L if u), 'of': len(L), 'server': STAMP}
         todo = [i for i, p in enumerate(P) if p['kind'] == 'line']; out['todo'] = len(todo); out['done'] = 0
@@ -1835,16 +1836,18 @@ def sing_work(x, pid, ref):
     return listen
 
 @app.post('/sing')
-async def sing(request: Request, pid: str = Query(...), ref: str = None):
+async def sing(request: Request, pid: str = Query(...), ref: str = None, me: str = None):
     """(v7.1) a recording of a whole pizmon, or of as much of it as was sung -> a job: /job/<id> gives its 'part' while it goes on (the lines that were found, and those that are checked already), and at the end the same with
-       'count' (sing.line, sing.lost). ref: the hazzan's recording the lines are held against and played from (none: the pizmon's main one)"""
+       'count' (sing.line, sing.lost). ref: the hazzan's recording the lines are held against and played from (none: the pizmon's main one). me: a name
+       the page made up for itself: a new recording from the same page takes the place of the one before it (a class behind one address is many pages). The recording is not kept"""
     if SEAR is None: return JSONResponse({'err': 'this server cannot follow a whole pizmon: check it line by line'}, status_code=501)
     d = await run_in_threadpool(lyrics); s = (d.get('s') or {}).get(str(pid)) if isinstance(d, dict) else None
     if not isinstance(s, dict) or not s.get('l') or str(pid).startswith('t'): return JSONResponse({'err': 'no such pizmon'}, status_code=404)
     if ref not in (s.get('t') or {}): ref = s.get('b') if s.get('b') in (s.get('t') or {}) else None
-    who = client_of(request); now = [v for v in list(JOBS.values()) if v.get('sing') and v['state'] in ('queued', 'running')]
-    if any(v.get('who') == who for v in now): return JSONResponse({'err': 'a whole pizmon of yours is being checked already: wait for it, then try again'}, status_code=429)
-    if len(now) >= SING_JOBS or too_busy(): return busy()
+    who = client_of(request); me = str(me or '')[:40]; now = lambda: [v for v in list(JOBS.values()) if v.get('sing') and v['state'] in ('queued', 'running') and not v.get('stop')]
+    for v in now():
+        if me and v.get('me') == me and v.get('who') == who: v['stop'] = True
+    if len(now()) >= SING_JOBS or too_busy(): return busy()
     data = await read_body(request, MAX_BODY['submit'])
     if data is None: return too_big(MAX_BODY['submit'])
     if len(data) < 1000: return JSONResponse({'err': 'no audio'}, status_code=400)
@@ -1852,8 +1855,8 @@ async def sing(request: Request, pid: str = Query(...), ref: str = None):
     except Exception as e: return JSONResponse({'err': 'decode: ' + str(e)[:200]}, status_code=400)
     if x.shape[0] < SR * 2: return JSONResponse({'err': 'too short'}, status_code=400)
     if x.shape[0] > SR * SING_MAX: x = x[:SR * SING_MAX].copy()
-    if len([v for v in list(JOBS.values()) if v.get('sing') and v['state'] in ('queued', 'running')]) >= SING_JOBS or too_busy(): return busy()   # (as /check: others were let in meanwhile)
-    j = new_job(sing_work(x, str(pid), ref), who=who); JOBS[j]['sing'] = True
+    if len(now()) >= SING_JOBS or too_busy(): return busy()   # (as /check: others were let in meanwhile)
+    j = new_job(sing_work(x, str(pid), ref), who=None); JOBS[j].update(sing=True, who=who, me=me)
     return JSONResponse({'job': j}, status_code=202)
 
 @app.get('/sing', response_class=HTMLResponse)

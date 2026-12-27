@@ -14,7 +14,7 @@ def song(parts, C=30, seed=0):
         elif p[0] == 'n': s += [x for i in range(p[1]) for x in ([2 + i % 3] * 6 + [0] * 20)]
         else: s += [x for u in L[p[0]][p[1]:p[2]] for x in ([u] * 6 + [0] * 8)]
     P = np.full((len(s), C), .002); P[np.arange(len(s)), s] = 1; P += r.rand(*P.shape) * 1e-4; P /= P.sum(1, keepdims=True); return np.log(P)
-def walk(parts, **k): lp = song(parts, **k); return lp, SI.pieces(LS.track(lp, L, W), len(lp) * LS.SPF)
+def walk(parts, **k): lp = song(parts, **k); return lp, SI.pieces(LS.track(lp, L, W), len(lp) * LS.SPF, L, W)
 F = lambda n: (n, 0, len(L[n]))
 # 1. the lines as they were sung
 lp, P = walk([('q', 100), F(0), ('q', 60), F(1), ('q', 5), F(2), ('q', 60)]); need([(p['k'], p['kind']) for p in P] == [(0, 'line'), (1, 'line'), (2, 'line')], 'three lines, in their order')
@@ -26,6 +26,8 @@ lp, P = walk([F(0), ('q', 40), (3, 0, 11), ('q', 90), F(3), ('q', 60)]); need([(
 lp, P = walk([F(3), ('q', 40), (3, 6, 17), ('q', 60)]); need([(p['k'], p['kind']) for p in P] == [(3, 'line'), (3, 'again')], 'its end, sung again, is not judged')
 lp, P = walk([F(0), ('q', 40), (3, 0, 11), ('q', 150), F(1), ('q', 60)]); q = P[1]; need((q['k'], q['kind']) == (3, 'line') and q['b'] > q['to'] + 2 and q['b'] <= P[2]['from'], 'a line whose end was not heard is checked whole: its end is looked for until the next line begins')
 lp, P = walk([F(0), ('q', 40), (3, 0, 11), ('q', 900)]); need(near(P[1]['b'], P[1]['to'] + SI.HOLD), 'for five seconds at the most')
+lp, P = walk([F(0), ('q', 200), (3, 6, 17), ('q', 60), F(1)]); q = P[1]; need((q['k'], q['kind']) == (3, 'line') and P[0]['to'] < q['a'] < q['from'] - 2, 'the end of a line that was not just sung: a line whose beginning was not heard, and that is looked for before it'); need(q['in'] == [1, 2] and P[0]['in'] == [0, 1], 'and which of its words were found')
+need([p['kind'] for p in SI.pieces([{'k': 3, 'at': (100, 300), 'u': [(100, 110), (290, 300)], 'cost': .1, 'whole': True}, {'k': 7, 'at': (350, 500), 'u': [None, (490, 500)], 'cost': .1, 'whole': False}], 20.0, {3: [5, 6], 7: [5, 6]})] == ['line', 'again'], 'two lines of the same words are one line in this')
 # 3. what was sung and is no line of the pizmon
 lp, P = walk([('q', 50), F(0), ('n', 14), F(1), ('q', 50)]); X = SI.lost(lp, P); need(len(P) == 2 and len(X) == 1 and P[0]['to'] <= X[0]['from'] < X[0]['to'] <= P[1]['from'], 'letters that are no line of it, for a while: "I could not follow you here"')
 lp, P = walk([('q', 50), F(0), ('n', 4), F(1), ('q', 50)]); need(SI.lost(lp, P) == [], 'a few of them: nothing is said')
@@ -43,6 +45,9 @@ need(l['words'][0].get('throat') == ['ח'] and 'throat' not in l['words'][1], "a
 need('throat' not in SI.line(out, {**sm, 'clean': False}, p, 50.0)['words'][0] and SI.line(out, {**sm, 'cant_hear': True}, p, 50.0)['say'] == 'cant_hear' and all(w['him'] is None for w in SI.line(out, sm, p, None)['words']), 'nothing about letters on a take that is not clear; no hazzan, no times of his')
 need(SI.line(out, {**sm, 'why': [None, None, None, 'swapped', 'swapped'], 'marks': ['ok', 'ok', '', 'off', 'off']}, p, 50.0)['swapped'] == [3], 'two words that changed places')
 need(SI.count([l, SI.bare(p, ['אחד']), {**l, 'kind': 'again'}]) == {'lines': 1, 'words': 4, 'ok': 2, 'unsure': 1, 'off': 1}, 'the count: checked lines only, and only words with a letter that can be heard')
+e = {**p, 'in': [3, 4]}; l = SI.line(out, {**sm, 'marks': ['off', 'unsure', '', 'ok', 'unsure']}, e, 50.0); need([w['m'] for w in l['words']] == [None, None, None, 'ok', 'unsure'] and l['part'] == 'end' and l['words'][0]['you'] is None, 'only the end of a line was found, and the check heard nothing of the rest: that is what was sung, and the rest is not judged')
+l = SI.line(out, {**sm, 'marks': ['ok', 'off', '', 'ok', 'unsure']}, e, 50.0); need([w['m'] for w in l['words']] == ['ok', 'off', '', 'ok', 'unsure'] and l['part'] is None, 'the check heard its first word: the line has a hole in it, and the hole is told')
+l = SI.line(out, {**sm, 'marks': ['ok', 'ok', '', 'off', 'off'], 'why': [None, None, None, 'swapped', 'swapped']}, {**p, 'in': [0, 1]}, 50.0); need([w['m'] for w in l['words']] == ['ok', 'ok', None, None, None] and l['part'] == 'start' and l['swapped'] == [], 'only its beginning: as much')
 # 5. a recording's times as the pages read them
 need(EART.places('20,0;60,1;90,-1;100,0;130,2') == {0: (2.0, 6.0), 1: (6.0, 9.0), 2: (13.0, 21.0)} and EART.places('') == {} and EART.places(None) == {}, "a line's place is its first one, to the next event")
 print('\n' + ('FAILED' if bad else 'ALL GOOD')); sys.exit(1 if bad else 0)
