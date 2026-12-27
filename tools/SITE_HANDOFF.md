@@ -30,6 +30,7 @@ no server work and no keys.
 | Public page (use this one) | `https://dikduk.thepizmonim.com/try` (the Mac) |
 | The backup (the Space) | `https://davidsitt-pizmonim-dikduk.hf.space/try` |
 | Open on a pizmon | `…/try?pz=200` |
+| The whole pizmon in one recording (from v7.1 on) | `https://dikduk.thepizmonim.com/sing?pz=200` |
 | Open on a pizmon **and a line** | `…/try?pz=200&line=3` (1-based line of the site's lyrics for that pizmon) |
 | Open on a Tehillim pasuk | `…/try?th=23&line=1` |
 | Pick which hazzan recording to compare with | `…&rec=200%20Dodi.mp3` (an archive file name; default = the site's main recording `b`) |
@@ -244,6 +245,16 @@ ears, each asked: do the words of THIS line fit this clip better than the words 
   for "another line" is the event's line index (`k` → `like`), not its time; for "too short", the time of the event
   after it.
 - This replaces the short list under v6.3 below (those 32 pizmonim were the first look).
+
+## v7.1 (Dec 26; not merged yet) — sing the whole pizmon
+
+- **What a visitor notices**: in a pizmon, above its lines, a button *Sing the whole pizmon*. He sees the words, taps Record, sings as much as he knows (up to 8 minutes) and taps Stop. The lines he sang appear, are checked one by one, and every word is there to see: missing in red, *couldn't hear* in grey, the rest plain.
+  A tap on a word plays the hazzan and then him; *Practice* opens the line by itself.
+- **Nothing to do for it**: the button is `embed.js`'s own, and is there only on a server that has it (`caps`: `sing`) and in a pizmon, not in Tehillim. `data-whole="1"` (or `whole: true`): a pizmon opens on it. `onWhole(result, {pid, rec})`: what came of it, for the site's own progress marks. New strings: `whole`, `wholeNo` and
+  those that begin with `sw`.
+- **How long it takes**: the lines are found within a tenth of the singing's length, and then come one by one. On the Mac a pizmon of four minutes should be done in well under a minute, on the backup in two or three (the first time a pizmon is sung there, longer). A visitor with a single line is not kept waiting.
+- **What it does not say** is on purpose (LAB_NOTES §69): it never says that a line was left out, only that it did not find it.
+- **The hazzan's recordings**: the checker's server reads them from pizmonim.org's MP3 folder, which refuses programs that do not call themselves a browser. When the new site has them, set `DK_ARCHIVE` on the server to that folder's address (and `data-archive` in the page), or to a folder on the Mac.
 
 ## v7.0 (Dec 26; not merged yet) — the hazzan's line from the ear's own times
 

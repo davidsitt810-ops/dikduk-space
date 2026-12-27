@@ -93,7 +93,7 @@ DEV = 'cpu'
 if os.environ.get('DK_DEVICE', '').lower().startswith('cuda') and torch.cuda.is_available(): DEV = 'cuda'
 elif os.environ.get('DK_DEVICE', '').lower().startswith('mps') and getattr(torch.backends, 'mps', None) and torch.backends.mps.is_available(): DEV = 'mps'
 SR = 16000
-ARCHIVE = 'https://www.pizmonim.org/MP3/'
+ARCHIVE = os.environ.get('DK_ARCHIVE', '').strip() or 'https://www.pizmonim.org/MP3/'   # (v7.1) where the hazzan's recordings are read from: the address of a folder of mp3s, or a folder on this machine. The old site refuses plain programs (406): when the recordings are to be had from the new site, or as files, this is the place to say so
 UA = {'User-Agent': 'Mozilla/5.0 (pizmonim dikduk checker)', 'Accept': '*/*'}
 CACHE_DIR = os.environ.get('DK_CACHE', '/tmp/dkcache')
 os.makedirs(CACHE_DIR, exist_ok=True)
@@ -502,7 +502,11 @@ def fetch_archive(fname: str) -> bytes:
     if tf == '':
         if not TEHILLIM_BASE: raise ValueError('no Tehillim audio on this server (put the files in static/tehillim or set DK_TEHILLIM_BASE)')
         d = get_capped(TEHILLIM_BASE.rstrip('/') + '/' + fname)
-    else: d = get_capped(ARCHIVE + requests.utils.quote(fname))
+    elif not re.match(r'https?://', ARCHIVE):   # (v7.1) a folder: the file itself, and no copy of it
+        p = os.path.join(ARCHIVE, os.path.basename(fname))
+        if not os.path.isfile(p): raise ValueError('that recording is not in the folder of recordings')
+        with open(p, 'rb') as fh: return fh.read()
+    else: d = get_capped(ARCHIVE.rstrip('/') + '/' + requests.utils.quote(fname))
     open(key, 'wb').write(d); mp3_trim()
     return d
 

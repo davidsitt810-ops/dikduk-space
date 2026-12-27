@@ -516,6 +516,17 @@ Settings (environment variables) new in v6.5.2, beside `DK_KEY`, `DK_PUBLIC`, `D
   `hazzan_key` (`DK_HAZZAN_KEY` is read), `review_token_header` (`x-dk-token` is read). A page tests these, e.g.
   `SRV && Array.isArray(SRV.caps) && SRV.caps.includes('meta_header')`, never `version`.
 
+v7.1 (Dec 26; branch `v71`, on top of v7.0): **sing the whole pizmon** (LAB_NOTES §69; `sing.py`, `POST /sing`). One recording of as much of a pizmon as somebody knows, up to eight minutes, and no line to pick. The checker follows it line by
+line, checks every line that was sung as it checks a line, and shows what was sung, in the order in which it was sung, word by word.
+
+- **On the site's page** (`embed.js`): a button, "Sing the whole pizmon", above the lines of a pizmon, on a server that can follow one (`/health` `caps`: `sing`). The words to sing from; the lines as they are found and checked; then each word: missing is red, "couldn't hear" is grey; a tap plays the hazzan's word and then
+  the singer's; "Practice" opens the line by itself. A page of its own: `/sing` (`/sing?pz=313`).
+- **Twenty whole recordings** by singers it had never heard in them (60 minutes, 418 lines, 1,567 words): 95.2% of the words ticked, 2 called missing; of 60 words cut out of the sound 52% told as missing (one line at a time: 96.1%, 13 of 2,117, 61%). As a phone in a room sends it (14 of them): 91.7% ticked, 3 of 1,026 missing.
+- **It claims only what it knows.** A line it did not find is not called left out; half a line sung as a refrain is not called missing; a stretch it could not follow is said to be that.
+- `POST /sing?pid=<pizmon>&ref=<recording>` with the sound as the body gives a job. `GET /job/<id>` gives its `part` while it goes on (`lines`, `done`, `todo`), and at the end the same with `count`. The recording is not kept. The work is done in pieces: whoever is waiting with a single line goes first.
+- `DK_SING_MAX` (480): seconds of singing at most. `DK_ARCHIVE`: where the hazzan's recordings are read from (the address of a folder of mp3s, or a folder on this machine; default: the old site's).
+- Tests: `tools/t_sing.py` (no models, in the automatic checks), `tools/t_sing_ui.py` (the page in a browser).
+
 v7.0 (Dec 26; branch `v70`, on top of v6.9): **the hazzan's line is cut where the ear found it, not where somebody tapped** (LAB_NOTES §68; `eartimes.py`, `ear_times.json`). The site's line times are taps: for one
 line in 28 ▶ played a place where the hazzan sings something else, and one line in nine that he sings had no tap at all.
 

@@ -4240,3 +4240,45 @@ the places its own `/lyrics` gives: 31 of 31 words ticked; with a word cut out, 
 real server there, torch 2.4.1 on an Apple M1 with its graphics (MPS), and then on the same machine's processor: ten lines sung by another singer than the hazzan, Whisper and the vowel hint with them. **The same marks on all ten (40 words), the same hints, and the sung ear's
 numbers the same to the third digit.** No error in the log, and `mac/ears.py` says all three ears are ready. Its seconds say nothing (a shared machine with 7 GB of memory: 26 s a check on its graphics, 7.5 on its processor; the mini itself read a pasuk in .4 s when it was measured, before this ear). To run it again
 before a new version goes to the Mac: merge the version into `mactest` and push.
+
+## 69. Sing the whole pizmon (v7.1, branch `v71`; Dec 26, evening)
+
+**The question.** The checker asks for one line at a time: pick it, hear it, sing it, read it. Nobody sings a pizmon that way. §66's walk finds by itself which line is being sung. Can somebody sing the whole of it into the phone, and be told word by word?
+
+**How.** `POST /sing` takes one recording of eight minutes at the most. The sung ear hears it window by window, the walk (`linesync.track`) finds the lines, and each line that was found is cut out (from .25 s before its first letter to .45 after its last, never into a
+neighbour's letters) and goes through the whole check as a line does: every ear, and the hazzan's line beside it. The page shows what was sung, in the order in which it was sung (`sing.py`; `embed.js`: "Sing the whole pizmon"; a page of its own at `/sing`). The recording
+is not kept.
+
+**What it does not claim.** Four rules, each from something the first twenty recordings showed:
+- A line that was not found is not called left out. People sing a few of a pizmon's stanzas, and the ear loses a line now and then. The page names the lines between the first and the last that it did not find: "If you did sing them, I lost them."
+- Half a line can be a refrain. When the walk found only the end of a line (or only its beginning) and the check hears no word of the rest either, that half is what was sung, and the rest is not judged. When the check does hear a word of the rest, the line has a hole in it, and the hole
+  is told. The end of the line that was just sung, sung once more, and a line broken off and begun again, are shown and not judged.
+- A stretch in which the ear wrote eight letters or more in four seconds or more and no line was found is said as "I could not follow you here", with a button to hear it.
+- **A short line that lost a word can be lost altogether** (14 of the first 60 holes): what is left of it explains too little for the walk. But its place is known, between its neighbours: where something is written there, the line that belongs there is tried (`sing.holes`), and taken when half
+  of its words stand in the sound. That brought back 7 of 11, and added no line to the same twenty recordings as they were.
+
+**Twenty whole recordings** by singers the ear had never heard in them (the test side of §66, 45 s to 7 minutes, drawn by lot), sent as a student's recording with the pizmon's main recording as the hazzan. In each, up to three lines had one word cut out of the sound.
+
+| | as recorded, 20 recordings, 60 minutes | as a phone in a room sends it, 14 recordings, 44 minutes |
+|---|---|---|
+| lines checked | 418 | 289 |
+| words that were sung | 1,567 | 1,026 |
+| ticked | **95.2%** | 91.7% |
+| "couldn't hear" | 4.7% | 8.0% |
+| called missing | **2 (.13%)** | 3 (.29%) |
+| words cut out | 60 | 42 |
+| told as missing | 52% | 45% |
+| "couldn't hear" | 9 | 10 |
+| in half a line, or a line, that was not found (the page says which) | 14 | 8 |
+| ticked all the same | 6 | 5 |
+
+(One line at a time, §64: 96.1% ticked, 13 of 2,117 called missing, 61% of holes told.) Of the six holes that were ticked, three are no mistake: the word is sung twice there (448 line 0, 208 line 0), or the hole was in the line's end sung once more (575 line 1).
+The two words called missing have not been listened to by a person.
+
+**What it takes.** On this box's two cores .41 s for a second of singing once the hazzan's lines are known to the server (.6 to .7 the first time); the lines are on the page after a tenth of the recording's length, and fill in one by one. The Mac's graphics chip should do it several times faster
+(not measured). The work is cut into pieces (a minute of hearing, or one line), and between two pieces whoever is waiting with a single line goes first. Three whole pizmonim at most are in work at once on a processor, six on a graphics chip; a new recording from the same page takes the place of the one before it.
+
+**Not tested**: a student, a child, a real phone's own recording, two people singing together.
+
+**Where the hazzan's recordings come from.** The old site refuses programs that do not call themselves a browser (406), and the server has always asked with a browser-like name that says what it is. The project's other chats treat that as closed, and rightly ask that nobody lean on it. `DK_ARCHIVE` (v7.1) lets
+the server read them from another address, or from a folder on its own disk, as soon as there is one: Sam's new site, or the files themselves. Nothing is changed until it is set.
