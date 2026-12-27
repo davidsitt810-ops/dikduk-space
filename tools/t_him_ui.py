@@ -53,7 +53,7 @@ async def main():
             for on in (True, False):
                 NOW['caps'] = ['him'] if on else ['vowel_hint']; ASKED.clear(); C = await B.new_context(viewport={'width': 400, 'height': 850}, permissions=['microphone']); P = await C.new_page(); errs = []; P.on('pageerror', lambda e: errs.append(str(e))); await P.add_init_script(SPY)
                 await P.route('https://www.pizmonim.org/**', sound); await P.goto(base + path); await P.wait_for_timeout(700)
-                if path == '/': await P.fill('#pid', '26'); await P.click('#go'); await P.wait_for_timeout(400); await P.locator('.ln[data-k="0"]').click()
+                if path == '/': need(await P.locator('#srv').inner_text() == 'Ready', where, 'the server is found', await P.locator('#srv').inner_text()); await P.fill('#pid', '26'); await P.click('#go'); await P.wait_for_timeout(400); await P.locator('.ln[data-k="0"]').click()
                 await walk(P, where + ('' if on else ', an older server'), sel, fw, on); need(not errs, where, 'no errors on the page', errs[:3]); await C.close()
         await B.close()
     srv.shutdown()

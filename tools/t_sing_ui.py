@@ -25,6 +25,7 @@ class Stub(http.server.BaseHTTPRequestHandler):
         s.send(b'{}', code=404)
     def do_GET(s):
         u = urllib.parse.urlsplit(s.path); q = dict(urllib.parse.parse_qsl(u.query))
+        if u.path == '/': return s.send(open(os.path.join(ROOT, 'static', 'index.html'), encoding='utf-8').read().encode(), 'text/html; charset=utf-8')
         if u.path == '/site': return s.send(('<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><style>body{margin:0;background:#2A1317;font-family:system-ui}</style></head><body><div data-dikduk data-api="http://%s" data-pz="26"%s></div><script>window.__whole=[]</script><script src="/embed.js"></script></body></html>' % (s.headers['Host'], ' data-whole="1"' if q.get('whole') else '')).encode(), 'text/html; charset=utf-8')
         if u.path == '/embed.js': return s.send(open(os.path.join(ROOT, 'static', 'embed.js'), encoding='utf-8').read().encode(), 'text/javascript; charset=utf-8')
         if u.path == '/lyrics': return s.send(json.dumps(LY).encode())
@@ -54,6 +55,9 @@ async def main():
         # 1. an older server
         NOW['caps'] = ['him']; P = await page('/site'); need(await vis(P, 'lines') and not await vis(P, 'whole'), 'an older server: the lines, and no such button'); await P.context.close()
         P = await page('/site?whole=1'); need(await vis(P, 'lines') and not await vis(P, 'sw'), 'and a page that asks for it opens on the lines all the same'); await P.context.close()
+        # ... and the lab page: it finds its server, opens what its address asks for, and shows the way to the whole only where there is one
+        for caps in (['him'], ['sing', 'him'], None):
+            NOW['caps'] = caps; P = await page('/?pz=26&line=2'); st = await P.locator('#srv').inner_text(); need(st == 'Ready' and LINES[1] in await P.locator('#lineWords').inner_text() and await P.locator('#wholeP').is_visible() == bool(caps and 'sing' in caps) and not P.errs, 'the lab page,', caps, '->', st, P.errs[:2]); await P.context.close()
         # 2. from the lines to the whole
         NOW['caps'] = ['sing', 'him']; P = await page('/site'); need(await vis(P, 'whole') and await text(P, 'whole') == 'Sing the whole pizmon', 'the button is there'); await P.click(S % 'whole'); await P.wait_for_timeout(200)
         need(await vis(P, 'sw') and not await vis(P, 'lines') and [x.strip() for x in (await text(P, 'swText')).split('\n') if x.strip()] == LINES, 'the words to sing from'); await shot(P, 'sing_1_words')
