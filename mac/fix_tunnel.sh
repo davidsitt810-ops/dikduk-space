@@ -29,6 +29,9 @@ cat > "$TMP" <<P
 P
 sudo cp "$TMP" "$PLIST"; sudo chown root:wheel "$PLIST"; sudo chmod 644 "$PLIST"; rm -f "$TMP"
 sudo launchctl bootout system/"$LABEL" 2>/dev/null || true
+# (v7.2) bootout can return before the old tunnel has ended (it waits up to 30 s for what is under way), and launchd refuses
+# a start until then: the script would stop here with nothing running
+for i in $(seq 1 60); do sudo launchctl print system/"$LABEL" >/dev/null 2>&1 || break; sleep 1; done
 sudo launchctl bootstrap system "$PLIST"
 echo "== checking https://$HOST/health (up to 2 minutes)"
 for i in $(seq 1 30); do

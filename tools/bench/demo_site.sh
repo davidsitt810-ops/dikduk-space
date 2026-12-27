@@ -5,7 +5,7 @@
 # usage: demo_site.sh <dir> [server = http://127.0.0.1:7861] [port = 8099]
 #        pages: demo_th23.html (Tehillim 23, line 1), demo_th23_2.html (line 2), demo_follow.html
 #               demo_fallback.html (the first of its two servers is dead), demo_primary.html (the second is), demo_alldead.html (both are)
-D=${1:?a folder for the demo site}; API=${2:-http://127.0.0.1:7861}; PORT=${3:-8099}; R=$(cd "$(dirname "$0")/../.." && pwd); mkdir -p "$D"
+D=${1:?a folder for the demo site}; API=${2:-http://127.0.0.1:7861}; PORT=${3:-8099}; R=$(cd "$(dirname "$0")/../.." && pwd); mkdir -p "$D"; D=$(cd "$D" && pwd)   # (v7.2) absolute: with a folder named from here ("../site") it did not come up
 cp "$R/static/embed.js" "$D/embed.js"
 for f in demo_th23_2.html demo_follow.html; do sed "s#http://127.0.0.1:7861#$API#g" "$R/tools/$f" > "$D/$f"; done
 sed 's/data-th="23" data-line="2"/data-th="23" data-line="1"/' "$D/demo_th23_2.html" > "$D/demo_th23.html"

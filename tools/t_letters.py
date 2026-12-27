@@ -1,7 +1,8 @@
 """End-to-end test of the letter checker against a running server (default http://127.0.0.1:7861):
 1. every example snippet in static/letters.json, posted as the student's take for its own letter -> should be right
    (they were chosen because the checker hears them right; this checks the whole route: mp3 in, trim, probe, verdict);
-2. a few Israeli word cuts (FLEURS) for ע ח ק ת -> ע ח ק wrong or unsure, never right; ת right or unsure;
+2. a few Israeli word cuts (FLEURS) for ע ח ק ת -> ע ח ק wrong or unsure, never right; ת right or unsure — left out, and
+   said so, where the FLEURS recordings are not beside the repository (../fleurs; until v7.2 the test stopped there);
 3. odd inputs: silence, a tone, a tiny body, a letter the checker does not know, strict mode on an unsure take.
 usage: t_letters.py [base url]"""
 import sys, os, json, glob, io, wave, struct, math, random
@@ -34,7 +35,6 @@ print(f'examples: {n} posted, right {ok}, unsure {unsure}, wrong {n - ok - unsur
 # 2. Israeli cuts
 rows = [r for r in json.load(open(os.path.join(HERE, 'letters_rows.json'), encoding='utf-8')) if r['src'] == 'il' and r['c'] in 'עחקת' and r.get('first')]
 random.seed(1); random.shuffle(rows)
-meta = json.load(open(os.path.join(HERE, '..', 'fleurs', 'dev.json'), encoding='utf-8'))
 def wav_bytes(x):
     b = io.BytesIO(); w = wave.open(b, 'wb'); w.setnchannels(1); w.setsampwidth(2); w.setframerate(16000); w.writeframes((np.clip(x, -1, 1) * 32767).astype('<i2').tobytes()); w.close(); return b.getvalue()
 sys.path.insert(0, SPACE); import subprocess
@@ -51,7 +51,7 @@ for r in rows:
     if st != 200: fails.append(('israeli status', r['c'], st, j)); continue
     if r['c'] in 'עחק' and j['v'] == 'right': fails.append(('israeli called right', r['c'], r['w'], j.get('why')))
     if r['c'] == 'ת' and j['v'] == 'wrong': fails.append(('israeli tav called wrong', r['w'], j.get('why')))
-print('israeli word-initial takes:', {c: v for c, v in res.items()})
+print('israeli word-initial takes:', {c: v for c, v in res.items()} if any(res.values()) else 'left out (no ../fleurs beside the repository)')
 # 3. odd inputs
 sr = 16000
 st, j = post(wav_bytes(np.zeros(sr * 2, dtype=np.float32)), 'ע'); print('silence:', st, j.get('v'), j.get('say'))

@@ -1,5 +1,7 @@
-# The checks that need no models (numpy and node only, under a minute), on every push and pull request:
+# The checks that need no models (numpy and node only, a minute or two), on every push and pull request:
 # every .py compiles, the live pages' scripts parse, the shva rules hold, the three copies of the word rule agree, and the measured numbers did not move.
+# (v7.2) And beside them (job `start`): the server really starts, every route answers and a check runs through, its
+# listening models made up. Before, a version that could not start at all went through every check green.
 name: checks
 on: [push, pull_request]
 permissions:
@@ -15,11 +17,11 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
-      - run: pip install numpy
+      - run: pip install numpy pyyaml
       # every top-level .py (app.py imports shva.py and the rest at startup without a try: a file that does not compile
       # takes the server down after mac/update.sh), and the tools
       - name: python files compile
-        run: python -m compileall -q *.py mac/ears.py tools
+        run: python -m compileall -q *.py mac/*.py tools
       - name: the shva rules and notes (shva.py, no models)
         run: python -B tools/t_shva_rules.py
       - name: the pages' scripts and the JSON files parse
@@ -52,7 +54,32 @@ jobs:
         run: python -B tools/t_eartimes.py
       - name: a whole pizmon in one recording, what is made of the lines that were found (v7.1; no model)
         run: python -B tools/t_sing.py
+      - name: what was read of a pasuk — words left out, said again, something else for them, the word of a nearly equal pasuk, the Name (v7.2; no model)
+        run: python -B tools/t_read.py
+      - name: what both pages say of it, in the same words (v7.2)
+        run: python -B tools/t_beside.py
+      - name: the Mac's update script on a made-up Mac — a good version, bad ones, and the way back (v7.2; bash and git, no server)
+        run: python -B tools/t_update.py
+      - name: the watch's alerts — every trouble it should tell, and nothing else (v7.2; a made-up curl and gh, no server asked)
+        run: python -B tools/t_watch.py
       - name: the line score agrees in rule.py and embed.js
         run: python -B tools/t_score.py 3 20000
       - name: the measured numbers did not move (tools/rule_baseline.json)
         run: python -B tools/rule_baseline.py
+  # (v7.2) versions as the Dockerfile and mac/install.sh have them; what is not pinned there is not pinned here, so a new
+  # fastapi that breaks the server turns this red before David installs it
+  start:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - run: pip install torch==2.4.1 --index-url https://download.pytorch.org/whl/cpu
+      - run: pip install transformers==4.44.2 "huggingface_hub>=0.24,<1.0" fastapi uvicorn numpy requests
+      - run: sudo apt-get update -qq && sudo apt-get install -y -qq --no-install-recommends ffmpeg
+      - name: the server starts, every page and route answers, a line read and a line sung are checked (nothing fetched)
+        run: python -B tools/t_start.py
+      - name: the server's doors, queue, files, lists and learned voices (nothing fetched)
+        run: python -B tools/t_server.py

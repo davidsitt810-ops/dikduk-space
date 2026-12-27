@@ -5,7 +5,7 @@
 # for that name and touches nothing else there.
 #   bash tunnel.sh dikduk.thepizmonim.com
 # Step 1 opens a browser window: log in to Cloudflare and pick the domain (that is the only sign-in; the script never
-# sees a password). Steps 3–5 ask for your Mac password (sudo) to install the tunnel as a service that runs at boot.
+# sees a password). Step 4 asks for your Mac password (sudo) to install the tunnel as a service that runs at boot.
 set -euo pipefail
 HOST="${1:-}"; NAME="dikduk"
 [ -n "$HOST" ] || { echo "usage: bash tunnel.sh <hostname>   e.g. bash tunnel.sh dikduk.thepizmonim.com"; exit 1; }
@@ -42,14 +42,3 @@ ingress:
   - service: http_status:404
 EOF
 exec bash "$(dirname "$0")/fix_tunnel.sh" "$HOST"   # cloudflared's own "service install" starts it without "tunnel run" on macOS (error 1033)
-
-say "5. checking https://$HOST/health"
-for i in $(seq 1 30); do
-  if curl -fs -m 8 "https://$HOST/health" >/dev/null 2>&1; then
-    echo "up: https://$HOST  — the letter checker is at https://$HOST/letters, the booth at https://$HOST/record"
-    echo "For the site: data-api=\"https://$HOST https://davidsitt-pizmonim-dikduk.hf.space\" (this Mac first, the Space when it is not answering)."
-    exit 0
-  fi
-  sleep 4
-done
-echo "https://$HOST does not answer yet. DNS can take a few minutes; try: curl https://$HOST/health — and the service log: sudo tail -50 /Library/Logs/com.cloudflare.cloudflared.err.log"
