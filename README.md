@@ -586,6 +586,9 @@ Then a Factory rebuild of the Space, whose booth recordings are saved first (`to
 - **v6.62's doubtful clips, with v7.0's times.** Of the 343 lines whose clip in the main recording is doubtful, the ear has given
   298 another place, and they have their ▶ again; for 28 it found no place (another line is sung where the tap was, and this one was
   found whole nowhere), and 17 still want somebody's ears: these 45 have no ▶ (with a server before v7.0: all 343).
+- **Line times for the recordings that nobody tapped** (`tools/more_times.py`, LAB_NOTES §72; a tool beside the server, for the sites' sing-along): of the 2,395
+  recordings of the typed pizmonim 1,121 have line times. The sung ear goes over the others in a folder, finds out by itself which of them sing the pizmon's
+  words, and writes their times in the same form as `tools/site_times.json`. With `--words` it takes pizmonim too whose words have no vowels, by their consonants. Of the 1,121 it hears those again that do not begin with the pizmon's first word: the ear misses the first words of some recordings. Tried on whole perakim of Tehillim; on singing it tries itself before it writes anything.
 - **Not here** (it needs ears or a hand): those 17; whether `~/dikduk/cache` is in the Mac's backup; a rule for the branch main on
   GitHub; a real iPhone.
 

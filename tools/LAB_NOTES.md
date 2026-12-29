@@ -4553,9 +4553,9 @@ read, in swaps above all. Choosing the words of a gap all at once by an exact se
 for words said elsewhere in the line out of the way: seven answers lost. All were left out.
 
 **What stays.** One word left out is told by this step in three of four (889 of 1,135); a line without nikud (the pizmonim) is
-judged as before: the step was not tried on enough sung lines. One foreign word put into a line is now and then heard as a
-word of the line said twice (27 of 2,657). A skipped word costs two or three points of the hundred, as before: how much a
-missing word should cost is David's to say.
+judged as before: the step was not tried on enough sung lines. One foreign word put into a line is now and then heard as a word
+of the line said twice (27 of 2,657). In a pasuk of the usual length a skipped word costs two or three points of the hundred, in
+a sung line three to ten, as before: how much a missing word should cost is David's to say.
 
 ### The vowels a word is held to
 
@@ -4571,7 +4571,8 @@ rule finds (חק עולם, טהר לב, יגמר נא); 15 of them all are left,
 
 **"Kal" for the word kol** is told on 310 of Tehillim's 311, with a meteg too (293 before). The one left is 35:10, "kal
 atsmotai tomarna", where Rabbi Alouf says "kal", and so do siddurim in Nishmat: there both are right (`nikud.KAL`; 22:15, "kol
-atsmotai", is not one of them). David had said that only "kol" is right, so this one is for him to confirm. **A wrong vowel
+atsmotai", is not one of them). The introduction to the siddur Rinat Yisrael gives the reason: the masoretes and the early
+grammarians testify that this kamats is a long one. David had said that only "kol" is right, so this one is for him to confirm. **A wrong vowel
 before a furtive "ah"** (רוח, למנצח) is called by its own name: 1,467 of 2,736 such notes had said "ah". It is heard no more
 often than before: that needs teaching the ear. **A vav after a letter that has its own vowel** is a letter (עון, מצות, הוות),
 ירושלם has its "a" and its "i", and the Name after me- and she- keeps its "a": 94 of Tehillim's 19,586 words are read
@@ -4686,3 +4687,142 @@ and what is mended in what they read:
 A rule that is right on the takes it was made for can be wrong elsewhere. Three times a mend of ours was, and each time only
 the recount of everything showed it; and the counting has to ask the code exactly as the server does (for some hours it did not
 hand over `place`, and gave the old numbers).
+
+## 72. Times for the recordings that nobody tapped (`tools/more_times.py`; Dec 29; nothing on a server changes)
+
+**The question.** On the sites the words light up only in a recording that has line times: 1,121 of the 2,395 recordings of the
+445 typed pizmonim. Pizmon 110 has ten recordings, and one of them had times. Of the other 1,274 two cannot be played; by their
+labels 588 sing the pizmon, 630 are prayers sung to its tune and 54 are songs in Arabic. And 232 more pizmonim have words
+without vowels: 177 of them have recordings that are not songs in Arabic, 831. §66's walk needs no taps, but it needs the right
+words, and a label does not say whether they are sung: many "prayers" begin with the pizmon itself (35 of the tapped recordings
+have such a label).
+
+**How.** The walk of §66 over the pizmon's words, and then one question (`judge`): of all the letters that the ear wrote, how
+many stand inside a line it is sure of? Three different lines (or all, where there are fewer) and .15 of the letters: he sings
+these words. Under .60 they are only a part of the recording ("in part"), and nothing is lit where he sings something else; from
+.60 on he sings little else, and two lines will do. Only lines that are clearly heard decide (`clear`, below). What the sites
+could not read (times that do not go forward, words that do not fit their line) is left out (`odd`).
+
+**Scraps** (`beside`). Where he sings something else, two or three words of it are easily taken for the beginning or the end of
+a line. Such a piece counts only when the line before it, the line after it or the same line again stands fifteen seconds away
+at the most, among all the lines the ear is sure of; and so does a whole line that is not clearly heard. When the walk has
+joined a beginning and an end into one line and more than two words between them were not heard, that is a piece too.
+
+**Refrains that are written out more than once** (`copies`). The ear cannot hear which of the copies is sung. Where two are as
+good the walk takes the first, and the page would go back to its top (110, 3:18: line 3 for line 17). So the lines go to the
+copies that make the fewest and the shortest jumps on the page. In the 1,121 recordings with taps that moves 63 lines in 28
+recordings, 42 of them by five lines or more. A tap of the same words stands near 27 of them: 23 times it has the new copy, 4
+times the walk's own.
+
+**Measured** on whole perakim of Tehillim, Rabbi Alouf's, with the real ear:
+
+| 30 perakim, 38 minutes | tries | share of the letters | clear lines |
+| --- | --- | --- | --- |
+| their own words | 30 | .987 to 1.0 | every line, 293 of 293 |
+| another perek's words | 90 | .000 | none |
+| a pizmon's words | 120 | .000 to .041 | none or one |
+
+A pizmon with fewer lines has less to go by: 120 has one, 244 two. 1,120 pieces of other words as long as their recordings:
+without the rule for joined lines 17 were taken for them, with it none.
+
+**Bad sound** (`clear`). Ten perakim were made to sound bad: five like an old record (200 to 3,200 Hz, hiss, crackle, a drone),
+five like a loud hall (noise at 3 dB, an echo). Each was tried with the words of 40 pizmonim. The walk is sure of a line at 3.0
+nats a unit, and of a piece of one at 1.5; three such lines were found in 16 of the 400 wrong tries, 15 of them in the hall. The
+first version of this tool had seen only twenty such tries and none taken: twenty were too few. Now the lines that decide have
+to be found at 2.0 and 1.0, and none of the 400 is taken. With their own words all ten are found (in the hall one only "in
+part").
+
+**A recording that sings the words only for a while** (60 made of the same perakim: one of them, or its first three lines, among
+three others; 280 minutes). A whole perek is taken "in part" in 26 of 30; three lines are too few in all 30, and nothing is lit.
+In the 26 that were taken 262 lines are right. In their 98 minutes of other words five pieces light up: three are the very same
+words in another perek, two nobody sang (without `beside` it was fourteen). In eleven the first line took a letter or two from
+what was sung before it, and lights 4 to 8.5 seconds too early; none ends too late. What `beside` costs in real singing: of the
+20,543 lines of §66 it would drop 31, and by the taps 7 of those are really sung there.
+
+**The first words of a recording** (`woken`, `front`). In 30 of 70 perakim the first line lacked its first words, mostly the
+heading: Rabbi Alouf reads "שיר המעלות לדוד" for three seconds and pauses, and the ear wrote nothing until he went on. With two
+seconds of the recording's own sound and a pause of .3 s put before it, it writes them (48 beginnings: whole in 33 before, in
+all 48 after; silence alone did much less). Two other readers: one of 30 beginnings mended, and in 48 of a reader who says the
+perek's number first one became worse. So a recording is heard as before, and only where its times do not begin with the
+pizmon's first word the beginning is heard a second time; what is found counts when it begins earlier and nearer to the first
+word. Only the beginning is taken from it: no line that was there before is moved or lost (60,000 pairs made from the times of
+§66). With the whole tool 28 of the 30 begin with their first word now, all their other lines stand where they were, and no
+other recording changed. Beside the perakim's own line times (`lyrics_tehillim.json`, made in v4 with the ears for reading) 996
+of the 1,001 lines begin within half a second; of the 70 first lines 68 do, and 40 did without the second hearing. Inside a
+recording nothing is lost where one window ends and the next begins (the 81,984 word times of §66 are as dense in the first
+seconds of a window as anywhere). In §66's own times 95 of the 1,121 recordings do not begin with the first word: 49 begin
+inside the first line, 46 with another one. Some singers do that. The tool hears these 95 first of all, and one goes into its
+file, with the mark of its taps, only when its beginning is better and the ear finds four in five of its other lines where they
+were. Whether that cures singing too, the first night on the Mac will say. The checker itself does not lose such words: in 209
+single verses by two other readers, who begin at once, the sung ear alone missed the first words of six; `/check` marked every
+one of those words as said, by its other ears, and so did `/sing` in the first four lines of nine perakim (299 of 299 words).
+
+**A line that begins too early** is in the times of §66 too, and there the hand taps can be asked. In 74 lines (60 of the 1,121
+recordings) the first word stands more than twelve seconds, and more than three usual steps, before the second one. Where the
+site has a tap of the same line near by, it stands beside the second word 13 times and between the two 10 times (the ear took an
+earlier sound for the first word), beside the first one 8 times (he does hold it that long), and once at both; near the other 42
+there is none. So the times alone cannot tell, and nothing is changed here: the list for people names every such line with both
+times (`early`), and somebody listens. The 23 can be mended where the site makes its own file of these times: it has the taps.
+
+**Lines as long as a paragraph** (`follow`). Three texts that are really prayers, and pizmon 18, have lines of 150 to 430
+sounds. The walk gives a premium for the next line, half a point for each of its sounds, and takes 18 for a piece of a line: two
+words of such a line paid for themselves, and it went round and round in pieces of all of them (made-up sound: 628 pieces where
+three lines were sung). In a text with a line longer than 72 the premium is now held at the price of a piece, and all of them
+are found. The others keep the walk as it is: held everywhere, it made 16 first lines of the mixed recordings begin too early
+instead of 11, and nothing better. The finished times of §66 were made before this, and 35 of those recordings (22 pizmonim)
+have such lines; beside the taps one of them is bad (426, four lines in six seconds, and nothing after that).
+
+**Words without vowels** (`--words`). A page without vowels does not say how it is sung, but its consonants do not change: only
+the strong letters are looked for, all but alef, he, vav and yod (they may be vowels; ש counts as ס), and what the ear wrote
+besides them becomes one blank (`bare`, `thin`). A line has to have three: a line of one strong letter was found 12 of 73 times
+where nobody sang it, one of two once, one of three to nine once in 511. Every line has to be a clear one here.
+
+Then each word needs its beginning (`begins`, `spell`). Many words begin with one of the four, before their first strong letter,
+and one in 35 has no other letter: הוא, יה. The ear wrote something for them too, vowels and soft letters between the strong
+ones, and `spell` finds the cheapest way to read that as the letters of the words that stand there. What each step costs was
+counted in 51 perakim whose words and times are known (5,084 words): the ear leaves out the first alef, he, vav or yod of one
+word in eight and the space between three neighbours in ten, and one word in thirty has a space inside. Over a break (another
+line, an interlude) nothing is looked for further than three seconds from the strong letter, or a hum becomes the first letter
+of the next line, up to 19 seconds too early.
+
+Beside the times that the same walk gives with the vowels, 70 perakim (in brackets: before `spell`):
+
+| | within .3 s | within 1 s |
+| --- | --- | --- |
+| 1,002 lines: where they begin | 98.6% (96.7%) | 99.8% |
+| where they go out | 98.5% (95.0%) | 99.9% |
+| 4,601 words that begin with a strong letter | 100% | 100% |
+| 3,046 that begin with one of the four | 98.7% (97.2%) | 100% |
+| 123 with no strong letter | 99.2% (71.5%) | 100% |
+
+19 of the 70 were heard for the first time when the rule was finished: there 28 of 29 such words stand right, and 18 did before.
+
+| the 30 perakim of the first table, without their vowels | |
+| --- | --- |
+| their own words | all 30 taken, share .977 to 1.0; 295 of the 295 lines that the vowels give |
+| other texts (120 of the 232) | none taken |
+| ten in bad sound, 60 other texts each | old record: none of 300 (but pizmon 0.15, which is perek 23 itself); loud hall: 2 of 300, "in part" |
+| their own words | 5 of 5; in the hall 4 of 5 (the fifth: only two clear lines, .23 of the letters) |
+| mixed, 60 recordings | a whole perek in part in 26 of 30, three lines in 1 of 30; 255 lines right, 21 begin too early; in 101 minutes one line lights with a word at its end that nobody sang |
+
+These words were typed from the page by a program and nobody has proofread them. A wrong letter costs little; a line that is not
+there is not found.
+
+**The whole tool** was run over the sites' real lists with made-up sound in place of the recordings, all 2,049 of them: every one that
+sings the pizmon by its label was taken, but for four files that are listed under two pizmonim (the sound was made of the other one's
+words). Not one entry was left out as unreadable, and the site's own import code read them all.
+
+**What is not known: singing.** No recording of a pizmon was at hand here. So the tool tries itself where the recordings are,
+before it writes anything: thirty recordings that have the ear's times already are heard again, each with its own words and with
+another pizmon's. It stops when fewer than 80% are taken or fewer than 80% of their lines are where they were, or when more than
+one in ten is taken with the wrong words too. For the words without vowels the same thirty are tried by their strong letters
+alone, and what is held beside the known times is what would be written; 90% of the lines have to stand within a second of the
+known time, or only these pizmonim are left out. That says whether the tool works there as it did here; it does not say that
+every line is right (§66: 96 in 100).
+
+**A recording is its exact name.** On a Mac's disk "Hadesh Sesoni.mp3" (68) also answers to "hadesh sesoni.mp3" (77): the names are
+taken from the folder's own list (`places`).
+
+**What it writes** is read by nothing here. It has the form of `tools/site_times.json`, and a list for people beside it (.tsv):
+what was made of every recording, and why. Both are written after every recording: a run that is stopped goes on where it was,
+and two runs never write to one file.
