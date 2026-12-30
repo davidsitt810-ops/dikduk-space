@@ -34,7 +34,11 @@ PY="$(brew --prefix python@3.12)/bin/python3.12"
 
 say "the code: $APP"
 mkdir -p "$DIR" "$LOGS"
-if [ -d "$APP/.git" ]; then git -C "$APP" pull --ff-only; else git clone --depth 1 "$REPO" "$APP"; fi
+# (v7.2) code that is there stays as it is. This script took the newest and started it, watched by nobody; update.sh takes
+# it, looks whether it works, and goes back when it does not
+NEWER=""
+if [ -d "$APP/.git" ]; then NEWER="The code was there, and stays as it is. For the newest:  git -C ~/dikduk/app pull --ff-only; bash ~/dikduk/app/mac/update.sh"; echo "$NEWER"
+else git clone --depth 1 "$REPO" "$APP"; fi
 
 say "python packages (the same versions as the Space)"
 # (pip needs the expat fix above; uv timed out behind a content filter, so pip it is)
@@ -130,6 +134,9 @@ cat > "$TMP" <<EOF
 EOF
 sudo cp "$TMP" "$PLIST"; sudo chown root:wheel "$PLIST"; sudo chmod 644 "$PLIST"; rm -f "$TMP"
 sudo launchctl bootout system/"$LABEL" 2>/dev/null || true
+# (v7.2) bootout can return before the old server has ended (it ends the check it is at first), and launchd refuses a start
+# until then: the script would stop here with nothing running. A minute at most, then as before
+for i in $(seq 1 60); do sudo launchctl print system/"$LABEL" >/dev/null 2>&1 || break; sleep 1; done
 sudo launchctl bootstrap system "$PLIST"
 echo "the Mac must not sleep for this to answer at night:"
 sudo pmset -a sleep 0 disksleep 0 autorestart 1 || true
@@ -140,6 +147,7 @@ for i in $(seq 1 60); do
     curl -s http://127.0.0.1:7860/health | "$VENV/bin/python" -c "import json,sys; j=json.load(sys.stdin); print('up: version', j['version'], '· device', j['device'], '· threads', j['threads'], '· perakim', len(j['ears']['tehillim_perakim']))"
     echo; echo "Done. The server runs at http://127.0.0.1:7860 (try http://127.0.0.1:7860/letters on this Mac)."
     echo "Next: bash $(dirname "$0")/tunnel.sh dikduk.thepizmonim.com   (or another name you own) to give it a public address."
+    [ -z "$NEWER" ] || echo "$NEWER"
     exit 0
   fi
   sleep 3

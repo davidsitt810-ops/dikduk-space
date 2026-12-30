@@ -16,7 +16,7 @@ import argparse, json, os, subprocess, sys, time, urllib.request
 HERE = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, os.path.dirname(HERE))
 import numpy as np, linesync as LS, sungear as SE, pznikud as PZ
 from nikud import parse_verse, clean_verse
-SITE = 'https://holiday.thepizmonim.pages.dev/app/'
+SITE = 'https://thepizmonim.com/app/'   # (v7.2) the live site, as app.py; the preview had fallen behind
 
 def sound(path, sr=16000):
     r = subprocess.run(['ffmpeg', '-v', 'error', '-i', path, '-ac', '1', '-ar', str(sr), '-f', 's16le', 'pipe:1'], capture_output=True)

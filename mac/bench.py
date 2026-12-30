@@ -1,7 +1,8 @@
 """How fast is this Mac? Times the checker on Rabbi Alouf's own audio against a running server (default
 http://127.0.0.1:7860): a whole pasuk (23:1, /check) three times and six letter takes (/letter). Prints seconds.
-With --mps it also starts a second server on port 7870 with DK_DEVICE=mps, times the same, and shows whether the
-numbers (word scores, throat verdicts) came out the same.
+With --mps it also starts a second server on port 7870 on the OTHER chip (the cpu when the running one is on mps, as
+install.sh sets it: until v7.2 both ran on mps and "the same verdicts" said nothing), times the same, and shows whether
+the numbers (word scores, throat verdicts) came out the same.
   ~/dikduk/venv/bin/python ~/dikduk/app/mac/bench.py [--mps]"""
 import sys, os, time, json, subprocess, io
 import requests
@@ -28,17 +29,21 @@ def bench(base):
     return out
 h = requests.get(BASE + '/health', timeout=120).json(); print('server', BASE, 'version', h['version'], 'device', h['device'], 'threads', h['threads'])
 A = bench(BASE); print(json.dumps(A, ensure_ascii=False))
-print(f"\nCPU: a pasuk check {min(A['check_s'])}–{max(A['check_s'])} s (first one includes the hazzan's line) · a letter {min(A['letter_s'])}–{max(A['letter_s'])} s")
+print(f"\n{h['device']}: a pasuk check {min(A['check_s'])}–{max(A['check_s'])} s (first one includes the hazzan's line) · a letter {min(A['letter_s'])}–{max(A['letter_s'])} s")
 if '--mps' in sys.argv:
-    env = dict(os.environ); env.update({k: v for k, v in (l.strip().split('=', 1) for l in open(os.path.join(DIR, 'env')) if '=' in l and not l.startswith('#'))}); env['DK_DEVICE'] = 'mps'; env['DK_NO_WARM'] = '1'; env['DK_SIDE'] = '1'   # a second server on the same folders: leaves the booth's takes to the real one
+    env = dict(os.environ); env.update({k: v for k, v in (l.strip().split('=', 1) for l in open(os.path.join(DIR, 'env')) if '=' in l and not l.startswith('#'))}); env['DK_DEVICE'] = 'cpu' if h['device'] == 'mps' else 'mps'; env['DK_NO_WARM'] = '1'; env['DK_SIDE'] = '1'   # a second server on the same folders: leaves the booth's takes to the real one
     p = subprocess.Popen([os.path.join(DIR, 'venv', 'bin', 'uvicorn'), 'app:app', '--host', '127.0.0.1', '--port', '7870'], cwd=APP, env=env, stdout=open(os.path.join(DIR, 'logs', 'bench_mps.log'), 'w'), stderr=subprocess.STDOUT)
     try:
+        h2 = None
         for i in range(120):
+            if p.poll() is not None: break
             try: h2 = requests.get('http://127.0.0.1:7870/health', timeout=3).json(); break
             except Exception: time.sleep(3)
-        print('\nMPS server device:', h2['device'])
+        if not h2: sys.exit(f"\nthe second server did not start: {os.path.join(DIR, 'logs', 'bench_mps.log')} says why")
+        print('\nsecond server device:', h2['device'])
+        if h2['device'] == h['device']: print(f"BOTH servers run on the {h['device']}: this compares nothing (logs/bench_mps.log says why the other chip was refused)")
         B = bench('http://127.0.0.1:7870'); print(json.dumps(B, ensure_ascii=False))
-        print(f"MPS: a pasuk check {min(B['check_s'])}–{max(B['check_s'])} s · a letter {min(B['letter_s'])}–{max(B['letter_s'])} s")
+        print(f"{h2['device']}: a pasuk check {min(B['check_s'])}–{max(B['check_s'])} s · a letter {min(B['letter_s'])}–{max(B['letter_s'])} s")
         same = all(abs((a or 0) - (b or 0)) < .02 for a, b in zip(A['hskel'], B['hskel'])) and A['throat'] == B['throat'] and A['letters'] == B['letters']
         print('same verdicts and word scores (within .02):', same)
     finally:

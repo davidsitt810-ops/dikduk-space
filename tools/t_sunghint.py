@@ -26,6 +26,8 @@ print('the placing')
 SYM = ['<b>', ' '] + list('אבגדהוזחטיכלמנסעפצקרשת') + list('AEIOU'); S2I = {c: i for i, c in enumerate(SYM)}
 pv = NK.parse_verse(NK.clean_verse('שִׁיר חָדָשׁ')); y, V = SG.seq_of(pv, S2I)
 need([SYM[i] for i in y] == list('שIר חAדAש') and [(i, c) for _, i, _, c in V] == [(0, 'I'), (1, 'A'), (1, 'A')] and all(SYM[y[p]] == c for p, _, _, c in V), 'a pointed line is the letters with their vowels, a space between words; the vowels marked', ''.join(SYM[i] for i in y), V)
+odd = [''.join(SYM[i] for i in SG.seq_of(NK.parse_verse(NK.clean_verse(w)), S2I)[0]) for w in ('עָוֹן', 'יְקַוּוּ', 'טוֹב')]
+need(odd == ['עAOנ', 'יקAUU', 'טOב'], '(v7.2) a vav that nikud.parse_word reads as a letter since v7.2: the hint asks for the word as it was measured, without it', odd)
 def lp_of(frames, n=len(SYM), hi=0.0, lo=-12.0):
     """frames: a list of symbol ids (0 = blank), one a frame -> log-probs that say exactly that"""
     a = np.full((len(frames), n), lo); a[np.arange(len(frames)), frames] = hi; return a

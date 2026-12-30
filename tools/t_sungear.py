@@ -11,6 +11,13 @@ def need(ok, what):
     global bad
     print(('ok   ' if ok else 'WRONG ') + what); bad += not ok
 
+# ---- (v7.2) a vav that nikud.parse_word reads as a letter since v7.2: this ear was taught without it, and so were the bars its numbers are held to
+import nikud as NK
+s2i = {c: i for i, c in enumerate(' אבגדהוזחטיכלמנסעפצקרשתAEIOU')}; back = {i: c for c, i in s2i.items()}
+for w, now, taught in (('עָוֹן', 'עAוOנ', 'עAOנ'), ('מִצְוֹת', 'מIצוOת', 'מIצOת'), ('יְקַוּוּ', 'יקAוU', 'יקAUU'), ('וְצִוָּה', 'וצIוA', 'וצIוA'), ('טוֹב', 'טOב', 'טOב'), ('עָשֹוּ', 'עAשOU', 'עAשOU')):
+    pv = NK.parse_verse(NK.clean_verse(w)); y, W = SE.units_of(pv, s2i); got = ''.join(u['c'] for u in pv[0][2]), ''.join(back[i] for i in y)
+    need(got == (now, taught) and W == [(0, len(y))], f'{w}: read {got[0]}, and this ear is asked for {got[1]}')
+
 # ---- place() against every path there is. A sound of 5 frames and 3 symbols (0: silence); the line's units; what is free costs the frame's best symbol and the toll
 def says(seq, y):
     o = []; p = 0

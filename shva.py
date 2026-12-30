@@ -43,6 +43,7 @@ def groups(w):
     return [(c, m) for c, m in out]
 
 def vowel_of(marks):
+    if QAMATS in marks and QAMATS_QATAN in marks: return QAMATS   # (v7.2) a pasted line's kamats katan by our own rules (pznikud.any_line): a siddur leaves out the metegs (שׇֽׁמְרֵנִי), so its shva is not told by the rule 'short'
     return next((m for m in marks if m in VOWEL_MARKS), None)
 
 def _before(G, k):

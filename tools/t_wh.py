@@ -121,6 +121,14 @@ st = EARS.watch('u', 20, 5, read=down, sleep=lambda t: now.__setitem__(0, now[0]
 check('ears: watch stops after its time when the server does not answer', st[0] == 'down' and n[0] == 5 and now[0] == 20.0, (st, n, now))
 check('ears: the vowel hint of sung lines (v6.6) — ready, not loaded, and a server before it', EARS.hint({'sung_hint': {'on': True, 'for': 'ask', 'ears': 'abc123'}}) == 'Vowel hint (sung lines): ready, for the checks that ask for it (ears abc123)'
       and EARS.hint({'sung_hint': {'on': False, 'why': 'FileNotFoundError: sung_head.pt'}}) == 'Vowel hint (sung lines): not loaded (FileNotFoundError: sung_head.pt)' and EARS.hint({'ok': True}) is None and EARS.hint(None) is None)
+# (v7.2) and what else the server runs without: until then the update ended as if all were well when a head had not loaded
+W = {'ok': True, 'device': 'mps', 'ears': {'letter_head': True, 'vowel_head': True, 'classifier_v2': True, 'student': True, 'whisper': {'size': 'small'}}}
+without = lambda e={}, **k: EARS.whole({**W, **k, 'ears': {**W['ears'], **e}}) or ''
+check('ears: whole, on the graphics chip', without().startswith('Ears: ') and 'WITHOUT' not in without(), without())
+check('ears: each ear that did not load is named, and only that one', all(without({k: False}).count('WITHOUT') == 1 and f in without({k: False}) for k, f in (('letter_head', 'letter_head.pt'), ('vowel_head', 'full_head.pt'), ('classifier_v2', 'throat_models_v2.json'), ('student', 'student.py'))))
+check('ears: the slow processor is named', without(device='cpu').count('WITHOUT') == 1 and 'graphics chip (it is on the cpu)' in without(device='cpu'), without(device='cpu'))
+check('ears: all of them at once', without({'letter_head': False, 'vowel_head': False, 'classifier_v2': False}, device='cpu').count('WITHOUT') == 4)
+check('ears: an older server that lacks the fields is not blamed', EARS.whole({'ok': True, 'ears': {'whisper': {}}}) is None and EARS.whole({}) is None and EARS.whole(None) is None)
 up = open(os.path.join(HERE, '..', 'mac', 'update.sh'), encoding='utf-8').read()
 check('ears: the ear taught on singing (v6.8) and the line times it made (v7.0) — ready, not loaded, off, and a server before it', EARS.singing({'ears': {'sung_ear': '0b3cc0067b6d'}, 'ear_times': {'recordings': 718, 'used': 0}}) == "Ear for singing: ready; the hazzan's line times: 718 recordings"
       and EARS.singing({'ears': {'sung_ear': {'why': 'FileNotFoundError: sung_ear.pt'}}, 'ear_times': {'recordings': 0}}) == "Ear for singing: NOT loaded (FileNotFoundError: sung_ear.pt); the hazzan's line times: the site's own (ear_times.json was not read)"

@@ -25,14 +25,23 @@ def expected_vowels(units, sk=None):
        לַמְנַצֵּחַ, which opens more than fifty perakim, and on כֹּחַ, בוֹטֵחַ, יָרֵחַ, שָׁמֵעַ… Faraj Samra (never heard), Tehillim
        1-55 where this was found: 13 of his 198 false notes go, none is added; 56-150, held out: 11 of 170 go, 1 is
        added. Of 1,450 planted i-for-e it stops telling one, לַשְׁמִעַ, whose old note was this very artifact ("ah where
-       the page says eh"); tools/LAB_NOTES.md §39."""
+       the page says eh"); tools/LAB_NOTES.md §39.
+       (v7.2) Such an "ah" is marked 'second': where the ear has one slot for the two vowels, a wrong one there is the
+       MAIN vowel's ("lamnatziach" was told as "ee where the nikud says ah": 168 words of Tehillim end so).
+       A doubled vav before a vav that is a vowel (קִוּוּ, הַוּוֹת) is heard as a short "oo" of its own (all three readers): it
+       is listed ('glide'), so that this "oo" is not taken for the word's vowel, and it never makes a note."""
     out = []
     for j, u in enumerate(units):
-        if u['kind'] != 'vowel': continue
-        k = u['k']
-        if k > 0 and j + 1 < len(units) and units[j + 1]['kind'] == 'cons' and units[j + 1]['k'] == k: k -= 1   # furtive: before its consonant
-        out.append({'heard': u['c'], 'k': k, **({'stress': u['k'] == sk} if sk is not None else {})})   # (v5.8) sk: vowel_context
+        if u['kind'] != 'vowel':
+            if u['c'] == 'ו' and u.get('dagesh') and j + 1 < len(units) and units[j + 1]['kind'] == 'vowel' and units[j + 1]['k'] == u['k'] + 1: out.append({'heard': 'U', 'k': u['k'], 'glide': True})
+            continue
+        f = furtive(units, j)
+        out.append({'heard': u['c'], 'k': u['k'] - f, **({'stress': u['k'] == sk} if sk is not None else {}), **({'also': u['also']} if u.get('also') else {}), **({'second': True} if f or u.get('second') else {})})   # (v5.8) sk: vowel_context; (v7.2) also: a second vowel that is right there (nikud.py)
     return out
+
+def furtive(units, j):
+    """a vowel that is said before the consonant it is written under"""
+    return units[j]['k'] > 0 and j + 1 < len(units) and units[j + 1]['kind'] == 'cons' and units[j + 1]['k'] == units[j]['k']
 
 # (v5.8) two rules from David's listening (LAB_NOTES §41), applied where the line has nikud (vowel_context):
 #  - a kamats katan said "a" is right too ("both are right" where he learns, on all four he heard: before a hataf
@@ -51,16 +60,23 @@ SURE_KINDS = {('A', 'E'), ('I', 'E')}
 SURE_ANY = {('O', 'U'): 0.97}
 QAMATS_QATAN = '\u05C7'
 NOT_STRESS = {'\u05AD', '\u059D', '\u05AE'}            # dehi (before the word), geresh muqdam, tsinnor (after it)
-STRESS_MARKS = {chr(c) for c in range(0x0591, 0x05B0)} - NOT_STRESS
+STRESS_MARKS = {chr(c) for c in range(0x0591, 0x05AF)} - NOT_STRESS   # (v7.2: without U+05AF, a scribe's circle)
+# (v7.2) a word's own accent is the LAST one it carries (v5.8 took the first: 559 of Tehillim's words were stressed on another letter, 8 in 100 in the prose books)
+HELPERS = {'\u05AB', '\u0598'}            # ole, tsinnorit: they stand before the word's own accent
+AT_END = {'\u0599', '\u05A9', '\u0592'}   # pashta, telisha qetana, segolta: on the word's last letter wherever its stress is; written twice, the first is on the stress
 
 def stress_letter(word, last):
     """the letter that carries the word's stress accent (Tehillim's poetic te'amim); silluq (a meteg) on the pasuk's
        last word; None if no accent says (a word joined by maqaf, or only dehi)"""
-    i = -1; got = None; meteg = None
+    i = -1; at = []; got = None; meteg = None
     for ch in word:
         if '\u05D0' <= ch <= '\u05EA': i += 1
-        elif ch in STRESS_MARKS and got is None: got = i
+        elif ch in STRESS_MARKS: at.append((i, ch))
         elif ch == '\u05BD': meteg = i
+    at = [a for a in at if a[1] not in HELPERS] or at
+    if at:
+        got, c = at[-1]
+        if c in AT_END: got = next((k for k, d in at if d == c and k != i), None) if got == i else None   # (once, inside the word: two siddurim's sign for a shva na)
     if got is None and last and meteg is not None: got = meteg
     return got
 
@@ -71,7 +87,7 @@ def vowel_context(pv):
     ctx = {'stress': {}, 'closed': {}, 'qq': {}, 'hataf': {}}
     for i, (w, _, us) in enumerate(pv):
         sk = stress_letter(w, i == len(pv) - 1)
-        vk = [u['k'] for u in us if u['kind'] == 'vowel']
+        vk = [u['k'] for j, u in enumerate(us) if u['kind'] == 'vowel' and not furtive(us, j)]   # (v7.2) a furtive "ah" is never the stressed one
         ctx['stress'][i] = sk if sk is not None else (vk[-1] if vk else None)
         closed = {}
         cons = [(j, u) for j, u in enumerate(us) if u['kind'] == 'cons']
@@ -98,14 +114,16 @@ def hataf_letters(word):
 def qq_letters(word):
     """the letters (k, as nikud.parse_word counts them) whose kamats katan may be said "a": the kinds David heard
        (Faraj's "a" and Rabbi Alouf's "o" both right) — before a hataf kamats (צׇהֳרָיִם, פׇּעֳלֶךָ), with a meteg
-       (שׇֽׁמְרֵנִי), before a shva inside the word (שׇׁפְטֵנִי, חׇכְמָה). Not כׇּל and the like: not asked"""
+       (שׇֽׁמְרֵנִי), before a shva inside the word (שׇׁפְטֵנִי, חׇכְמָה). Not כׇּל and the like: only "kol" is right (David) —
+       (v7.2) with a meteg too: "kal" passed there, on 18 of Tehillim's 311; where "kal" is right too: nikud.KAL"""
+    from pznikud import KOL_PRE
     g = []
     for ch in word:
         if '\u05D0' <= ch <= '\u05EA': g.append([ch, ''])
         elif g: g[-1][1] += ch
-    q = set()
+    q = set(); L = ''.join(a for a, _ in g); kol = L.endswith('כל') and L[:-2] in KOL_PRE
     for k, (_, ms) in enumerate(g):
-        if QAMATS_QATAN not in ms or k + 1 >= len(g): continue
+        if QAMATS_QATAN not in ms or k + 1 >= len(g) or (kol and k == len(g) - 2): continue
         nxt = g[k + 1][1]
         if '\u05B3' in nxt or '\u05BD' in ms or ('\u05B0' in nxt and k + 2 < len(g)): q.add(k)
     return q
@@ -275,7 +293,7 @@ def compare_aligned(student, ref, letters, ratio=2.0, with_pairs=False, skip=0.5
                 if a < n and D[a][b] + skip < D[a + 1][b]: D[a + 1][b] = D[a][b] + skip; B[a + 1][b] = (a, b, 's')
                 if b < m and D[a][b] + skip < D[a][b + 1]: D[a][b + 1] = D[a][b] + skip; B[a][b + 1] = (a, b, 'r')
                 if a < n and b < m and compat(sl[a]['k'], r[b]['k'], L):
-                    c = D[a][b] + (0.0 if sl[a]['heard'] == r[b]['heard'] else sub)
+                    c = D[a][b] + (0.0 if sl[a]['heard'] in (r[b]['heard'], r[b].get('also')) else sub + .01 * bool(r[b].get('second') or r[b].get('glide')))   # (v7.2) one slot, two vowels: a wrong one is the main vowel's
                     if c <= D[a + 1][b + 1]: D[a + 1][b + 1] = c; B[a + 1][b + 1] = (a, b, 'm')
         a, b = n, m; got = []
         while (a, b) != (0, 0):
@@ -283,12 +301,12 @@ def compare_aligned(student, ref, letters, ratio=2.0, with_pairs=False, skip=0.5
             if t == 'm': got.append((pa, pb))
             a, b = pa, pb
         for a, b in reversed(got):
-            st, rs = sl[a], r[b]; pairs.setdefault(i, {})[st['k']] = rs['heard']; used.setdefault(i, set()).add(b)
-            if st['heard'] == rs['heard'] or not clear(st, ratio): continue
+            st, rs = sl[a], r[b]; two = [r[b + 1]] if b + 1 < m and r[b + 1].get('second') and all(y != b + 1 for _, y in got) else []; ok = st['heard'] in (rs['heard'], rs.get('also')); pairs.setdefault(i, {})[st['k']] = st['heard'] if ok else rs['heard']; used.setdefault(i, set()).add(b)
+            if ok or rs.get('glide') or not clear(st, ratio): continue
             if rs.get('mass') is not None and not clear(rs, ratio): continue
             mm = st['mass']
             if rs['heard'] == 'E' and st['heard'] == 'I' and mm.get('E', 0) > EI_MAX_E * sum(mm.values()): continue   # v5.5, below
-            if ctx is not None and not keep_note(st, rs, i, ctx): continue   # v5.8, above
+            if ctx is not None and not all(keep_note(st, x, i, ctx) for x in [rs] + two): continue   # v5.8, above; (v7.2) in a slot of two vowels the care both of them ask for
             out.setdefault(i, []).append({'k': st['k'], 'you': st['heard'], 'ref': rs['heard'], 'm': round(mm[st['heard']] / max(1e-6, sum(mm.values())), 2)})
     return (out, pairs, used) if with_pairs == 'used' else (out, pairs) if with_pairs else out
 
@@ -297,7 +315,9 @@ def vowel_notes(student, hazzan, expected, letters, ctx=None):
        a nikud note where the hazzan is heard saying the same vowel there is dropped (v4.9: the ear mishears some of
        the hazzan's vowels the same way, and the student who sings as he does is right), and a hazzan note where the
        student said the vowel the nikud writes is dropped (v5.1). hazzan / expected may be None. ctx (v5.8, a pointed
-       line's vowel_context): the kamats-katan and very-sure rules, on both comparisons.
+       line's vowel_context): the kamats-katan and very-sure rules, on both comparisons. (v7.2) Where the hazzan's one
+       slot holds a word's two last vowels (לַמְנַצֵּחַ) and the ear named it by the second, his note would call the
+       student's wrong vowel by that one: it is dropped, and the nikud's note, which names the main vowel, says it.
        -> (notes against the hazzan or None, notes against the nikud or None)"""
     vh = compare_aligned(student, hazzan, letters, ctx=ctx) if hazzan is not None else None
     if expected is None: return vh, None
@@ -308,8 +328,8 @@ def vowel_notes(student, hazzan, expected, letters, ctx=None):
         if not vn[i]: del vn[i]
     if vh:
         for i in list(vh):
-            pm = pair.get(i, {})
-            vh[i] = [d for d in vh[i] if not (d['k'] in pm and pm[d['k']] == d['you'])]
+            pm = pair.get(i, {}); sec = [e for e in expected.get(i) or [] if e.get('second')]
+            vh[i] = [d for d in vh[i] if not (d['k'] in pm and (pm[d['k']] == d['you'] or (pm[d['k']] != d['ref'] and any(e['heard'] == d['ref'] and compat(e['k'], d['k'], letters.get(i, '')) for e in sec))))]
             if not vh[i]: del vh[i]
     return vh, vn
 
@@ -414,6 +434,13 @@ def phone_vowels(word, phones):
         else: b -= 1
     return out
 
+def phone_vowels_at(phones, t):
+    """(v7.2) every vowel the phone ear wrote around time t, between two consonants of its own (its "j" in "la-yim" is none) -> their classes, '' when it wrote none"""
+    from words import VOWELISH
+    P = [p for p in (phones or []) if p.get('t') is not None and p.get('p')]; cs = [p['t'] for p in P if p['p'] not in PHONE_VOWEL and p['p'] not in PHONE_MURMUR and p['p'][0] not in VOWELISH]
+    a = max((c for c in cs if c <= t), default=-1); z = min((c for c in cs if c > t), default=1e9)
+    return ''.join(PHONE_VOWEL[p['p']] for p in P if p['p'] in PHONE_VOWEL and a < p['t'] < z)
+
 def phone_notes(notes, take_words, phones, expected, letters, hazzan=None, ctx=None):
     """(v6.5) the nikud notes ({word: [note]}, as vowel_notes gives them — or None) with the phone ear's own added:
        a vowel the nikud expects, for which the vowel head placed no slot, where the phone ear wrote "eh" and the page
@@ -428,7 +455,11 @@ def phone_notes(notes, take_words, phones, expected, letters, hazzan=None, ctx=N
         if not r or i >= len(take_words): continue
         t = take_words[i]; L = letters.get(i, ''); ph = None
         for b, e in enumerate(r):
-            if b in used.get(i, ()) or e['heard'] in PH_NOTE_YOU: continue
+            if e.get('second') and e['heard'] == 'I' and b in used.get(i, ()) and b - 1 not in used[i]:   # (v7.2) יְרוּשָׁלִַם, the "i" alone in the one slot of its "a" and "i": the ear's choice of the two, or "yerushalim"? A note only when the phone ear too wrote a vowel there and no "ah"
+                s = next((s for s in student[i] if s['heard'] == 'I' and compat(s['k'], e['k'], L) and clear(s, 2.0) and s.get('t0') is not None), None); v = phone_vowels_at(phones, (s['t0'] + s['t1']) / 2) if s else ''; key = str(i) if any(isinstance(x, str) for x in out) else i
+                if v and 'A' not in v and not any(h['heard'] == 'I' and compat(h['k'], e['k'], L) for h in ((hazzan or {}).get(i) or [])) and not any(compat(d['k'], e['k'], L) for d in out.get(key, [])):
+                    out.setdefault(key, []).append({'k': s['k'], 'you': 'I', 'ref': 'A', 'm': round(s['mass']['I'] / max(1e-6, sum(s['mass'].values())), 2)})
+            if b in used.get(i, ()) or e['heard'] in PH_NOTE_YOU or e.get('second'): continue   # (v7.2) second: it shares a slot, none is missing
             if ctx is not None:
                 st = e.get('stress')
                 if st is None: st = e['k'] == ctx['stress'].get(i)

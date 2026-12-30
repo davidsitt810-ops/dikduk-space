@@ -40,7 +40,7 @@ def add_rows(case, n, i, take, fit, tampered, ref):
         f = fit[k] if fit else {}
         rows.append({'case': case, 'per': n, 'ps': i, 'k': k, 'nw': len(take['words']), 'bad': 1 if k in tampered else 0, 'w': w['w'], 'n': w['n'], 'skel': w['skel'], 'fit': f.get('fit'), 'hskel': w.get('hskel'), 'vskel': w.get('vskel'),
                      'kept': w.get('kept'), 'pw': app.word_pw(w), 'drop': w.get('drop'), 'swap': w.get('swap'), 'drop_ph': w.get('drop_ph'), 'swap_ph': w.get('swap_ph'), 'gap': take.get('gap'), 'gap_ph': take.get('gap_ph'), 'rival': (take.get('rival') or {}).get('gain'), 'rival_head': (take.get('rival') or {}).get('head'), 'clean': clean,
-                     'selffit': (ref['words'][k].get('selffit') if ref and k < len(ref['words']) else None), 'dur': round(w['t1'] - w['t0'], 3)})
+                     'selffit': (ref['words'][k].get('selffit') if ref and k < len(ref['words']) else None), 'dur': None if w['t0'] is None else round(w['t1'] - w['t0'], 3), 'left': bool(w.get('left')), 'twin': bool(w.get('twin'))})
 for done, (n, rec, i) in enumerate(jobs, 1):
     p = rec['pesukim'][i]; off = p['t0'] - .2; x = cut(rec['original'], off, p['t1'] + .2)
     if x.shape[0] < SR: continue
@@ -48,8 +48,9 @@ for done, (n, rec, i) in enumerate(jobs, 1):
     ALL = [[w.get('said', w['w']) for w in q['words']] for q in rec['pesukim'] if q['words']]   # the perek's pesukim (rival lines)
     ref, lp_r, spf_r = app.analyse(x, W, False, [a for a in ALL if a != W]); sf = app.fit_against(lp_r, spf_r, ref['words'])
     for w, s in zip(ref['words'], sf): w['selffit'] = s.get('fit')
-    def check(xx, WW, R=ref):
-        take, lp, spf = app.analyse(xx, WW, False, [a for a in ALL if a != WW]); return take, (app.fit_against(lp, spf, R['words']) if R else None)
+    def check(xx, WW, R=ref, nik=p['nikud']):   # (v7.2) with the nikud, as app.run_check: what was left out, put in or said again is then found first (order.read_as)
+        take, lp, spf = app.analyse(xx, WW, False, [a for a in ALL if a != WW], nikud=nik); read = [k for k, w in enumerate(take['words']) if not w.get('left')] if take.get('left') else None
+        return take, (app.fit_against(lp, spf, R['words'], read) if R else None)
     # intact (the reference is itself): words, throat verdicts, vowels against the nikud
     add_rows('intact', n, i, ref, sf, set(), ref)
     try:
@@ -90,7 +91,7 @@ for done, (n, rec, i) in enumerate(jobs, 1):
         q = random.choice(others); Wq = [w.get('said', w['w']) for w in q['words']]
         xq = cut(rec['original'], q['t0'] - .2, q['t1'] + .2); rq, lpq, spfq = app.analyse(xq, Wq, False, [a for a in ALL if a != Wq]); sfq = app.fit_against(lpq, spfq, rq['words'])
         for w, s in zip(rq['words'], sfq): w['selffit'] = s.get('fit')
-        tk, ft = check(x, Wq, rq); add_rows('wrongline', n, i, tk, ft, set(range(len(Wq))), rq)
+        tk, ft = check(x, Wq, rq, q['nikud']); add_rows('wrongline', n, i, tk, ft, set(range(len(Wq))), rq)
     if done % 5 == 0:
         print(f'{done}/{len(jobs)} pesukim · {int(time.time() - t_start)} s · rows {len(rows)}', flush=True)
         json.dump(rows, open(os.path.join(HERE, OUT + '_rows.json'), 'w'), ensure_ascii=False); json.dump(lines, open(os.path.join(HERE, OUT + '_lines.json'), 'w'), ensure_ascii=False)

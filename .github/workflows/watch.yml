@@ -10,8 +10,16 @@
 # (v6.5.2) Up is not enough: when the Mac answers but its Whisper ear (the fourth ear, on sung lines) failed to load,
 # open ONE issue "Mac checker runs without Whisper" (Dec 9-10 the Mac ran a day so, and every run here said success).
 # Not while it is still loading or trying again (v6.5.1 tries for half an hour), nor when it is switched off
-# (DK_WHISPER=off); closed when the ear is loaded.
-# Nothing here can change the server; it only reads /health. (Run it by hand: Actions → watch → Run workflow.)
+# (DK_WHISPER=off); closed when the ear is loaded or switched off.
+# (v7.2) And the rest of what /health says, which nobody read. ONE issue "Mac checker is up but not whole" when an ear or the
+# vowel hint did not load, it runs on the cpu, recordings go to a temporary folder or their copies to GitHub fail, the pages
+# cannot be fetched (asked twice), Whisper is still loading an hour after the start, or its checks stand still (at four looks
+# a minute apart there is something to do, and no other check was taken up). A trouble that comes while that issue is open is
+# told in it, once. A field that an older server does not have is not a fault. And ONE issue "Space checker is down" when the
+# backup has not answered for 20 minutes (a rebuild takes about 15, and asking wakes it when it sleeps).
+# Every case is rehearsed in tools/t_watch.py. GitHub switches the schedule off when nothing was pushed for 60 days: then
+# Actions → watch → Enable workflow.
+# Nothing here can change the server; it only reads /health and the pages. (Run it by hand: Actions → watch → Run workflow.)
 name: watch
 on:
   schedule: [{cron: '7,22,37,52 * * * *'}]
@@ -21,12 +29,14 @@ concurrency: {group: watch, cancel-in-progress: false}
 jobs:
   health:
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    timeout-minutes: 45   # (v7.2) a Space that does not answer is asked for 20 minutes; the Mac's alerts are out before that
     env:
       MAC: https://dikduk.thepizmonim.com/health
       SPACE: https://davidsitt-pizmonim-dikduk.hf.space/health
       TITLE: Mac checker is down
       TITLE_WH: Mac checker runs without Whisper
+      TITLE_WK: Mac checker is up but not whole
+      TITLE_SP: Space checker is down
       GH_TOKEN: ${{ github.token }}
       GH_REPO: ${{ github.repository }}
     steps:
@@ -38,20 +48,53 @@ jobs:
               echo "up=1" >> "$GITHUB_OUTPUT"; echo "up: $(echo "$body" | head -c 120)"
               # Whisper: 'size' when loaded; else 'why' — 'loading', 'off', or the error of a load that failed ('again' while v6.5.1+ tries once more)
               w="$(echo "$body" | jq -c '.ears.whisper // {}' 2>/dev/null || echo '{}')"; echo "whisper: $w"
-              echo "wsize=$(echo "$w" | jq -r '.size // empty' 2>/dev/null)" >> "$GITHUB_OUTPUT"
+              echo "wwell=$(echo "$w" | jq -r 'if .size then "loaded (\(.size))" elif .why == "off" then "switched off" else empty end' 2>/dev/null)" >> "$GITHUB_OUTPUT"
               echo "wfail=$(echo "$w" | jq -r 'select(.size == null and (.why // "loading") != "loading" and .why != "off" and (.again // false) != true) | .why' 2>/dev/null | tr -d '\r\n' | head -c 300)" >> "$GITHUB_OUTPUT"
+              # (v7.2) what else is wrong with it, in words, "; " between them; nothing when all is well
+              weak="$(echo "$body" | jq -r 'def said: tostring | gsub(";"; ",") | .[0:200]; [
+                (.ears // {} | (if .letter_head == false then "the letter ear did not load" else empty end), (if .vowel_head == false then "the vowel ear did not load" else empty end), (if .classifier_v2 == false then "the second throat ear did not load" else empty end),
+                  (if .student == false then "the ear for the students\u0027 own voices did not load" else empty end), (.sung_ear | if type == "object" and .why != "off" then "the ear for sung words did not load (\(.why | said))" else empty end)),
+                (.sung_hint // {} | if .on == false and .why != "off" then "the vowel hint of sung lines did not load (\(.why | said))" else empty end),
+                (.device // "mps" | if . != "mps" then "it runs on the \(.), not on the graphics chip: a check takes 8-14 s, not half a second" else empty end),
+                (.storage // {} | (if (.takes // "persistent") != "persistent" then "recordings go to a temporary folder: a restart can lose them" else empty end), (if .mirror_err then "the copies of the recordings to GitHub fail (\(.mirror_err | said))" else empty end)),
+                (if .ears.whisper.why == "loading" and (.uptime_s // 0) > 3600 then "Whisper is still loading \(.uptime_s / 3600 | floor) h after the start" else empty end)
+                ] | join("; ")' 2>/dev/null || true)"
+              # ... its pages, and the site's words (with none only Tehillim can be chosen; an old copy or address is no fault): one
+              # fetch that failed is no fault either; it tries again when a page or /lyrics is opened, a minute later
+              unfetched() { jq -r '.pages_failed // {} | to_entries | map("\(.key): \(.value)") | join(", ") | gsub(";"; ",") | .[0:300]' 2>/dev/null || true; }
+              wordless() { jq -r '.lyrics // {} | select(.err != null and .pizmonim == 0) | .err | gsub(";"; ",") | .[0:300]' 2>/dev/null || true; }
+              if [ -n "$(echo "$body" | unfetched)$(echo "$body" | wordless)" ]; then
+                sleep 65; for p in try record scripts letters letters.json hazzan embed.js lyrics; do curl -fsS -m 70 "${MAC%health}$p" >/dev/null || true; done
+                now="$(curl -fsS -m 20 "$MAC" || true)"
+                bad="$(echo "$now" | unfetched)"; [ -z "$bad" ] || weak="${weak:+$weak; }it cannot fetch its pages from GitHub ($bad): visitors get those of the last update"
+                bad="$(echo "$now" | wordless)"; [ -z "$bad" ] || weak="${weak:+$weak; }it cannot read the site's words ($bad): only Tehillim can be chosen"
+              fi
+              # ... and a check that hangs: how many are not done (q) and how many were taken up since the start (n). An older server does
+              # not say n: when the line is never shorter there, it may also be that people go on coming
+              look() { jq -r 'if .jobs_taken then "\((.jobs.queued // 0) + (.jobs.running // 0)) \(.jobs_taken)" else .jobs.queued // 0 end' 2>/dev/null || true; }
+              read -r q n <<< "$(echo "$body" | look)"
+              for k in 1 2 3; do
+                [ "${q:-0}" -gt 0 ] || break
+                sleep 60; was=$q; wasn=$n; read -r q n <<< "$(curl -fsS -m 20 "$MAC" | look)"
+                if [ -n "$n" ]; then [ "$n" = "$wasn" ] || q=0; else [ "${q:-0}" -ge "$was" ] || q=0; fi
+              done
+              if [ "${q:-0}" -gt 0 ]; then
+                if [ -n "$n" ]; then q="its checks stand still: $q not done, and for 3 minutes no other was taken up"
+                else q="its checks may stand still: $q waiting, and for 3 minutes never fewer (check a line at /try: when that is answered, many people are checking and nothing is wrong)"; fi
+                weak="${weak:+$weak; }$q"
+              fi
+              echo "not whole: ${weak:-no, all well}"; echo "weak=$(echo "$weak" | tr -d '\r\n')" >> "$GITHUB_OUTPUT"
               exit 0
             fi
             echo "try $i: no answer"; [ "$i" = 4 ] || sleep 45
           done
           echo "up=0" >> "$GITHUB_OUTPUT"
-      - name: ask the Space (for the record; a v5.5 backup until it is rebuilt)
-        run: curl -fsS -m 60 "$SPACE" | head -c 120 || echo "the Space did not answer (it may be asleep or rebuilding)"
-      - name: open or close the alerts
+      - name: open or close the Mac's alerts
         env:
           UP: ${{ steps.mac.outputs.up }}
-          WSIZE: ${{ steps.mac.outputs.wsize }}
+          WWELL: ${{ steps.mac.outputs.wwell }}
           WFAIL: ${{ steps.mac.outputs.wfail }}
+          WEAK: ${{ steps.mac.outputs.weak }}
         run: |
           now="$(date -u '+%Y-%m-%d %H:%M UTC')"
           open_of() { gh issue list --state open --search "in:title \"$1\"" --json number,title --jq ".[] | select(.title == \"$1\") | .number" | head -1; }
@@ -60,7 +103,7 @@ jobs:
             if [ -n "$open" ]; then gh issue comment "$open" --body "Back up at $now."; gh issue close "$open"; fi
           elif [ -z "$open" ]; then
             gh issue create --title "$TITLE" --body "$(printf '%s\n\n%s\n%s\n%s\n%s' \
-              "https://dikduk.thepizmonim.com did not answer at $now. A site that lists the Space second falls back to it meanwhile (a v5.5 backup until it is rebuilt)." \
+              "https://dikduk.thepizmonim.com did not answer at $now. A site that lists the Space second falls back to it meanwhile: https://davidsitt-pizmonim-dikduk.hf.space/try — slower, and it keeps no recordings. Leave it running until the Mac is back: no rebuild, no restart." \
               "What to check on the Mac mini:" \
               "1. Is it on and online? (power cut, Wi-Fi, Canopy)" \
               "2. Terminal: curl http://127.0.0.1:7860/health — if that answers, the tunnel is the problem: sudo tail -30 /Library/Logs/dikduk-tunnel.log" \
@@ -74,9 +117,42 @@ jobs:
                 "/health ears.whisper.why: $WFAIL" \
                 "What to do on the Mac mini (Terminal):" \
                 "1. See where it stands: ~/dikduk/venv/bin/python ~/dikduk/app/mac/ears.py" \
-                "2. Run bash ~/dikduk/app/mac/update.sh again: it restarts the server, and the model's fetch goes on where it stopped (v6.5.1 also tries again by itself for half an hour)." \
+                "2. Run this line: it restarts the server, and the model's fetch goes on where it stopped (v6.5.1 also tries again by itself for half an hour):  git -C ~/dikduk/app pull --ff-only; bash ~/dikduk/app/mac/update.sh" \
                 "3. If it still fails: tail -50 ~/dikduk/logs/server.log (and see mac/README_MAC.md)")"
             else echo "still without Whisper; alert #$owh already open"; fi
-          elif [ "$UP" = 1 ] && [ -n "$WSIZE" ] && [ -n "$owh" ]; then
-            gh issue comment "$owh" --body "Whisper loaded ($WSIZE) at $now."; gh issue close "$owh"
+          elif [ "$UP" = 1 ] && [ -n "$WWELL" ] && [ -n "$owh" ]; then
+            gh issue comment "$owh" --body "Whisper: $WWELL, at $now."; gh issue close "$owh"
           fi
+          # (v7.2) up but not whole
+          owk="$(open_of "$TITLE_WK")"
+          if [ "$UP" = 1 ] && [ -n "$WEAK" ]; then
+            if [ -z "$owk" ]; then
+              gh issue create --title "$TITLE_WK" --body "$(printf '%s\n%s\n\n%s\n%s\n%s\n%s' \
+                "https://dikduk.thepizmonim.com answers, but at $now:" "$WEAK." \
+                "What to do on the Mac mini (Terminal):" \
+                "1. See where it stands: ~/dikduk/venv/bin/python ~/dikduk/app/mac/ears.py" \
+                "2. Its last lines may say why: tail -50 ~/dikduk/logs/server.log" \
+                "3. Restart it (it answers again after one to three minutes; the checks that wait are lost): sudo launchctl kickstart -k system/com.pizmonim.dikduk (and see mac/README_MAC.md)")"
+            else   # what came since is told in the same issue (another email), once: a trouble is known by its words before the first number, colon or bracket
+              told="$(gh issue view "$owk" --json body,comments --jq '.body, .comments[].body')"; new=""
+              while read -r p; do [[ "$told" == *"${p%%[(:0-9]*}"* ]] || new=1; done <<< "${WEAK//; /$'\n'}"
+              if [ -n "$new" ]; then gh issue comment "$owk" --body "At $now: $WEAK."; else echo "still not whole; alert #$owk already open"; fi
+            fi
+          elif [ "$UP" = 1 ] && [ -n "$owk" ]; then
+            gh issue comment "$owk" --body "No longer so at $now."; gh issue close "$owk"
+          fi
+      - name: ask the Space, the backup, for 20 minutes at most; open or close its alert   # (v7.2) which version it runs is in its /health
+        run: |
+          up=0
+          for w in 0 60 60 180 300 600; do
+            sleep $w
+            if body="$(curl -fsS -m 60 "$SPACE")" && echo "$body" | grep -q '"ok":true'; then up=1; echo "up: $(echo "$body" | head -c 120)"; break; fi
+            echo "no answer (it may be asleep, starting or rebuilding)"
+          done
+          now="$(date -u '+%Y-%m-%d %H:%M UTC')"
+          open="$(gh issue list --state open --search "in:title \"$TITLE_SP\"" --json number,title --jq ".[] | select(.title == \"$TITLE_SP\") | .number" | head -1)"
+          if [ $up = 1 ]; then
+            if [ -n "$open" ]; then gh issue comment "$open" --body "Back up at $now."; gh issue close "$open"; fi
+          elif [ -z "$open" ]; then
+            gh issue create --title "$TITLE_SP" --body "The backup (the Hugging Face Space) has not answered for 20 minutes, at $now. While the Mac answers nobody is without a checker. Its page on huggingface.co says what is wrong (the Logs tab: a build that failed, a Space that is paused); see tools/SPACE_SETUP.md."
+          else echo "the Space is still down; alert #$open already open"; fi

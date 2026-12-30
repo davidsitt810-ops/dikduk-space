@@ -32,12 +32,18 @@ def rated_mark(y, old):
        a line that is otherwise heard; never a word of one consonant: there is too little of it to know) — what v6.0
        alone calls not heard is no longer red. Everything else: the checker could not hear the word, which is not
        saying that it was missing (David, Nov 26: "only tell me i didnt say a word if u know i didnt say it").
+       (v7.2) Two things go before that: 'left', a word that the whole line says was left out (order.read_as): missing,
+       whatever its length; and 'twin', a word in whose place the word of a pasuk that is nearly this one fits better
+       (order.twin_words): no tick - until v6.61 a reader who said מצור for מבצר got one half of the time. (Tried and not
+       taken: no tick either for any word under .2 'said' on a clear take. In the stored exams that took the tick from 3
+       of 12 wrong words that had one, and from 14 right ones.)
        Kept in step with ratedMark in index.html and embed.js"""
     sd = y.get('said'); gn = y.get('gone'); n = y.get('n') or 0
+    if y.get('left'): return 'unsure' if y.get('cut') else 'off'   # ('cut', words.edge_guard: the recording begins or ends in the middle of the singing, so the word may not be in it)
     if sd is None or not old: return old
-    if sd >= RULE['said']: return 'ok'
+    if sd >= RULE['said'] and not y.get('twin'): return 'ok'
     if gn is not None and gn >= RULE['gone'] and n >= 2: return 'off'
-    return 'ok' if (old == 'ok' and RULE.get('oldok', 1)) else 'unsure'
+    return 'ok' if old == 'ok' and RULE.get('oldok', 1) and not y.get('twin') else 'unsure'
 
 # drop (v5.6): a word is "not heard" (red, "dropped") when the line is at least 20 nats better without it (was 10). On a voice
 # the checker never heard (Faraj Samra, every pasuk: 13,498 right words) 47 of his 50 red words were this call, at 10-29
@@ -205,7 +211,7 @@ def summarize(out):
     def hv(i, k):
         if not RW or i >= len(RW): return None
         r = next((x for x in (RW[i].get('throat') or []) if x.get('k') == k), None); return r.get('v') if r else None
-    throat = [{'c': th['c'], 'w': W[i], 'k': th['k'], 'v': th.get('v'), 'hazzan': hv(i, th['k']), 'mark': marks[i]} for i, t in enumerate(TW) for th in (t.get('throat') or [])]
+    throat = [{'c': th['c'], 'w': W[i], 'k': th['k'], 'v': th.get('v'), 'hazzan': hv(i, th['k']), 'mark': marks[i]} for i, t in enumerate(TW) if not t.get('twin') for th in (t.get('throat') or [])]
     if not clean:   # a "plain" verdict on a poorly heard take is not a fault to show (another hazzan with instruments: 9 such of 144, all on non-clean takes); the raw verdict stays for the lab
         for th in throat:
             if th['v'] == 'plain': th['raw'] = 'plain'; th['v'] = 'unsure'
@@ -217,18 +223,18 @@ def summarize(out):
     # them (vclean_of, v5.7; another voice with instruments gave one note per 4.5 right words)
     for src, against in ((out.get('vowels'), 'hazzan'), (out.get('vowels_nikud'), 'nikud')):
         for i, ds in (src or {}).items():
-            if marks[int(i)] == 'off': continue   # a word that was not there has no vowels to speak of
+            if marks[int(i)] == 'off' or TW[int(i)].get('twin'): continue   # a word that was not there has no vowels to speak of; nor (v7.2) one that another word seems to have been said for: they are that one's
             for d in ds:
                 if note_shown(d, vclean, has_nik): vow.append({'i': int(i), 'w': W[int(i)], 'k': d['k'], 'you': nm(d['you']), 'ref': nm(d['ref']), 'against': against})
     miss = {W[i]: t['miss'] for i, t in enumerate(TW) if t.get('miss')}
     # shva na / nah notes (v4.9): as the vowels, only on a clean take and only in words that were there
     shv = [{'w': W[int(i)], 'k': d['k'], 'c': d['c'], 'you': d['you'], 'want': d['want'], 'rule': d['rule'], 'by': d['by']}
-           for i, ds in ((out.get('shva') or {}).items() if clean else ()) if int(i) < len(W) and marks[int(i)] != 'off' for d in ds]
-    if cant_hear or no_speech: throat, vow, miss, shv = [], [], {}, []   # the words were not made out: no claims about the letters inside them
+           for i, ds in ((out.get('shva') or {}).items() if clean else ()) if int(i) < len(W) and marks[int(i)] != 'off' and not TW[int(i)].get('twin') for d in ds]
+    if cant_hear or no_speech or line_wrong: throat, vow, miss, shv = [], [], {}, []   # the words were not made out, or are not this line's: no claims about the letters inside them
     # too noisy (v5.7): background noise where the take lost its vowel check (or its words) — the page says so, with the
     # remedy. The take's own estimate (app.snr_of) under 26 dB: 93 of the 94 such takes on the phone, 182 of 182 with
     # the noise 10 dB under, 4 of the 26 as recorded (LAB_NOTES §40)
-    snr = out['take'].get('snr'); noisy = bool(snr is not None and snr < RULE['noisy'] and not no_speech and (not vclean or cant_hear))
+    snr = out['take'].get('snr'); noisy = bool(snr is not None and snr < RULE['noisy'] and not no_speech and (cant_hear or (not vclean and (out.get('vowels') is not None or out.get('vowels_nikud') is not None))))   # on a sung line no vowels were to be checked: noise lost him nothing
     # vowels not checked (v6.0): the take had vowels to check (a hazzan or a nikud to compare with) and was not clear
     # enough for them, and nothing else on the page says so — no noise line, no "can't hear", not another line. The
     # page then says it, instead of looking as if the vowels had passed: David's own phone takes of Tehillim 23:2 (the
@@ -249,10 +255,17 @@ SCORE_W = {'throat': .30, 'vowels': .25, 'shva': .15, 'words': .20, 'clarity': .
 
 def score_parts(out, sm, n_shva=0):
     """the parts of the line score other than the words, from a /check result and its summarize(): None = not judged"""
-    skip = bool(sm['no_speech'] or sm['cant_hear'] or sm['line_wrong'])
+    # (v7.2) nor a line that was not sung whole: a third of its words or more left out, or two or more at its end. The parts
+    # are of what was sung, and half a pasuk read well came out at 90 (v6.61 mostly could not hear such a take at all)
+    left, n_all = out['take'].get('left') or [], len(out['words'])
+    part = bool(left) and (3 * sum(j - i for i, j in left) >= n_all or (left[-1][1] == n_all and left[-1][1] - left[-1][0] >= 2))
+    skip = bool(sm['no_speech'] or sm['cant_hear'] or sm['line_wrong'] or part)
     # (v6.5.2) as the page shows them: no letter of a word marked missing, and 'plain' where the hazzan says it plain too
     # is no fault (audit NL-3: a skipped word with a ח cost 8 points the page never named; "every word came through" scored 85)
-    th = [t for t in sm['throat'] if t['c'] in 'עח' and t.get('mark') != 'off']
+    # (v7.2) nor a letter the ears are not sure of in a word they could not hear either: the page names neither, and the words' part
+    # leaves such a word out (a sung line with one very quiet word scored 72, now 94; of 1,195 saved answers 25 go up, by 12 points
+    # in the middle, and 6 down by 2-13, where the half it gave was the better part of a take with little else heard)
+    th = [t for t in sm['throat'] if t['c'] in 'עח' and t.get('mark') != 'off' and not (t.get('mark') == 'unsure' and t['v'] == 'unsure')]
     throat = (sum(1.0 if t['v'] == 'throat' or (t['v'] == 'plain' and t.get('hazzan') == 'plain') else .5 if t['v'] == 'unsure' else 0.0 for t in th) / len(th)) if th else None
     n_vow = sum(len(w.get('vow') or []) for w in out['take']['words'])
     has_vow = out.get('vowels') is not None or out.get('vowels_nikud') is not None
@@ -272,8 +285,13 @@ def js_round(x):
     import math
     f = math.floor(x); return int(f + 1 if x - f >= .5 else f)
 
+def score_marks(words, marks):
+    """(v7.2) the marks as the score counts them: a word that another one seems to have been said for ('twin') is a word
+       said wrong, not one that could not be heard (embed.js: scM)"""
+    return ['off' if m == 'unsure' and w.get('twin') else m for w, m in zip(words, marks)]
+
 def score_of(parts, marks):
-    """-> {'score': 0-100 or None (not scored: no speech, can't hear, another line), 'sure': 0-100}"""
+    """-> {'score': 0-100 or None (not scored: no speech, can't hear, another line; v7.2: a line that was not sung whole), 'sure': 0-100}"""
     if not parts or parts.get('skip'): return {'score': None, 'sure': 0}
     m = [x for x in marks if x]; heard = [x for x in m if x != 'unsure']
     # (v6.1) a word the checker could not hear is no fault of the singer: it is left out of the words part (until

@@ -1,14 +1,16 @@
-"""Says whether the server's Whisper ear is loaded. update.sh calls it after a restart; it can be run alone:
+"""Says which ears the server runs without and whether Whisper is loaded. update.sh calls it at its end; it can be run alone:
 
     ~/dikduk/venv/bin/python ~/dikduk/app/mac/ears.py [seconds to watch: 90] [the server: http://127.0.0.1:7860]
 
 Whisper is the ear for sung lines (wh.py). It loads beside the server's start, and its first load fetches the
 model, 1 GB. On this Mac that fetch broke once at 84 MB (Dec 9) and nothing said so: v6.4 ran a day without it.
 The server now tries again by itself (wh.load, v6.5.1); this watches /health for a while and says what it sees in
-one line. It only reads; it changes nothing. Standard library only."""
+one line. (v7.2) Before that it says whether the other ears and the graphics chip are there: the server starts and
+answers without any of them, and only its log said so. It only reads; it changes nothing.
+Standard library only."""
 import json, sys, time, urllib.request
 
-AGAIN = 'run  bash ~/dikduk/app/mac/update.sh  again: it restarts the server, and the fetch goes on where it stopped'
+AGAIN = 'to restart the server (the fetch goes on where it stopped):  git -C ~/dikduk/app pull --ff-only; bash ~/dikduk/app/mac/update.sh'
 LOOK = 'look again with:  ~/dikduk/venv/bin/python ~/dikduk/app/mac/ears.py'
 
 
@@ -27,6 +29,20 @@ def say(h):
     if w.get('again'): return 'trying', f"Whisper: try {w.get('tries')} failed ({why[:120]}); the server is trying again by itself"
     if 'tries' in w: return 'failed', f"Whisper: NOT loaded after {w.get('tries')} tries ({why[:160]})"
     return 'failed', f'Whisper: NOT loaded ({why[:160]})'      # 6.4 and 6.5: one try, then nothing
+
+
+def whole(h):
+    """(v7.2) a /health answer -> a line: every ear is there and on the graphics chip, or what the server runs without; None
+       when it does not say (a field that a server does not have is not a fault)"""
+    e = (h or {}).get('ears') or {}; out = [t for k, t in (
+        ('letter_head', 'the letter ear (letter_head.pt): words and letters are judged with one ear less'),
+        ('vowel_head', 'the vowel ear (full_head.pt): no vowel is checked'),
+        ('classifier_v2', 'the second throat ear (throat_models_v2.json): one ear less for the throat letters'),
+        ('student', "the ear for the students' own voices (student.py): each is heard as everybody is")) if e.get(k) is False]
+    dev = (h or {}).get('device')
+    if dev not in (None, 'mps'): out.append(f'the graphics chip (it is on the {dev}): a check takes 8-14 s, not half a second')
+    if out: return 'It runs WITHOUT ' + '; WITHOUT '.join(out) + "\n  why:  grep -nE 'no letter head|no vowel head|no v2 classifiers|no student ears|GPU refused|^device' ~/dikduk/logs/server.log | tail -5"
+    return 'Ears: the letter, vowel and throat ears are there, on the graphics chip' if 'letter_head' in e and dev else None
 
 
 def hint(h):
@@ -60,7 +76,11 @@ def watch(url, seconds=90.0, every=5.0, read=read, sleep=time.sleep, clock=time.
 
 
 def main(argv):
-    seconds = float(argv[1]) if len(argv) > 1 else 90.0; url = argv[2] if len(argv) > 2 else 'http://127.0.0.1:7860'
+    seconds = float(argv[1]) if len(argv) > 1 else 90.0; url = argv[2] if len(argv) > 2 else 'http://127.0.0.1:7860'; w = None
+    try:
+        w = whole(read(url))
+        if w: print(w, flush=True)
+    except Exception: pass
     state, line = watch(url, seconds)
     print(line)
     try:
@@ -71,7 +91,7 @@ def main(argv):
     if state == 'trying': print(f'  the first load fetches 1 GB and can take a while; the server keeps at it by itself. {LOOK}')
     elif state == 'failed': print(f'  {AGAIN}')
     elif state == 'down': print(f'  {LOOK}')
-    return 0 if state in ('loaded', 'off') else 1
+    return 0 if state in ('loaded', 'off') and not (w or '').startswith('It runs WITHOUT') else 1
 
 
 if __name__ == '__main__': sys.exit(main(sys.argv))

@@ -141,11 +141,11 @@ def facts(lp, y, W):
 
 MATS = (('attention', 'q_proj'), ('attention', 'k_proj'), ('attention', 'v_proj'), ('attention', 'out_proj'), ('feed_forward', 'intermediate_dense'), ('feed_forward', 'output_dense'))
 def units_of(pv, s2i):
-    """a parsed pointed line (nikud.parse_verse) -> (its units: letters and vowels, a space between words, each word's place in them)"""
+    """a parsed pointed line (nikud.parse_verse) -> (its units: letters and vowels, a space between words, each word's place in them). As this ear was taught ('was')"""
     y, W = [], []
     for i, (_, _, us) in enumerate(pv):
         if i: y.append(s2i[' '])
-        a = len(y); y += [s2i[u['c']] for u in us if u['c'] in s2i]; W.append((a, len(y)))
+        a = len(y); y += [s2i[c] for c in (u.get('was', u['c']) for u in us) if c in s2i]; W.append((a, len(y)))
     return y, W
 
 class Ear:
